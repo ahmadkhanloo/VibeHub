@@ -1,6 +1,6 @@
 [package]
 name = "vibehub"
-version = "0.3.0"
+version = "0.4.0-beta.1"
 description = "Manage and launch coding apps with Persian support, accounts and connections"
 authors = ["VibeHub contributors"]
 license = "MIT"
@@ -42,3 +42,4 @@ rand = "0.9"
 
 # Already used by rustls; account envelopes use the same audited AES-GCM implementation.
 ring = "0.17"
+portable-pty = "0.9.0"

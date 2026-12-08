@@ -1,0 +1,2679 @@
+import { Buffer } from 'buffer';
+import {
+  bidiClass, isRtlLetter, needsLtrMark, resolveLevels, visualOrder, mirrorOf, paragraphLevel, bracketType, fromVisual, leansRtl,
+  L, R, AL, EN, ET, ES, AN, ON,
+} from './bidi.mjs';
+import { shapeCps, isArabic } from './shaping.mjs';
+import { cpWidth } from './width.mjs';
+
+const DEC_SPECIAL = '◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·';
+const CHARSETS = {
+  0: (cp) => (cp >= 0x60 && cp <= 0x7e ? DEC_SPECIAL[cp - 0x60] : null),
+  A: (cp) => (cp === 0x23 ? '£' : null),
+};
+const charsetName = (cs) => Object.keys(CHARSETS).find((k) => CHARSETS[k] === cs) || 'B';
+
+function charsetRestore(relay, cs) {
+  const g = relay.g;
+  let s = `\x1b(${g[0]}`;
+  const gl = relay.gl;
+  if (gl !== 0) s += gl === 1 ? '\x0e' : gl === 2 ? '\x1bn' : '\x1bo';
+  if ((CHARSETS[g[gl]] || null) !== cs) {
+    const name = charsetName(cs);
+    s += `\x1b${'()*+'[gl]}${name}`;
+    g[gl] = name;
+  }
+  relay.cs = cs;
+  return s;
+}
+
+const isFormatChar = (cp) =>
+  (cp >= 0x200b && cp <= 0x200f) || (cp >= 0x202a && cp <= 0x202e) ||
+  (cp >= 0x2060 && cp <= 0x206f) || cp === 0xfeff || cp === 0x061c;
+
+const isRtlText = (cp) => cp >= 0x0590 && cp !== 0x200f && cp !== 0x061c && isRtlLetter(cp);
+
+const MARKS = /^(?:[\p{S}*]\u{fe0f}?){1,2} +/u;
+const DIRECTED = /[\u202a-\u202e\u2066-\u2069]/;
+
+export function titleText(text) {
+  if (DIRECTED.test(text)) return text;
+  const lead = (MARKS.exec(text) || [''])[0];
+  const rest = text.slice(lead.length);
+  const cps = Array.from(rest, (c) => c.codePointAt(0));
+  if (!cps.some(isRtlText)) return text;
+  if (paragraphLevel(cps) !== 1 && !leansRtl(cps)) return text;
+  return `${lead}\u2067${rest}\u2069`;
+}
+
+const mayTitle = (st) => st.kind === ']' && st.buf !== null && (st.buf.length < 2 ? /^[012]?$/.test(st.buf) : /^[012];/.test(st.buf));
+
+function titled(st, raw) {
+  const body = st.buf;
+  if (st.kind !== ']' || body === null || !/^[012];/.test(body)) return null;
+  const intro = raw.charCodeAt(0) === 0x1b ? 2 : 1;
+  if (raw.slice(intro, intro + body.length) !== body) return null;
+  const text = body.slice(2);
+  const fixed = titleText(text);
+  return fixed === text ? null : raw.slice(0, intro + 2) + fixed + raw.slice(intro + body.length);
+}
+
+let ATTRS = new Map();
+const SGR_STEP = new Map();
+
+function makeAttr(st, link = null) {
+  const parts = [];
+  if (st.b) parts.push('1');
+  if (st.d) parts.push('2');
+  if (st.i) parts.push('3');
+  if (st.u) parts.push(st.u);
+  if (st.k) parts.push(st.k);
+  if (st.v) parts.push('7');
+  if (st.h) parts.push('8');
+  if (st.s) parts.push('9');
+  if (st.o) parts.push('53');
+  if (st.fg) parts.push(st.fg);
+  if (st.bg) parts.push(st.bg);
+  if (st.uc) parts.push(st.uc);
+  const sgr = parts.join(';');
+  const key = link ? `${sgr}\u0001${link}` : sgr;
+  let a = ATTRS.get(key);
+  if (!a) {
+    if (ATTRS.size > 50000) ATTRS = new Map([['', DEFAULT_ATTR]]);
+    a = {
+      key,
+      st,
+      seq: sgr ? `\x1b[${sgr}m` : '',
+      visible: Boolean(st.bg || st.v),
+      bce: null,
+      link,
+      plain: null,
+      up: null,
+    };
+    ATTRS.set(key, a);
+  }
+  return a;
+}
+
+export const DEFAULT_ATTR = makeAttr({});
+
+function bceOf(a) {
+  if (!a.bce) a.bce = a.st.bg ? makeAttr({ bg: a.st.bg }) : DEFAULT_ATTR;
+  return a.bce;
+}
+
+function uprightOf(a) {
+  if (!a.up) {
+    const st = { ...a.st };
+    delete st.i;
+    a.up = makeAttr(st, a.link);
+  }
+  return a.up;
+}
+
+function withLink(a, link) {
+  return link ? makeAttr(a.st, link) : a;
+}
+
+function applySgr(attr, params) {
+  const k = attr.key + '|' + params;
+  let next = SGR_STEP.get(k);
+  if (next) return next;
+  const st = { ...attr.st };
+  const p = params === '' ? ['0'] : params.split(';');
+  for (let i = 0; i < p.length; i++) {
+    const tok = p[i];
+    const n = tok.includes(':') ? -1 : Number(tok);
+    if (tok === '' || n === 0) { for (const f of Object.keys(st)) delete st[f]; continue; }
+    if (tok.startsWith('4:')) { st.u = tok === '4:0' ? undefined : tok; continue; }
+    if (tok.startsWith('38:')) { st.fg = tok; continue; }
+    if (tok.startsWith('48:')) { st.bg = tok; continue; }
+    if (tok.startsWith('58:')) { st.uc = tok; continue; }
+    if (n === 38 || n === 48 || n === 58) {
+      const mode = p[i + 1];
+      const len = mode === '5' ? 2 : mode === '2' ? 4 : 0;
+      const v = p.slice(i, i + 1 + len).join(';');
+      i += len;
+      if (n === 38) st.fg = v; else if (n === 48) st.bg = v; else st.uc = v;
+      continue;
+    }
+    switch (n) {
+      case 1: st.b = true; break;
+      case 2: st.d = true; break;
+      case 3: st.i = true; break;
+      case 4: case 21: st.u = tok; break;
+      case 5: case 6: st.k = tok; break;
+      case 7: st.v = true; break;
+      case 8: st.h = true; break;
+      case 9: st.s = true; break;
+      case 22: st.b = st.d = undefined; break;
+      case 23: st.i = undefined; break;
+      case 24: st.u = undefined; break;
+      case 25: st.k = undefined; break;
+      case 27: st.v = undefined; break;
+      case 28: st.h = undefined; break;
+      case 29: st.s = undefined; break;
+      case 39: st.fg = undefined; break;
+      case 49: st.bg = undefined; break;
+      case 53: st.o = true; break;
+      case 55: st.o = undefined; break;
+      case 59: st.uc = undefined; break;
+      default:
+        if ((n >= 30 && n <= 37) || (n >= 90 && n <= 97)) st.fg = tok;
+        else if ((n >= 40 && n <= 47) || (n >= 100 && n <= 107)) st.bg = tok;
+    }
+  }
+  for (const f of Object.keys(st)) if (st[f] === undefined) delete st[f];
+  next = makeAttr(st);
+  if (SGR_STEP.size > 20000) SGR_STEP.clear();
+  SGR_STEP.set(k, next);
+  return next;
+}
+
+class Row {
+  constructor(cols, attr = DEFAULT_ATTR, wrapped = false) {
+    this.ch = new Array(cols).fill(' ');
+    this.at = new Array(cols).fill(attr);
+    this.rtl = false;
+    this.ctx = 0;
+    this.shown = false;
+    this.dirty = false;
+    this.dir = 0;
+    this.b0 = -1;
+    this.cmap = null;
+    this.cmapX = -1;
+    this.wrapped = wrapped;
+    this.tlen = 0;
+    this.segs = null;
+    this.seen = -1;
+    this.prior = null;
+    this.was = null;
+  }
+
+  resize(cols, keep = false) {
+    const n = this.ch.length;
+    if (cols < n) {
+      if (keep) {
+        this.tailCh = this.ch.slice(cols).concat(this.tailCh || []);
+        this.tailAt = this.at.slice(cols).concat(this.tailAt || []);
+      } else {
+        this.tailCh = this.tailAt = null;
+        if (cols > 0 && this.ch[cols - 1] !== '' && cpWidth(this.ch[cols - 1].codePointAt(0)) === 2) this.ch[cols - 1] = ' ';
+      }
+      this.ch.length = cols;
+      this.at.length = cols;
+    } else {
+      for (let x = n; x < cols; x++) {
+        if (this.tailCh && this.tailCh.length) {
+          this.ch.push(this.tailCh.shift());
+          this.at.push(this.tailAt.shift());
+        } else {
+          this.ch.push(' ');
+          this.at.push(DEFAULT_ATTR);
+        }
+      }
+    }
+    this.tlen = Math.min(this.tlen, cols);
+    this.cmap = null;
+    this.vmap = null;
+    this.lmap = null;
+    this.lch = null;
+    this.segs = null;
+    this.prior = null;
+    this.was = null;
+  }
+}
+
+const blankRows = (rows, cols, attr) => Array.from({ length: rows }, () => new Row(cols, attr));
+const held = (row) => row.rtl || row.shown;
+
+function defaultTabs(cols) {
+  const tabs = new Set();
+  for (let i = 0; i < cols; i += 8) tabs.add(i);
+  return tabs;
+}
+
+function growTabs(tabs, cols) {
+  let i = cols;
+  if (!tabs.has(i)) {
+    do i--; while (i > 0 && !tabs.has(i));
+    i = Math.max(0, Math.min(i, cols - 1));
+  }
+  for (; i < cols; i += 8) tabs.add(i);
+  return tabs;
+}
+
+const cup = (y, x) => `\x1b[${y + 1};${x + 1}H`;
+
+const FATAL = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+export class Utf8Decoder {
+  constructor() {
+    this.part = null;
+  }
+
+  write(buf) {
+    let bytes = buf;
+    if (this.part) {
+      bytes = Buffer.concat([this.part, buf]);
+      this.part = null;
+    }
+    const n = bytes.length;
+    let end = n;
+    for (let k = 1; k <= 3 && k <= n; k++) {
+      const b = bytes[n - k];
+      if ((b & 0xc0) === 0x80) continue;
+      const need = b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 1;
+      if (need > k) end = n - k;
+      break;
+    }
+    let s;
+    try {
+      s = FATAL.decode(bytes.subarray(0, end));
+      if (end < n) this.part = Buffer.from(bytes.subarray(end));
+    } catch {
+      s = this._slow(bytes);
+    }
+    return s.includes('\ufeff') ? s.replaceAll('\ufeff', '') : s;
+  }
+
+  _slow(bytes) {
+    const n = bytes.length;
+    const out = [];
+    let s = '';
+    const push = (cp) => {
+      out.push(cp);
+      if (out.length >= 4096) { s += String.fromCodePoint(...out); out.length = 0; }
+    };
+    const cont = (b) => (b & 0xc0) === 0x80;
+    let i = 0;
+    while (i < n) {
+      const start = i;
+      const b1 = bytes[i++];
+      if (b1 < 0x80) { push(b1); continue; }
+      const need = (b1 & 0xe0) === 0xc0 ? 2 : (b1 & 0xf0) === 0xe0 ? 3 : (b1 & 0xf8) === 0xf0 ? 4 : 0;
+      if (!need) continue;
+      let cp = b1 & (need === 2 ? 0x1f : need === 3 ? 0x0f : 0x07);
+      let bad = false;
+      for (let k = 1; k < need; k++) {
+        if (i >= n) { this.part = Buffer.from(bytes.subarray(start)); return s + String.fromCodePoint(...out); }
+        const b = bytes[i++];
+        if (!cont(b)) { i--; bad = true; break; }
+        cp = (cp << 6) | (b & 0x3f);
+      }
+      if (bad) continue;
+      if (need === 2 && cp < 0x80) { i--; continue; }
+      if (need === 3 && (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff) || cp === 0xfeff)) continue;
+      if (need === 4 && (cp < 0x10000 || cp > 0x10ffff)) continue;
+      push(cp);
+    }
+    return s + String.fromCodePoint(...out);
+  }
+}
+
+const INPUT_SEQ = /\x1b(\[|O)(\d*(?:;\d+)?)([CD])|\x1b\[<(\d+);(\d+);(\d+)([Mm])|\x1b\[M([\s\S])([\s\S])([\s\S])/g;
+const PASS = true;
+const DROP = false;
+
+export class Relay {
+  constructor({ cols = 80, rows = 24, cursor, visual = false, markCells = false, ltrMarks = false, stripOverflowMarks = false, truth = null } = {}) {
+    this.visual = visual;
+    this.truth = visual ? truth : null;
+    this.markCells = markCells;
+    this.ltrMarks = ltrMarks;
+    this.stripOverflowMarks = stripOverflowMarks && !markCells;
+    this.cols = cols;
+    this.rows = rows;
+    this.decoder = new Utf8Decoder();
+    this.pend = '';
+    this.main = blankRows(rows, cols);
+    this.alt = null;
+    this.scr = this.main;
+    this.saved = { main: null, alt: null };
+    this.x = 0;
+    this.y = 0;
+    this.lost = false;
+    this.mainLost = false;
+    if (cursor === null) {
+      this.lost = true;
+    } else if (Array.isArray(cursor)) {
+      this.y = Math.max(0, Math.min(rows - 1, cursor[0] | 0));
+      this.x = Math.max(0, Math.min(cols - 1, cursor[1] | 0));
+    }
+    this.ty = this.y;
+    this.mainY = this.y;
+    this.wrap = false;
+    this.tw = false;
+    this.autowrap = true;
+    this.origin = false;
+    this.insert = false;
+    this.top = 0;
+    this.bot = rows - 1;
+    this.attr = DEFAULT_ATTR;
+    this.link = null;
+    this.cell = DEFAULT_ATTR;
+    this.g = ['B', 'B', 'B', 'B'];
+    this.gl = 0;
+    this.cs = null;
+    this.tabs = defaultTabs(cols);
+    this.frame = false;
+    this.dirty = false;
+    this.desync = false;
+    this.join = 0;
+    this.tjoin = false;
+    this.lastRow = null;
+    this.lastX = 0;
+    this.inj = '';
+    this.str = null;
+    this.sb = Infinity;
+    this.gone = null;
+    this.drawing = false;
+    this.parked = -1;
+    this.margins = null;
+    this.mainTabs = null;
+    this.over = false;
+    this.run = false;
+    this.history = [];
+    this.epoch = 0;
+    this.drawn = -1;
+    this.moved = false;
+    this.memo = null;
+    this.box = null;
+    this.hold = 0;
+    this.known = new Map();
+  }
+
+  push(buf) {
+    const s = this.pend + this.decoder.write(buf);
+    this.pend = '';
+    const out = [];
+    this._parse(s, out);
+    if (!this.frame && !this.str) {
+      const f = this._flush();
+      if (f) { out.push(f); this.tjoin = false; }
+    }
+    return Buffer.from(out.join(''), 'utf8');
+  }
+
+  tick() {
+    const f = this.str ? '' : this._flush();
+    if (f) this.tjoin = false;
+    return Buffer.from(f, 'utf8');
+  }
+
+  select(from, to) {
+    const old = this.sel;
+    this.sel = from && to ? { from, to } : null;
+    for (const s of [old, this.sel]) {
+      if (!s) continue;
+      for (let y = Math.max(0, Math.min(s.from[0], s.to[0])); y <= Math.min(this.rows - 1, Math.max(s.from[0], s.to[0])); y++) this.scr[y].dirty = true;
+      this.dirty = true;
+    }
+  }
+
+  _logical([y, x]) {
+    const row = this.scr[y];
+    return [y, row && row.shown && row.lmap && x >= 0 && x < this.cols ? row.lmap[x] : x];
+  }
+
+  _span() {
+    let a = this._logical(this.sel.from);
+    let b = this._logical(this.sel.to);
+    if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) [a, b] = [b, a];
+    return [a, b];
+  }
+
+  _mark(y, at, lmap) {
+    const [[y1, l1], [y2, l2]] = this._span();
+    if (y < y1 || y > y2) return;
+    for (let x = 0; x < this.cols; x++) {
+      const l = lmap ? lmap[x] : x;
+      if ((y > y1 || l >= l1) && (y < y2 || l <= l2)) at[x] = makeAttr({ ...at[x].st, v: !at[x].st.v }, at[x].link);
+    }
+  }
+
+  selectedText() {
+    if (!this.sel) return '';
+    const [[y1, l1], [y2, l2]] = this._span();
+    let text = '';
+    let glued = false;
+    for (let y = y1; y <= y2; y++) {
+      const row = this.scr[y];
+      if (!row) continue;
+      const ch = row.shown && row.lch ? row.lch : row.ch;
+      let line = '';
+      for (let x = Math.max(0, y === y1 ? l1 : 0); x <= Math.min(this.cols - 1, y === y2 ? l2 : this.cols - 1); x++) if (ch[x] !== '') line += ch[x];
+      text += glued ? line.trim() : line.trimEnd();
+      glued = y < y2 && row.shown && row.x0 >= 0 && continues(this.scr[y + 1], row.x0, this.cols);
+      if (y < y2) text += glued ? ' ' : '\n';
+    }
+    return text;
+  }
+
+  input(buf) {
+    if (!buf.includes(0x1b)) return buf;
+    const row = this.scr[this.y];
+    const seg = row && row.shown && row.segs ? row.segs.find((g) => this.x >= g.a && this.x < g.b) : null;
+    const flip = Boolean(row && row.shown && (seg ? seg.dir : row.dir) === 1 && (seg || (this.x >= row.b0 && rowHasRtl(row))));
+    let typing = null;
+    const column = (x, y) => {
+      const r = y >= 0 && y < this.rows ? this.scr[y] : null;
+      if (!r || !r.shown || !r.vmap || x < 0 || x >= this.cols) return x;
+      if (this.visual && r.lmap) {
+        typing ??= this._typingRows();
+        if (typing.has(y)) {
+          const l = r.lmap[x];
+          if (l >= this.cols) return this.cols - 1;
+          if (l >= 0) return l;
+          let start = this.cols - 1;
+          for (const v of r.lmap) if (v >= 0 && v < start) start = v;
+          return start;
+        }
+      }
+      return r.vmap[x];
+    };
+    const text = buf.toString('latin1').replace(INPUT_SEQ, (m, intro, params, key, b, x, y, end, cb, cx, cy) => {
+      if (key) return flip ? `\x1b${intro}${params}${key === 'C' ? 'D' : 'C'}` : m;
+      if (b !== undefined) return `\x1b[<${b};${column(Number(x) - 1, Number(y) - 1) + 1};${y}${end}`;
+      const nx = column(cx.charCodeAt(0) - 33, cy.charCodeAt(0) - 33) + 33;
+      return nx < 256 ? `\x1b[M${cb}${String.fromCharCode(nx)}${cy}` : m;
+    });
+    return Buffer.from(text, 'latin1');
+  }
+
+  _typingRows() {
+    const rule = (r) => {
+      let n = 0;
+      for (const c of r.ch) {
+        if (c === '\u2500') n++;
+        else if (c !== ' ' && c !== '') return false;
+      }
+      return 2 * n > this.cols;
+    };
+    const rows = new Set([this.y]);
+    let top = this.y - 1;
+    while (top >= 0 && this.y - top < 40 && !rule(this.scr[top])) top--;
+    let bot = this.y + 1;
+    while (bot < this.rows && bot - this.y < 40 && !rule(this.scr[bot])) bot++;
+    if (top >= 0 && bot < this.rows && rule(this.scr[top]) && rule(this.scr[bot])) for (let k = top + 1; k < bot; k++) rows.add(k);
+    return rows;
+  }
+
+  _rowAt(k) {
+    if (k >= 0) return this.scr[k] || null;
+    if (this.scr !== this.main) return null;
+    return this.history[this.history.length - this.hold + k] || null;
+  }
+
+  _info(row) {
+    const ch = textOf(row);
+    if (!this.memo) return rowInfo(ch);
+    let info = this.memo.get(ch);
+    if (!info) {
+      info = rowInfo(ch);
+      this.memo.set(ch, info);
+    }
+    return info;
+  }
+
+  _textCol(k) {
+    const r = this._rowAt(k);
+    if (!r) return -1;
+    const q = this._info(r);
+    return q.kind === 'list' ? q.t : q.kind === 'text' ? q.c : -1;
+  }
+
+  _prompt() {
+    if (!this.box) {
+      const rows = this._typingRows();
+      this.box = rows.size > 1 && this._typed(rows) ? rows : new Set();
+    }
+    return this.box;
+  }
+
+  _want(y) {
+    const row = this.scr[y];
+    const me = this._info(row);
+    let want = 0;
+    if (me.kind === 'list') want = this._listWant(y, me);
+    else if (me.kind === 'text' && !me.rtl && !me.head) want = this._wrapWant(y, me);
+    else if (me.kind === 'text' && !me.head) want = this._lost(y) ? -1 : 0;
+    if (want < 0) want = this.known.get(row.ch.join('')) || 0;
+    else if (want) this._remember(row);
+    return want && this._prompt().has(y) ? 0 : want;
+  }
+
+  _typed(rows) {
+    for (const k of [...rows].sort((a, b) => a - b)) {
+      const r = this.scr[k];
+      if (this._info(r).kind === 'blank') continue;
+      return r.ch[0] !== '' && isMarker(r.ch[0].codePointAt(0)) && isSpace(r.ch[1]) && !chipBar(r.ch, r.at, this.cols, this.visual);
+    }
+    return false;
+  }
+
+  _remember(row) {
+    if (this.known.size > 4000) this.known.clear();
+    this.known.set(row.ch.join(''), 1);
+  }
+
+  _para(k) {
+    const col = this._textCol(k);
+    const rows = [];
+    for (let i = k; i > k - 200; i--) {
+      const r = this._rowAt(i);
+      if (!r) break;
+      const q = this._info(r);
+      if (q.kind !== 'list' && q.kind !== 'text') break;
+      rows.push([r, q]);
+      if (q.kind === 'list' || q.head || this._textCol(i - 1) !== col) break;
+    }
+    if (!rows.length) return null;
+    const first = rows[rows.length - 1][0];
+    if (rowDir(first) !== 1) return null;
+    const st = { q: false };
+    const w = wordStats([], 0, st);
+    for (let i = rows.length - 1; i >= 0; i--) w.add(wordStats(textOf(rows[i][0]), rows[i][1].kind === 'list' ? rows[i][1].t : rows[i][1].c, st));
+    return { w, st, first };
+  }
+
+  _listWant(y, me) {
+    if (me.head) return 0;
+    let at = null;
+    let sib = null;
+    let blanks = 0;
+    let top = false;
+    for (let k = y - 1; k >= y - 400; k--) {
+      const r = this._rowAt(k);
+      if (!r) {
+        top = true;
+        break;
+      }
+      const q = this._info(r);
+      if (q.kind === 'blank') {
+        if (++blanks > 1) break;
+        continue;
+      }
+      blanks = 0;
+      if (q.kind === 'box') break;
+      if (q.lead) {
+        top = true;
+        break;
+      }
+      if (q.kind === 'list' && q.m === me.m) {
+        sib ??= k;
+        if (q.head) break;
+        continue;
+      }
+      if ((q.kind === 'list' ? q.m : q.c) > me.m) continue;
+      at = k;
+      break;
+    }
+    if ((at ?? sib) === null) {
+      if (!top) return 0;
+      if (!this._below(y, me)) return -1;
+    } else {
+      const p = this._para(at ?? sib);
+      if (!p || !(p.first.ctx || p.w.r > p.w.l)) return 0;
+    }
+    const w = wordStats(textOf(this.scr[y]), me.t);
+    for (let k = y + 1; k < this.rows && k <= y + 12; k++) {
+      const q = this._info(this.scr[k]);
+      if (q.kind !== 'text' || q.head || q.c !== me.t) break;
+      w.add(wordStats(textOf(this.scr[k]), q.c));
+    }
+    return w.fa || w.n <= 8 ? 1 : 0;
+  }
+
+  _lost(y) {
+    const a = this._rowAt(y - 1);
+    return !a || this._info(a).lead;
+  }
+
+  _below(y, me) {
+    let fa = 0;
+    let other = 0;
+    let blanks = 0;
+    for (let k = y; k < this.rows && k < y + 60; k++) {
+      const q = this._info(this.scr[k]);
+      if (q.kind === 'blank') {
+        if (++blanks > 1) break;
+        continue;
+      }
+      blanks = 0;
+      if (q.kind === 'box' || q.head) break;
+      const col = q.kind === 'list' ? q.m : q.c;
+      if (col < me.m || (col === me.m && q.kind !== 'list')) break;
+      const w = wordStats(textOf(this.scr[k]), q.kind === 'list' ? q.t : q.c);
+      if (w.fa) fa++;
+      else if (w.n) other++;
+    }
+    return fa > other;
+  }
+
+  _wrapWant(y, me) {
+    const a = this._rowAt(y - 1);
+    if (this._lost(y)) return -1;
+    if (!a.shown || a.dir !== 1 || this._textCol(y - 1) !== me.c) return 0;
+    if (this._info(a).end + 1 + me.word <= a.ch.length) return 0;
+    const p = this._para(y - 1);
+    if (!p) return 0;
+    const own = wordStats(textOf(this.scr[y]), me.c, p.st);
+    return p.first.ctx || p.w.r + own.r > p.w.l + own.l ? 1 : 0;
+  }
+
+  resize(cols, rows) {
+    if (!(cols > 0 && rows > 0) || (cols === this.cols && rows === this.rows)) return;
+    const onAlt = this.scr !== this.main;
+    const px = this.wrap ? this.cols : this.x;
+    if (rows !== this.rows) {
+      this.unsure = false;
+      const m = this._resizeRows(this.main, onAlt ? this.mainY : this.y, rows, true, this.saved.main);
+      if (this.unsure) { if (onAlt) this.mainLost = true; else this.lost = true; }
+      if (onAlt) this.mainY = m; else this.y = m;
+      if (this.alt) this.y = this._resizeRows(this.alt, this.y, rows, false, this.saved.alt);
+    }
+    if (cols !== this.cols) {
+      const reflow = this.main.some((r) => r.wrapped || r.tlen > cols);
+      for (const row of this.main) row.resize(cols);
+      if (this.alt) for (const row of this.alt) row.resize(cols, true);
+
+      if (reflow) {
+        for (const row of this.main) Object.assign(row, { rtl: false, ctx: 0, shown: false, dirty: false, cmap: null, wrapped: false });
+        this.history = [];
+        this.sb = Infinity;
+        if (onAlt) this.mainLost = true; else this.lost = true;
+      }
+    }
+    this.cols = cols;
+    this.rows = rows;
+    this.moved = true;
+    growTabs(this.tabs, cols);
+    if (this.mainTabs) growTabs(this.mainTabs, cols);
+    for (const s of [this.saved.main, this.saved.alt]) if (s) s.x = Math.min(s.x, cols - 1);
+    for (const buf of [this.main, this.alt]) {
+      if (!buf) continue;
+      for (const row of buf) if (held(row)) { row.dirty = true; this.dirty = true; }
+    }
+    this.top = 0;
+    this.bot = rows - 1;
+    this.x = Math.min(px, cols - 1);
+    this.y = Math.min(this.y, rows - 1);
+    this.mainY = Math.min(this.mainY, rows - 1);
+    this.wrap = false;
+    this.over = false;
+    this.run = false;
+    this.tw = false;
+    this.desync = true;
+    this.ty = this.y;
+  }
+
+  _resizeRows(buf, y, rows, isMain, saved) {
+    while (buf.length < rows) {
+      if (isMain && this.sb > 0 && y === buf.length - 1 && this.history.length) {
+        const back = this.history.pop();
+        back.resize(this.cols);
+        buf.unshift(back);
+        y++;
+        this.sb--;
+        if (saved) saved.y += 1;
+      } else {
+        if (isMain && this.sb > 0 && y === buf.length - 1) this.unsure = true;
+        buf.push(new Row(this.cols));
+      }
+    }
+    while (buf.length > rows) {
+      if (y < buf.length - 1) {
+        buf.pop();
+      } else {
+        const gone = buf.shift();
+        y--;
+        if (isMain) this._keep(gone);
+        if (isMain && this.sb !== Infinity) this.sb++;
+        if (saved) saved.y -= 1;
+      }
+    }
+    return Math.max(0, Math.min(rows - 1, y));
+  }
+
+  _parse(s, out) {
+    const n = s.length;
+    let keep = 0;
+    let i = 0;
+    if (this.str) {
+      const st = this.str;
+      i = this._strScan(s, 0);
+      if (this.str) {
+        const upto = this.pend ? n - this.pend.length : n;
+        if (st.hold !== null) {
+          st.hold += s.slice(0, upto);
+          if (!mayTitle(st)) {
+            out.push(st.hold);
+            st.hold = null;
+          }
+          return;
+        }
+        out.push(s.slice(0, upto));
+        return;
+      }
+      if (st.hold !== null) {
+        const raw = st.hold + s.slice(0, i);
+        out.push(titled(st, raw) ?? raw);
+        keep = i;
+      }
+    }
+    while (i < n) {
+      const c = s.charCodeAt(i);
+      let len = 1;
+      let pass = PASS;
+      let swap = null;
+      const c1 = c >= 0x80 && c < 0xa0;
+      if (c === 0x1b || (c1 && C1_INTRO.has(c))) {
+        const kind = c === 0x1b ? s[i + 1] : String.fromCharCode(c - 0x40);
+        if (kind === undefined) {
+          if (i > keep) out.push(s.slice(keep, i));
+          this.pend = s.slice(i);
+          return;
+        }
+        if (kind === ']' || kind === 'P' || kind === '_' || kind === '^' || kind === 'X') {
+          this.join = 0;
+          this.run = false;
+          const st = { kind, buf: kind === ']' ? '' : null, hold: null };
+          this.str = st;
+          const j = this._strScan(s, i + (c === 0x1b ? 2 : 1));
+          if (this.str) {
+            const upto = this.pend ? n - this.pend.length : n;
+            if (mayTitle(st)) {
+              if (i > keep) out.push(s.slice(keep, i));
+              st.hold = s.slice(i, upto);
+              return;
+            }
+            if (upto > keep) out.push(s.slice(keep, upto));
+            return;
+          }
+          len = j - i;
+          swap = titled(st, s.slice(i, j));
+        } else {
+          const end = c === 0x1b ? seqEnd(s, i) : csiEnd(s, i, i + 1);
+          if (end < 0) {
+            if (i > keep) out.push(s.slice(keep, i));
+            this.pend = s.slice(i);
+            return;
+          }
+          len = end - i;
+          const seq = c === 0x1b ? s.slice(i, end) : `\x1b${kind}${s.slice(i + 1, end)}`;
+          pass = this._escape(seq);
+        }
+      } else if (c < 0x20 || c === 0x7f || c1) {
+        if (this._control(c) === DROP) pass = DROP;
+      } else {
+        let cp = c;
+        if (c >= 0xd800 && c <= 0xdbff && i + 1 < n) {
+          cp = s.codePointAt(i);
+          if (cp > 0xffff) len = 2;
+        }
+        pass = this._print(cp, len === 1 ? s[i] : s.slice(i, i + 2));
+      }
+      if (this.inj) {
+        if (i > keep) out.push(s.slice(keep, i));
+        out.push(this.inj);
+        this.inj = '';
+        keep = i;
+      }
+      if (swap !== null) {
+        if (i > keep) out.push(s.slice(keep, i));
+        out.push(swap);
+        keep = i + len;
+      }
+      if (pass === DROP) {
+        if (i > keep) out.push(s.slice(keep, i));
+        keep = i + len;
+      } else {
+        this.parked = -1;
+      }
+      i += len;
+    }
+    if (n > keep) out.push(s.slice(keep));
+  }
+
+  _strScan(s, from) {
+    const n = s.length;
+    const st = this.str;
+    for (let j = from; j < n; j++) {
+      const c = s.charCodeAt(j);
+      let end = -1;
+      let next = -1;
+      if (c === 0x07 && st.kind === ']') { end = j; next = j + 1; }
+      else if (c === 0x9c) { end = j; next = j + 1; }
+      else if (c === 0x18 || c === 0x1a) { end = j; next = j + 1; st.buf = null; }
+      else if (c === 0x1b) {
+        if (j + 1 >= n) {
+          this._strKeep(s, from, j);
+          this.pend = '\x1b';
+          return n;
+        }
+        end = j;
+        next = s[j + 1] === '\\' ? j + 2 : j;
+      }
+      if (end >= 0) {
+        this._strKeep(s, from, end);
+        this.str = null;
+        if (st.buf !== null && st.kind === ']') this._osc(st.buf);
+        return next;
+      }
+    }
+    this._strKeep(s, from, n);
+    return n;
+  }
+
+  _strKeep(s, a, b) {
+    const st = this.str;
+    if (st.buf === null) return;
+    if (st.buf.length + (b - a) > 8192) st.buf = null;
+    else st.buf += s.slice(a, b);
+  }
+
+  _osc(body) {
+    if (!body.startsWith('8;')) return;
+    const k = body.indexOf(';', 2);
+    if (k < 0) return;
+    const uri = body.slice(k + 1);
+    this.link = uri ? `${body.slice(2, k)};${uri}` : null;
+    this.cell = withLink(this.attr, this.link);
+  }
+
+  _goto(y, x) {
+    let s;
+    if (this.lost) {
+      const dy = y - this.ty;
+      s = (dy < 0 ? `\x1b[${-dy}A` : dy > 0 ? `\x1b[${dy}B` : '') + `\x1b[${x + 1}G`;
+    } else if (this.origin && !this.drawing) {
+      s = cup(Math.max(0, y - this.top), x);
+    } else {
+      s = cup(y, x);
+    }
+    this.ty = y;
+    return s;
+  }
+
+  _sync() {
+    if (this.desync) {
+      this.inj += this._place(this.x);
+      this.desync = false;
+    }
+  }
+
+  _place(cx) {
+    const row = this.scr[this.y];
+    if (!(this.wrap && cx === this.x && !held(row))) {
+      this.tw = false;
+      return this._goto(this.y, cx);
+    }
+    const cols = this.cols;
+    let x = cols - 1;
+    if (row.ch[x] === '' && x > 0) {
+      x--;
+    } else if (x > 0 && row.ch[x - 1] !== '' && row.ch[x - 1] !== ' ' && row.at[x - 1] === row.at[x] &&
+      cpWidth(row.ch[x - 1].codePointAt(0)) === 2) {
+      x--;
+    }
+    const a = row.at[x];
+    let pre = '';
+    let post = '';
+    if (this.insert) { pre += '\x1b[4l'; post += '\x1b[4h'; }
+    if (this.cs) {
+      pre += '\x1b(B\x0f';
+      post += charsetRestore(this, this.cs);
+    }
+    if (a.link !== this.link) {
+      pre += `\x1b]8;${a.link || ';'}\x1b\\`;
+      post += `\x1b]8;${this.link || ';'}\x1b\\`;
+    }
+    let s = this._goto(this.y, x) + pre + '\x1b[0m' + a.seq;
+    for (let k = x; k < cols; k++) {
+      const c = row.ch[k];
+      if (c !== '') s += c;
+    }
+    s += post + '\x1b[0m' + this.attr.seq;
+    if (this.over) s += '\u200b';
+    this.tw = true;
+    return s;
+  }
+
+  _open() {
+    this.drawing = true;
+    let s = this.frame ? '' : '\x1b[?2026h';
+    if (this.insert) s += '\x1b[4l';
+    if (this.origin && !this.lost) s += '\x1b[?6l';
+    if (this.link) s += '\x1b]8;;\x1b\\';
+    if (this.cs) s += this.gl !== 0 ? '\x1b(B\x0f' : '\x1b(B';
+    return s;
+  }
+
+  _close() {
+    this.drawing = false;
+    let s = '\x1b[0m' + this.attr.seq;
+    if (this.cs) s += charsetRestore(this, this.cs);
+    if (this.link) s += `\x1b]8;${this.link}\x1b\\`;
+    if (this.origin && !this.lost) { s += '\x1b[?6h'; this.ty = this.top; }
+    if (this.insert) s += '\x1b[4h';
+    return s;
+  }
+
+  _print(cp, ch) {
+    if (cp < 0x7f && this.cs) {
+      const m = this.cs(cp);
+      if (m) { ch = m; cp = m.codePointAt(0); }
+    }
+    const w0 = cpWidth(cp);
+    let w = w0;
+    const cols = this.cols;
+    let row = this.scr[this.y];
+    if (w === 0) {
+      if (this.join > 0) {
+        let px = this.wrap ? this.x : this.x - 1;
+        if (px > 0 && row.ch[px] === '') px -= 1;
+        if (px < 0) return PASS;
+        row.ch[px] += ch;
+        if (held(row) || !this.tjoin || this.desync) { this._touch(row); return DROP; }
+        return PASS;
+      }
+      if (this.wrap && !this.over) {
+        this.over = true;
+        if (!this.desync && !held(row)) return PASS;
+        this.desync = true;
+        return DROP;
+      }
+      w = 1;
+    }
+    const joinWidth = w0 === 0 ? 0 : w;
+    if (this.wrap || (w === 2 && this.x === cols - 1)) {
+      if (this.autowrap) {
+        if (w === 2 && !this.wrap) {
+          if (row.ch[cols - 1] === '' && cols > 1) row.ch[cols - 2] = ' ';
+          row.ch[cols - 1] = ' ';
+          row.at[cols - 1] = this.cell;
+          if (held(row)) this._touch(row);
+        }
+        const next = this.y === this.bot ? null : this.scr[Math.min(this.y + 1, this.rows - 1)];
+        const native = this.tw && !this.desync && !held(row) && !(next && held(next)) && !isRtlText(cp) &&
+          !(this.y === this.bot && this.top === 0 && this.scr === this.main && this._needsDraw(this.scr[0]));
+        if (!native) {
+          if (this.desync) this.inj += this._goto(this.y, this.x);
+          if (w === 2 && !this.wrap) this.inj += '\x1b[K';
+          this._lineFeed(false);
+          this.inj += '\r\n';
+          this.ty = this.y;
+        } else {
+          this._lineFeed(true);
+          this.ty = this.y;
+        }
+        this.x = 0;
+        this.desync = false;
+        this.tw = false;
+        row = this.scr[this.y];
+      } else if (w === 2) {
+        this.wrap = false;
+        this.x = cols - 1;
+        if (!this.desync && !held(row)) return PASS;
+        this.desync = true;
+        return DROP;
+      } else {
+        this.run = true;
+      }
+      this.wrap = false;
+    }
+    this.over = false;
+    const x = this.x;
+    this._put(row, x, ch, w, w0 === 0 ? 0 : w);
+    this.run = true;
+    this.join = joinWidth;
+    this.lastRow = row;
+    this.lastX = x;
+    if (!row.rtl && isRtlText(cp)) row.rtl = true;
+    this.x += w;
+    if (this.x >= cols) { this.x = cols - 1; this.wrap = true; }
+    if (held(row)) {
+      this._touch(row);
+      this.desync = true;
+      this.tw = false;
+      this.tjoin = false;
+      return DROP;
+    }
+    if (this.desync) {
+      this.inj += this._goto(this.y, x);
+      this.desync = false;
+    }
+    this.tw = this.wrap;
+    this.tjoin = true;
+    return PASS;
+  }
+
+  _before(row) {
+    this.moved = true;
+    if (row.seen === this.epoch) return;
+    row.seen = this.epoch;
+    row.prior = row.shown ? row.lch : row.ch.slice();
+  }
+
+  _put(row, x, ch, w, iw = w) {
+    this._before(row);
+    const cols = this.cols;
+    if (row.ch[x] === '' && x > 0 && (!this.run || (this.insert && iw))) row.ch[x - 1] = ' ';
+    if (this.insert && iw) {
+      row.ch.splice(x, 0, ...new Array(iw).fill(' '));
+      row.at.splice(x, 0, ...new Array(iw).fill(this.cell));
+      row.ch.length = cols;
+      row.at.length = cols;
+      if (row.ch[cols - 1] !== '' && cols > 1 && row.ch[cols - 1] !== ' ' && cpWidth(row.ch[cols - 1].codePointAt(0)) === 2) row.ch[cols - 1] = ' ';
+      row.tlen = Math.min(cols, row.tlen + iw);
+    }
+    if (w === 2) {
+      if (x + 2 < cols && row.ch[x + 2] === '') row.ch[x + 2] = ' ';
+      row.ch[x + 1] = '';
+      row.at[x + 1] = this.cell;
+    } else if (x + 1 < cols && row.ch[x + 1] === '') {
+      row.ch[x + 1] = ' ';
+    }
+    row.ch[x] = ch;
+    row.at[x] = this.cell;
+    if (x + w > row.tlen) row.tlen = x + w;
+  }
+
+  _touch(row) {
+    row.dirty = true;
+    this.dirty = true;
+  }
+
+  _needsDraw(row) {
+    return row.dirty && held(row);
+  }
+
+  _erase(row, a, b, reset = false) {
+    this._before(row);
+    const blank = bceOf(this.attr);
+    const cols = this.cols;
+    if (reset) row.tailCh = row.tailAt = null;
+    if (a <= 0 && b >= cols) {
+      row.ch.fill(' ');
+      row.at.fill(blank);
+      row.rtl = false;
+      row.ctx = 0;
+      row.shown = false;
+      row.dirty = false;
+      row.cmap = null;
+      row.tlen = 0;
+      row.wrapped = false;
+      return;
+    }
+    a = Math.max(0, a);
+    b = Math.min(b, cols);
+    if (a > 0 && row.ch[a] === '') row.ch[a - 1] = ' ';
+    if (b < cols && (row.ch[b] === '' || (b > 0 && row.ch[b - 1] !== '' && cpWidth(row.ch[b - 1].codePointAt(0)) === 2))) row.ch[b] = ' ';
+    for (let x = a; x < b; x++) {
+      row.ch[x] = ' ';
+      row.at[x] = blank;
+    }
+    if (b >= row.tlen) row.tlen = Math.min(row.tlen, a);
+    if (held(row)) this._touch(row);
+  }
+
+  _lineFeed(wrapped) {
+    if (this.y === this.bot) {
+      this._scrollUp(this.top, this.bot, 1, wrapped, true);
+    } else if (this.y < this.rows - 1) {
+      this.y += 1;
+      this.scr[this.y].wrapped = wrapped;
+    }
+  }
+
+  _keep(row) {
+    this.history.push(row);
+    if (this.history.length > 1000) this.history.shift();
+  }
+
+  _savedSlot() {
+    return this.scr === this.main ? 'main' : 'alt';
+  }
+
+  _scrollUp(top, bot, n, wrapped = false, feed = false) {
+    n = Math.min(n, bot - top + 1);
+    const blank = bceOf(this.attr);
+    if (feed && top === 0) {
+      for (let k = 0; k < n; k++) {
+        const row = this.scr[k];
+        if (this.scr === this.main) {
+          this.memo = new Map();
+          this.box = null;
+          if (this._needsDraw(row) || this._want(k) !== row.ctx) {
+            this.inj += this._open() + this._drawRow(row, k, this.gone) + this._close() + this._goto(this.y, this.x) + (this.frame ? '' : '\x1b[?2026l');
+            this.tw = false;
+            this.desync = false;
+          }
+          this.memo = null;
+          this.gone = row;
+          this._keep(row);
+          this.hold = k + 1;
+          if (this.sb !== Infinity) this.sb++;
+        }
+        const sv = this.saved.main;
+        if (sv && this.scr === this.main) sv.y -= 1;
+      }
+    }
+    this.hold = 0;
+    this.moved = true;
+    this.scr.splice(top, n);
+    for (let k = 0; k < n; k++) this.scr.splice(bot - n + 1 + k, 0, new Row(this.cols, blank, wrapped));
+  }
+
+  _scrollDown(top, bot, n, attr) {
+    n = Math.min(n, bot - top + 1);
+    this.moved = true;
+    this.scr.splice(bot - n + 1, n);
+    for (let k = 0; k < n; k++) this.scr.splice(top, 0, new Row(this.cols, attr));
+  }
+
+  _control(c) {
+    this.join = 0;
+    this.run = false;
+    switch (c) {
+      case 0x08:
+        this._sync();
+        this.over = false;
+        if (this.x > 0 && !this.wrap) this.x -= 1;
+        else if (this.wrap) this.x = Math.max(0, this.cols - 2);
+        this.wrap = false;
+        break;
+      case 0x09:
+        if (this.wrap) return DROP;
+        this._sync();
+        this.x = this._nextTab(this.x);
+        break;
+      case 0x0a: case 0x0b: case 0x0c: {
+        const over = this.over;
+        this._sync();
+        this._lineFeed(false);
+        this.wrap = over;
+        this.over = false;
+        this.tw = over;
+        this.ty = this.y;
+        break;
+      }
+      case 0x0d:
+        this._sync();
+        this.over = false;
+        this.x = 0;
+        this.wrap = false;
+        this.tw = false;
+        break;
+      case 0x0e:
+        this._setGl(1);
+        break;
+      case 0x0f:
+        this._setGl(0);
+        break;
+      case 0x84:
+        this._escape('\x1bD');
+        break;
+      case 0x85:
+        this._escape('\x1bE');
+        break;
+      case 0x88:
+        this._escape('\x1bH');
+        break;
+      case 0x8d:
+        this._escape('\x1bM');
+        break;
+      default:
+        break;
+    }
+  }
+
+  _nextTab(x) {
+    for (x++; x < this.cols && !this.tabs.has(x); x++);
+    return Math.min(x, this.cols - 1);
+  }
+
+  _prevTab(x) {
+    for (x--; x > 0 && !this.tabs.has(x); x--);
+    return Math.max(0, x);
+  }
+
+  _setGl(n) {
+    this.gl = n;
+    this.cs = CHARSETS[this.g[n]] || null;
+  }
+
+  _saveCursor() {
+    this.saved[this._savedSlot()] = { x: this.x, y: this.y, attr: this.attr, cs: this.cs };
+  }
+
+  _restoreCursor() {
+    const s = this.saved[this._savedSlot()];
+    if (s) {
+      this.x = Math.min(s.x, this.cols - 1);
+      this.y = Math.max(0, Math.min(s.y, this.rows - 1));
+      this.attr = s.attr;
+      this.cs = s.cs;
+    } else {
+      this.x = 0;
+      this.y = 0;
+      this.attr = DEFAULT_ATTR;
+      this.cs = null;
+    }
+    if (this.origin) this.y = Math.max(this.top, Math.min(this.bot, this.y));
+    this.cell = withLink(this.attr, this.link);
+    this.wrap = false;
+    this.over = false;
+    this.tw = false;
+    this.desync = false;
+    this.ty = this.y;
+  }
+
+  _home() {
+    this.over = false;
+    this.x = 0;
+    this.y = this.origin ? this.top : 0;
+    this.wrap = false;
+    this.tw = false;
+    this.desync = false;
+    this._absolute();
+  }
+
+  _absolute() {
+    if (this.lost && this.scr === this.main) this.mainLost = false;
+    this.lost = false;
+    this.ty = this.y;
+  }
+
+  _escape(seq) {
+    const join = this.join;
+    this.join = 0;
+    this.run = false;
+    const c1 = seq[1];
+    if (c1 === '[') return this._csi(seq, join);
+    switch (c1) {
+      case '7':
+        this._sync();
+        this._saveCursor();
+        return PASS;
+      case '8':
+        this._restoreCursor();
+        return PASS;
+      case 'D':
+        this._sync();
+        this.over = false;
+        this._lineFeed(false);
+        this.wrap = false;
+        this.tw = false;
+        this.ty = this.y;
+        return PASS;
+      case 'E':
+        this._sync();
+        this.over = false;
+        this.x = 0;
+        this._lineFeed(false);
+        this.wrap = false;
+        this.tw = false;
+        this.ty = this.y;
+        return PASS;
+      case 'M':
+        this._sync();
+        this.over = false;
+        if (this.y === this.top) this._scrollDown(this.top, this.bot, 1, bceOf(this.attr));
+        else if (this.y > 0) this.y -= 1;
+        this.wrap = false;
+        this.tw = false;
+        this.ty = this.y;
+        return PASS;
+      case 'H':
+        this._sync();
+        if (!this.wrap) this.tabs.add(this.x);
+        return PASS;
+      case 'c':
+        this._reset();
+        return PASS;
+      case 'n':
+        this._setGl(2);
+        return PASS;
+      case 'o':
+        this._setGl(3);
+        return PASS;
+      case '(': case ')': case '*': case '+': case '-': case '.': case '/': {
+        const slot = { '(': 0, ')': 1, '*': 2, '+': 3, '-': 1, '.': 2, '/': 3 }[c1];
+        this.g[slot] = seq[2];
+        if (slot === this.gl) this.cs = CHARSETS[seq[2]] || null;
+        return PASS;
+      }
+      case '#':
+        if (seq[2] === '8') {
+          const e = this.cell;
+          for (const row of this.scr) {
+            row.tailCh = row.tailAt = null;
+            row.ch.fill('E');
+            row.at.fill(e);
+            row.rtl = false;
+            row.dirty = false;
+            row.shown = false;
+            row.cmap = null;
+            row.tlen = this.cols;
+            row.wrapped = false;
+          }
+          this._home();
+        }
+        return PASS;
+      default:
+        return PASS;
+    }
+  }
+
+  _reset() {
+    this.main = blankRows(this.rows, this.cols);
+    this.alt = null;
+    this.scr = this.main;
+    this.saved = { main: null, alt: null };
+    this.x = 0;
+    this.y = 0;
+    this.wrap = false;
+    this.tw = false;
+    this.autowrap = true;
+    this.origin = false;
+    this.insert = false;
+    this.top = 0;
+    this.bot = this.rows - 1;
+    this.attr = DEFAULT_ATTR;
+    this.link = null;
+    this.cell = DEFAULT_ATTR;
+    this.g = ['B', 'B', 'B', 'B'];
+    this._setGl(0);
+    this.tabs = defaultTabs(this.cols);
+    this.frame = false;
+    this.dirty = false;
+    this.desync = false;
+    this.sb = 0;
+    this.history = [];
+    this.mainLost = false;
+    this._absolute();
+  }
+
+  _softReset() {
+    this.top = 0;
+    this.bot = this.rows - 1;
+    this.attr = DEFAULT_ATTR;
+    this.cell = withLink(this.attr, this.link);
+    this.autowrap = true;
+    this.origin = false;
+    this.insert = false;
+    this.g = ['B', 'B', 'B', 'B'];
+    this._setGl(0);
+    this.saved[this._savedSlot()] = { x: 0, y: 0, attr: DEFAULT_ATTR, cs: null };
+  }
+
+  _csi(seq, join = 0) {
+    const final = seq[seq.length - 1];
+    let body = seq.slice(2, -1);
+    let priv = '';
+    if (body && '<=>?'.includes(body[0])) { priv = body[0]; body = body.slice(1); }
+    if (/[ -/]/.test(body)) {
+      if (body === '!' && final === 'p' && !priv) this._softReset();
+      return PASS;
+    }
+    if (priv === '?') {
+      if (final === 'h' || final === 'l') return this._mode(body, final === 'h');
+      if (final === 'J' || final === 'K') return this._csi(`\x1b[${body}${final}`);
+      if (final === 'n') this._sync();
+      return PASS;
+    }
+    if (priv) return PASS;
+    if (final !== 'm' && final !== 'h' && final !== 'l' && final !== 'n' && final !== 'q' && final !== 't') this.over = false;
+    if (final === 'm') {
+      this.attr = applySgr(this.attr, body);
+      this.cell = withLink(this.attr, this.link);
+      return PASS;
+    }
+    const p = body === '' ? [] : body.split(';').map((v) => parseInt(v, 10) || 0);
+    const n1 = p[0] || 1;
+    const rows = this.rows;
+    const cols = this.cols;
+    switch (final) {
+      case 'H': case 'f': {
+        const top = this.origin ? this.top : 0;
+        const bot = this.origin ? this.bot : rows - 1;
+        this.y = Math.min(bot, Math.max(top, top + (p[0] || 1) - 1));
+        this.x = Math.min(cols - 1, Math.max(0, (p[1] || 1) - 1));
+        this.wrap = false;
+        this.tw = false;
+        this.desync = false;
+        this._absolute();
+        return PASS;
+      }
+      case 'A':
+        this._sync();
+        this.y = Math.max(this.y >= this.top ? this.top : 0, this.y - n1);
+        this._moved();
+        return PASS;
+      case 'B': case 'e':
+        this._sync();
+        this.y = Math.min(this.y <= this.bot ? this.bot : rows - 1, this.y + n1);
+        this._moved();
+        return PASS;
+      case 'C': case 'a':
+        this._sync();
+        this.x = Math.min(cols - 1, this.x + n1);
+        this._moved();
+        return PASS;
+      case 'D':
+        this._sync();
+        this.x = Math.max(0, Math.min(this.x, cols - 1) - n1);
+        this._moved();
+        return PASS;
+      case 'E':
+        this._sync();
+        this.y = Math.min(this.y <= this.bot ? this.bot : rows - 1, this.y + n1);
+        this.x = 0;
+        this._moved();
+        return PASS;
+      case 'F':
+        this._sync();
+        this.y = Math.max(this.y >= this.top ? this.top : 0, this.y - n1);
+        this.x = 0;
+        this._moved();
+        return PASS;
+      case 'G': case '`':
+        this._sync();
+        this.x = Math.min(cols - 1, n1 - 1);
+        this._moved();
+        return PASS;
+      case 'd': {
+        this._sync();
+        const top = this.origin ? this.top : 0;
+        const bot = this.origin ? this.bot : rows - 1;
+        this.y = Math.min(bot, top + n1 - 1);
+        this._moved(false);
+        this._absolute();
+        return PASS;
+      }
+      case 'I':
+        if (this.wrap) return DROP;
+        this._sync();
+        for (let k = 0; k < n1; k++) this.x = this._nextTab(this.x);
+        return PASS;
+      case 'Z':
+        if (this.wrap) return DROP;
+        this._sync();
+        for (let k = 0; k < n1; k++) this.x = this._prevTab(this.x);
+        return PASS;
+      case 'g':
+        this._sync();
+        if ((p[0] || 0) === 0) { if (!this.wrap) this.tabs.delete(this.x); } else if (p[0] === 3) this.tabs.clear();
+        return PASS;
+      case 'J': {
+        this._sync();
+        const m = p[0] || 0;
+        const row = this.scr[this.y];
+        const x = this.wrap ? cols : this.x;
+        if (m === 0) {
+          this._erase(row, x, cols);
+          if (x === 0) row.wrapped = false;
+          for (let y = this.y + 1; y < rows; y++) this._erase(this.scr[y], 0, cols, true);
+        } else if (m === 1) {
+          for (let y = 0; y < this.y; y++) this._erase(this.scr[y], 0, cols, true);
+          this._erase(row, 0, x + 1);
+        } else if (m === 2) {
+          for (let y = 0; y < rows; y++) this._erase(this.scr[y], 0, cols, true);
+        } else if (m === 3 && this.scr === this.main) {
+          this.sb = 0;
+          this.history = [];
+        }
+        return PASS;
+      }
+      case 'K': {
+        this._sync();
+        const m = p[0] || 0;
+        const row = this.scr[this.y];
+        const x = this.wrap ? cols : this.x;
+        if (m === 0) this._erase(row, x, cols);
+        else if (m === 1) this._erase(row, 0, x + 1);
+        else if (m === 2) this._erase(row, 0, cols);
+        return PASS;
+      }
+      case 'X':
+        this._sync();
+        this._erase(this.scr[this.y], this.x, this.x + n1);
+        this.wrap = false;
+        return PASS;
+      case '@': case 'P': {
+        this._sync();
+        const row = this.scr[this.y];
+        this._before(row);
+        const blank = bceOf(this.attr);
+        if (this.x > 0 && row.ch[this.x] === '') { row.ch[this.x - 1] = ' '; row.ch[this.x] = ' '; }
+        const tail = row.tailCh ? row.tailCh.length : 0;
+        const ch = tail ? row.ch.concat(row.tailCh) : row.ch;
+        const at = tail ? row.at.concat(row.tailAt) : row.at;
+        const len = ch.length;
+        const k = Math.min(n1, len - this.x);
+        if (final === '@') {
+          ch.splice(this.x, 0, ...new Array(k).fill(' '));
+          at.splice(this.x, 0, ...new Array(k).fill(blank));
+          ch.length = len;
+          at.length = len;
+          if (ch[len - 1] !== '' && ch[len - 1] !== ' ' && cpWidth(ch[len - 1].codePointAt(0)) === 2) ch[len - 1] = ' ';
+          row.tlen = Math.min(cols, row.tlen + k);
+        } else {
+          ch.splice(this.x, k);
+          at.splice(this.x, k);
+          for (let j = 0; j < k; j++) { ch.push(' '); at.push(blank); }
+          row.tlen = Math.max(this.x, row.tlen - k);
+        }
+        if (tail) {
+          row.ch = ch.slice(0, cols);
+          row.at = at.slice(0, cols);
+          row.tailCh = ch.slice(cols);
+          row.tailAt = at.slice(cols);
+        }
+        if (row.ch[this.x] === '') row.ch[this.x] = ' ';
+        this.wrap = false;
+        if (held(row)) this._touch(row);
+        return PASS;
+      }
+      case 'L': case 'M':
+        this._sync();
+        if (this.y >= this.top && this.y <= this.bot) {
+          if (final === 'L') this._scrollDown(this.y, this.bot, n1, bceOf(this.attr));
+          else this._scrollUp(this.y, this.bot, n1);
+          this.x = 0;
+        }
+        this.wrap = false;
+        this.tw = false;
+        return PASS;
+      case 'S':
+        this._scrollUp(this.top, this.bot, n1);
+        return PASS;
+      case 'T':
+        if (p.length <= 1) this._scrollDown(this.top, this.bot, n1, DEFAULT_ATTR);
+        return PASS;
+      case 'r': {
+        const t = (p[0] || 1) - 1;
+        let b = (p.length < 2 || p[1] > rows || p[1] === 0) ? rows : p[1];
+        b -= 1;
+        if (b > t) {
+          this.top = t;
+          this.bot = b;
+          this._home();
+        }
+        return PASS;
+      }
+      case 's':
+        if (body === '') { this._sync(); this._saveCursor(); }
+        return PASS;
+      case 'u':
+        if (body === '') this._restoreCursor();
+        return PASS;
+      case 'b': {
+        if (!join || !this.lastRow) return PASS;
+        const ch = this.lastRow.ch[this.lastX] || ' ';
+        let rep = '';
+        const count = Math.min(n1, cols * rows);
+        const cp = ch.codePointAt(0);
+        for (let k = 0; k < count; k++) {
+          const before = this.inj;
+          this.inj = '';
+          const saved = this.cs;
+          this.cs = null;
+          const ok = this._print(cp, ch);
+          this.cs = saved;
+          rep += before + this.inj + (ok ? ch : '');
+          this.inj = '';
+        }
+        this.inj = rep;
+        return DROP;
+      }
+      case 'h': case 'l':
+        if (p.includes(4)) this.insert = final === 'h';
+        return PASS;
+      case 'n':
+        this._sync();
+        return PASS;
+      default:
+        return PASS;
+    }
+  }
+
+  _moved(shift = true) {
+    if (shift && this.origin) this.y = Math.min(this.bot, Math.max(this.top, this.top + this.y));
+    this.wrap = false;
+    this.over = false;
+    this.tw = false;
+    this.ty = this.y;
+  }
+
+  _mode(body, on) {
+    if (body === '9001') return DROP;
+    for (const m of body.split(';')) {
+      switch (m) {
+        case '6':
+          this.origin = on;
+          this._home();
+          break;
+        case '7':
+          this.autowrap = on;
+          break;
+        case '2026':
+          this.inj += this._flush();
+          this.frame = on;
+          break;
+        case '1048':
+          if (on) { this._sync(); this._saveCursor(); } else this._restoreCursor();
+          break;
+        case '1049': case '1047': case '47':
+          this.inj += this._flush();
+          this._sync();
+          if (on) {
+            if (m === '1049') this._saveCursor();
+            if (this.scr === this.main) {
+              this.mainY = this.y;
+              this.mainTabs = this.tabs;
+              this.tabs = defaultTabs(this.cols);
+              this.margins = [this.top, this.bot];
+              this.top = 0;
+              this.bot = this.rows - 1;
+              this.alt = blankRows(this.rows, this.cols, bceOf(this.attr));
+              this.scr = this.alt;
+            }
+          } else {
+            if (this.scr !== this.main) {
+              this.scr = this.main;
+              this.alt = null;
+              if (this.margins) [this.top, this.bot] = this.margins;
+              this.margins = null;
+              if (this.mainTabs) this.tabs = this.mainTabs;
+              this.mainTabs = null;
+              if (this.mainLost) { this.lost = true; this.mainLost = false; }
+            }
+            if (m === '1049') this._restoreCursor();
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    return PASS;
+  }
+
+  _flush() {
+    this.drawn = this.epoch++;
+    const scr = this.scr;
+    const cur = scr[this.y];
+    if (cur.shown && cur.cmapX !== this.x) { cur.dirty = true; this.dirty = true; }
+    let body = '';
+    if (this.dirty || this.moved) {
+      this.dirty = false;
+      this.moved = false;
+      this.memo = new Map();
+      this.box = null;
+      const ty = this.ty;
+      const open = this._open();
+      if (this.visual) {
+        for (let y = 0; y + 1 < this.rows; y++) if (scr[y].dep && scr[y].shown && scr[y + 1].dirty) scr[y].dirty = true;
+      }
+      for (let y = 0; y < this.rows; y++) {
+        const row = scr[y];
+        if (!row.dirty && this._want(y) === row.ctx) continue;
+        body += this._drawRow(row, y, y > 0 ? scr[y - 1] : this.gone);
+      }
+      this.memo = null;
+      if (body) body = open + body + this._close();
+      else { this.drawing = false; this.ty = ty; }
+    }
+    let cx = this.x;
+    if (cur.shown && cur.cmap) cx = cur.cmap[this.x];
+    if (!body && ((!this.desync && cx === this.x) || this.parked === this.y * 65536 + cx)) return '';
+    let s = body;
+    s += this._place(cx);
+    if (body && !this.frame) s += '\x1b[?2026l';
+    this.desync = cx !== this.x || (this.wrap && !this.tw);
+    this.parked = this.y * 65536 + cx;
+    return s;
+  }
+
+  refreshTruth() {
+    if (!this.truth || !this.truth.refresh()) return false;
+    for (const row of this.scr) row.dirty = true;
+    this.dirty = true;
+    return true;
+  }
+
+  _drawRow(row, y, above) {
+    const outer = TRUTH;
+    TRUTH = this.truth;
+    try {
+      return this._paintRow(row, y, above);
+    } finally {
+      TRUTH = outer;
+    }
+  }
+
+  _paintRow(row, y, above) {
+    const ctx = this.scr[y] === row ? this._want(y) : 0;
+    row.dirty = false;
+    row.ctx = ctx;
+    row.rtl = ctx === 1 || rowHasRtl(row);
+    if (row.rtl) {
+      try {
+        const s = this._drawRtl(row, y, above);
+        row.shown = true;
+        if (row.dir === 1 && this.scr[y] === row) this._remember(row);
+        return s;
+      } catch {
+        row.rtl = false;
+      }
+    }
+    row.shown = false;
+    row.cmap = null;
+    row.segs = null;
+    let at = row.at;
+    if (this.sel) {
+      at = row.at.slice();
+      this._mark(y, at, null);
+    }
+    const [cells, end] = emitCells(row.ch, at, this.cols, this.ltrMarks, this.stripOverflowMarks);
+    row.tlen = end;
+    return this._goto(y, 0) + cells;
+  }
+
+  _grid(y, r0, r1) {
+    const edges = (ch) => {
+      if (!isJunction(ch[r0]) || !isJunction(ch[r1 - 1])) return null;
+      const set = new Set();
+      for (let x = r0; x < r1; x++) {
+        if (!isBox(ch[x])) return null;
+        if (isJunction(ch[x])) set.add(x);
+      }
+      return set;
+    };
+    for (const step of [-1, 1]) {
+      for (let k = y + step; k >= 0 && k < this.rows && Math.abs(k - y) < 60; k += step) {
+        const ch = this.scr[k].ch;
+        const set = edges(ch);
+        if (set) return set;
+        if (!isColumnRule(ch[r0])) break;
+      }
+    }
+    return null;
+  }
+
+  _boxed(y, r0, r1) {
+    for (const [step, left, right] of [[-1, '╭', '╮'], [1, '╰', '╯']]) {
+      for (let k = y + step; k >= 0 && k < this.rows && Math.abs(k - y) < 60; k += step) {
+        const ch = this.scr[k].ch;
+        if (ch[r0] === left && ch[r1 - 1] === right) return true;
+        if (!isColumnRule(ch[r0]) || !isColumnRule(ch[r1 - 1])) break;
+      }
+    }
+    return false;
+  }
+
+  _table(row, y) {
+    const cols = this.cols;
+    const ch = row.ch;
+    let r0 = 0;
+    while (r0 < cols && isSpace(ch[r0])) r0++;
+    let r1 = cols;
+    while (r1 > r0 && isSpace(ch[r1 - 1])) r1--;
+    if (r1 - r0 > 2 && isColumnRule(ch[r0]) && isColumnRule(ch[r1 - 1]) && this._boxed(y, r0, r1)) {
+      r0++;
+      r1--;
+      while (r0 < r1 && isSpace(ch[r0])) r0++;
+      while (r1 > r0 && isSpace(ch[r1 - 1])) r1--;
+    }
+    if (r1 - r0 < 3 || !isColumnRule(ch[r0]) || !isColumnRule(ch[r1 - 1])) return null;
+    if (strongEnds(ch, r0, r1)[0] < 0) return null;
+    const grid = this._grid(y, r0, r1);
+    const cells = cellsOf(ch, row.at, r0, r1, cols);
+    const fits = (levels) => {
+      if (!grid) return true;
+      let x = r0;
+      for (const k of visualOrder(levels)) {
+        if (isColumnRule(cells[k].ch) !== grid.has(x)) return false;
+        x += cells[k].w;
+      }
+      return true;
+    };
+    const cps = cpsOf(cells);
+    const c = [undo(cps, 0), undo(cps, 1)];
+    const ok = c.map((x) => x.ok && fits(x.levels));
+    if (!ok[0] && !ok[1]) return null;
+    const known = c[0].known !== c[1].known ? (c[0].known > c[1].known ? 0 : 1) : -1;
+    const level = known >= 0 && fits(c[known].levels) ? known : ok[0] !== ok[1] ? (ok[1] ? 1 : 0) : c[0].pen <= c[1].pen ? 0 : 1;
+    const [nch, nat, org] = toLogical(ch, row.at, r0, cells, c[level].levels, cols);
+    return { ch: nch, at: nat, org };
+  }
+
+  _drawRtl(row, y, above) {
+    const cols = this.cols;
+    const bar = chipBar(row.ch, row.at, cols, this.visual);
+    const src = bar && this.visual ? chipSource(row.ch, row.at, cols, bar) : this.visual && this.scr[y] === row ? this._table(row, y) : null;
+    const lay = src || row;
+    const dch = lay.ch.slice();
+    const dat = lay.at.slice();
+    const cmap = new Int16Array(cols + 1);
+    for (let x = 0; x <= cols; x++) cmap[x] = x;
+    const vmap = new Int16Array(cols);
+    const lmap = new Int16Array(cols);
+    for (let x = 0; x < cols; x++) {
+      vmap[x] = src ? src.org[x] : x;
+      lmap[x] = x;
+    }
+    const maps = { cmap, vmap, lmap, lch: lay.ch.slice(), segs: [] };
+    const cursorX = this.y === y && this.scr[this.y] === row ? this.x : -1;
+    let a = 0;
+    const below = this.visual && this.scr[y] === row && y + 1 < this.rows ? this.scr[y + 1] : null;
+    const keep = this.visual && row.was && row.was.length === cols && row.x0 > 0 && lettersOf(row.was) === lettersOf(row.ch) ? row.x0 : -1;
+    row.was = this.visual ? row.ch.slice() : null;
+    row.dir = 0;
+    row.b0 = -1;
+    row.x0 = -1;
+    row.dep = false;
+    row.soft = false;
+    const edge = !src && !bar && cols > 2 && isEdge(lay.ch[cols - 1]) && blankCell(lay.ch[cols - 2], lay.at[cols - 2]);
+    if (bar) for (const c of bar) layoutSegment(row, c.a, c.b, false, dch, dat, maps, cursorX, null, null, cols, this.visual, this.markCells, src, this.drawn, false, 0, true);
+    else for (let x = 0; x <= cols; x++) {
+      if (x < cols && !isColumnRule(lay.ch[x]) && !(edge && x === cols - 1)) continue;
+      if (x > a) {
+        const whole = a === 0 && (x === cols || (edge && x === cols - 1));
+        const cell = !whole && above && above.segs ? above.segs.find((g) => g.a === a && g.b === x) : null;
+        const inner = this.visual && !src && !whole && a > 0 && this.scr[y] === row && (x < cols ? this._boxed(y, a - 1, x + 1) : a === 1);
+        layoutSegment(row, a, x, whole, dch, dat, maps, cursorX, whole ? above : cell, whole ? below : null, cols, this.visual, this.markCells, src, this.drawn, inner, whole ? row.ctx : 0, false, whole ? keep : -1);
+      }
+      a = x + 1;
+    }
+    if (edge) {
+      dch[cols - 1] = lay.ch[cols - 1];
+      dat[cols - 1] = lay.at[cols - 1];
+      cmap[cols - 1] = cols - 1;
+      vmap[cols - 1] = cols - 1;
+      lmap[cols - 1] = cols - 1;
+    }
+    row.segs = maps.segs;
+    row.cmap = cmap;
+    row.vmap = vmap;
+    row.lmap = lmap;
+    row.lch = maps.lch;
+    row.cmapX = cursorX;
+    if (this.sel) this._mark(y, dat, lmap);
+    const [cells, end] = emitCells(dch, dat, cols, this.ltrMarks, this.stripOverflowMarks);
+    row.tlen = end;
+    return this._goto(y, 0) + cells;
+  }
+}
+
+const C1_INTRO = new Set([0x9b, 0x9d, 0x90, 0x98, 0x9e, 0x9f]);
+
+const isBox = (ch) => ch >= '\u2500' && ch <= '\u257f';
+const isJunction = (ch) => isBox(ch) && !'\u2500\u2501\u2550\u2504\u2505\u2508\u2509\u254c\u254d\u2574\u2576\u2578\u257a'.includes(ch);
+
+function rowHasRtl(row) {
+  for (const ch of row.ch) {
+    if (ch === '' || ch === ' ') continue;
+    if (isRtlText(ch.codePointAt(0))) return true;
+  }
+  return false;
+}
+
+const rowDir = (row) => (row.shown && row.dir === 1 ? 1 : 0);
+const textOf = (row) => (row.shown && !row.dirty && row.lch && row.lch.length === row.ch.length ? row.lch : row.ch);
+
+const LIST_MARK = /^(?:[-*+\u2022\u25e6\u25aa\u2023\u2043]|\d{1,4}[.)]|[a-z][.)]|[ivxl]{2,6}[.)])$/;
+const SPIN_WORD = /^\p{Lu}/u;
+const QUOTES = new Set([0x22, 0xab, 0xbb, 0x201c, 0x201d]);
+const ARABIC_SIGNS = new Set([0x60c, 0x61b, 0x61f]);
+const BULLETS = new Set(['\u25cf', '\u23fa', '\u2726']);
+const BLANK_ROW = { kind: 'blank' };
+const BOX_ROW = { kind: 'box' };
+
+function rowInfo(ch) {
+  const toks = [];
+  let cur = null;
+  let rtl = false;
+  let n = ch.length;
+  if (n > 2 && isEdge(ch[n - 1]) && isSpace(ch[n - 2])) n--;
+  for (let k = 0; k < n; k++) {
+    const c = ch[k];
+    if (c === '') {
+      if (cur) cur.e = k + 1;
+      continue;
+    }
+    if (isSpace(c)) {
+      cur = null;
+      continue;
+    }
+    if (isBox(c)) return BOX_ROW;
+    if (!rtl && isRtlText(c.codePointAt(0))) rtl = true;
+    if (!cur) {
+      cur = { x: k, e: k + 1, s: '' };
+      toks.push(cur);
+    }
+    cur.s += c;
+    cur.e = k + 1;
+  }
+  if (!toks.length) return BLANK_ROW;
+  const end = toks[toks.length - 1].e;
+  const spin = toks.length > 1 && toks[0].s === '*' && !rtl && SPIN_WORD.test(toks[1].s) && toks.some((t) => t.s.includes('\u2026') || t.s === '\u00b7');
+  const p = toks.length > 1 && [...toks[0].s].length === 1 && isMarker(toks[0].s.codePointAt(0)) && (spin || !LIST_MARK.test(toks[0].s)) ? 1 : 0;
+  const pointed = p === 1 && toks.length > 2 && LIST_MARK.test(toks[1].s) && !BULLETS.has(toks[0].s);
+  const head = p === 1 && toks[0].x === 0 && !pointed;
+  const lead = head && !BULLETS.has(toks[0].s);
+  if (toks.length > p + 1 && LIST_MARK.test(toks[p].s)) return { kind: 'list', m: toks[p].x, t: toks[p + 1].x, head, lead, rtl, end };
+  return { kind: 'text', c: toks[p].x, word: toks[p].e - toks[p].x, head, lead, rtl, end };
+}
+
+function wordStats(ch, from, st = { q: false }) {
+  const w = {
+    n: 0,
+    r: 0,
+    l: 0,
+    fa: false,
+    add(o) {
+      this.n += o.n;
+      this.r += o.r;
+      this.l += o.l;
+      this.fa = this.fa || o.fa;
+    },
+  };
+  let any = false;
+  let rtl = false;
+  let ltr = false;
+  for (let k = Math.max(0, from); k <= ch.length; k++) {
+    const c = k < ch.length ? ch[k] : ' ';
+    if (c === '') continue;
+    if (isSpace(c)) {
+      if (any) w.n++;
+      if (rtl) w.r++;
+      else if (ltr) w.l++;
+      any = rtl = ltr = false;
+      continue;
+    }
+    for (const u of c) {
+      const cp = u.codePointAt(0);
+      if (QUOTES.has(cp)) {
+        st.q = cp === 0x22 ? !st.q : cp === 0xab || cp === 0x201c;
+        continue;
+      }
+      const t = bidiClass(cp);
+      if (t === L || t === R || t === AL) any = true;
+      if (ARABIC_SIGNS.has(cp) || isRtlText(cp)) w.fa = true;
+      if (st.q) continue;
+      if (isRtlText(cp)) rtl = true;
+      else if (t === L) ltr = true;
+    }
+  }
+  return w;
+}
+
+function chipBar(ch, at, cols, visual) {
+  const gap = (x) => x >= cols || isSpace(ch[x]);
+  const mark = (x) => ch[x] !== '' && isMarker(ch[x].codePointAt(0));
+  const chips = [];
+  let x = 0;
+  while (x < cols) {
+    if (gap(x)) { x++; continue; }
+    const a = x;
+    if (!visual && !mark(a)) return null;
+    while (!gap(x) || !gap(x + 1)) if (++x - a > 32) return null;
+    let p = -1;
+    if (x - a === 1 && mark(a)) p = 0;
+    else if (x - a > 2 && mark(a) && isSpace(ch[a + 1])) p = 0;
+    else if (visual && x - a > 2 && mark(x - 1) && isSpace(ch[x - 2])) p = 1;
+    if (p < 0) return null;
+    chips.push({ a, b: x, p });
+  }
+  if (chips.length < 3) return null;
+  for (const c of chips) for (let k = c.a; k < c.b; k++) if (isBox(ch[k]) || isEdge(ch[k])) return null;
+  return chips;
+}
+
+function chipSource(ch, at, cols, chips) {
+  const nch = ch.slice();
+  const nat = at.slice();
+  const org = new Int16Array(cols);
+  for (let k = 0; k < cols; k++) org[k] = k;
+  for (const c of chips) {
+    if (!hasRtlText(ch, c.a, c.b)) continue;
+    const cells = cellsOf(ch, at, c.a, c.b, cols);
+    let x = c.a;
+    for (const k of visualOrder(undo(cpsOf(cells), c.p).levels)) {
+      const cell = cells[k];
+      nch[x] = cell.ch;
+      nat[x] = cell.at;
+      org[x] = cell.x;
+      if (cell.w === 2) { nch[x + 1] = ''; nat[x + 1] = cell.at; org[x + 1] = cell.x + 1; }
+      x += cell.w;
+    }
+  }
+  return { ch: nch, at: nat, org };
+}
+
+function lettersOf(ch) {
+  let s = '';
+  for (let x = 1; x < ch.length; x++) if (ch[x] !== '' && isRtlText(ch[x].codePointAt(0))) s += ch[x];
+  return s;
+}
+
+function hasRtlText(ch, a, b) {
+  for (let x = a; x < b; x++) if (ch[x] !== '' && isRtlText(ch[x].codePointAt(0))) return true;
+  return false;
+}
+
+const isColumnRule = (ch) => ch === '│' || ch === '┃' || ch === '║' || ch === '┆' || ch === '┊';
+const isEdge = (ch) => isColumnRule(ch) || (ch >= '\u2580' && ch <= '\u259f');
+
+const isSpace = (ch) =>
+  ch === ' ' || ch === '\u00a0' || ch === '\u3000' || ch === '\u202f' ||
+  ch === '\u205f' || (ch >= '\u2000' && ch <= '\u200a');
+const blankCell = (ch, at) => isSpace(ch) && !at.visible;
+const drawnCursor = (ch, at) =>
+  isSpace(ch[0]) && [...ch].slice(1).every((c) => isFormatChar(c.codePointAt(0))) && Boolean(at.st.bg || at.st.v || at.st.u);
+
+const isMarker = (cp) => {
+  if (cp === 0x20 || cp === 0x29c9) return false;
+  const c = bidiClass(cp);
+  if (c !== ON && c !== ET && c !== ES) return false;
+  return !'([{«“‘"\'<'.includes(String.fromCodePoint(cp));
+};
+
+const isDigit = (cp) => (cp >= 0x30 && cp <= 0x39) || (cp >= 0x660 && cp <= 0x669) || (cp >= 0x6f0 && cp <= 0x6f9);
+
+const BIDI_FORMAT = (cp) => {
+  const c = bidiClass(cp);
+  return (c === L || c === R || c === AL || c >= 14) && isFormatChar(cp);
+};
+
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+export function logicalText(text) {
+  return text.split(/(\r?\n)/).map((part, k) => (k % 2 ? part : logicalLine(part))).join('');
+}
+
+function logicalLine(line) {
+  const g = Array.from(GRAPHEMES.segment(line), (s) => s.segment);
+  if (!g.some((c) => isRtlText(c.codePointAt(0)))) return line;
+  let b = g.length;
+  while (b > 0 && isSpace(g[b - 1])) b--;
+  let a = 0;
+  while (a < b && isSpace(g[a])) a++;
+  let dot = false;
+  let marked = false;
+  if (!isColumnRule(g[a]) || !isColumnRule(g[b - 1])) {
+    const [m0, j, b0] = leadOf(g, null, 0, b, true);
+    marked = b0 > m0;
+    dot = marked && dotLead(g, m0, j);
+    a = b0;
+  }
+  const [first, last] = strongEnds(g, a, b);
+  if (first < 0) return line;
+  const cells = g.slice(a, b).map((ch) => ({ ch }));
+  const { levels } = undoLine(g.slice(a, b).map((c) => c.codePointAt(0)), (c) => {
+    if (labelEnd(g, null, a, b, true) > 0) return 0;
+    if (dot && first === 0) return 0;
+    if (marked && first === 0 && last === 1 && joinerFirst(cells, c[1].levels)) return 0;
+    if (first === 0 && last === 1 && edgeVote(g, a, 1) + edgeVote(g, b - 1, -1) + stopVote(g, a, b) < 0) return 0;
+    return first === 1 || last === 1 ? 1 : 0;
+  });
+  return g.slice(0, a).join('') + visualOrder(levels).map((k) => g[a + k]).join('') + g.slice(b).join('');
+}
+
+const UNDONE = new Map();
+let TRUTH = null;
+const TRUTHS = new WeakMap();
+let truthCount = 0;
+
+const knownBy = (truth) => (cps) => truth.knows(String.fromCodePoint(...cps));
+
+const truthKey = (truth) => {
+  if (!truth) return '';
+  if (!TRUTHS.has(truth)) TRUTHS.set(truth, ++truthCount);
+  return `${TRUTHS.get(truth)}.${truth.version}:`;
+};
+
+function undo(cps, p, hint = null) {
+  const key = truthKey(TRUTH) + p + (hint ? String.fromCodePoint(...hint) + '\n' : '') + String.fromCodePoint(...cps);
+  let found = UNDONE.get(key);
+  if (!found) {
+    if (UNDONE.size > 4000) UNDONE.clear();
+    found = fromVisual(cps, p, hint, TRUTH ? knownBy(TRUTH) : null);
+    UNDONE.set(key, found);
+  }
+  return found;
+}
+
+function undoLine(cps, guess, hint = null) {
+  const c = [undo(cps, 0, hint), undo(cps, 1, hint)];
+  const ok = c.map((x) => x.ok);
+  let level;
+  if (c[0].known !== c[1].known) level = c[0].known > c[1].known ? 0 : 1;
+  else if (ok[0] !== ok[1]) level = ok[1] ? 1 : 0;
+  else if (ok[0] && c[0].full !== c[1].full) level = c[0].full ? 0 : 1;
+  else if (ok[0] && c[0].pen !== c[1].pen) level = c[0].pen < c[1].pen ? 0 : 1;
+  else level = guess(c);
+  return { level, levels: c[level].levels, sure: ok[level] || c[level].known > 0, full: c[level].full || c[level].known > 0, known: c[level].known };
+}
+
+const NESTED = /^(?:[a-z]|ii|iii|iv|vi|vii|viii|ix|xi|xii)$/;
+
+function leadOf(ch, at, a, b, loose = false, fill = null) {
+  const base = (x) => (ch[x] === '' ? 0x20 : ch[x].codePointAt(0));
+  const blank = (x) => (loose ? isSpace(ch[x]) : blankCell(ch[x], at[x]) || (at[x] === fill && isSpace(ch[x])));
+  const markerEnd = (k) => {
+    if (ch[k] === '[') {
+      let c = k + 1;
+      while (c < b && c - k < 80 && ch[c] !== ']' && !isRtlText(base(c))) c++;
+      return c < b && ch[c] === ']' ? c + 1 : k;
+    }
+    let e = k;
+    while (e < b && !blank(e) && isMarker(base(e))) e++;
+    if (e === k && e < b && isDigit(base(e))) {
+      let d = e;
+      while (d < b && isDigit(base(d))) d++;
+      if (d < b && (ch[d] === '.' || ch[d] === ')')) e = d + 1;
+    } else if (e === k) {
+      let d = e;
+      while (d < b && d - e < 4 && ch[d] >= 'a' && ch[d] <= 'z') d++;
+      if (d > e && d < b && ch[d] === '.' && NESTED.test(ch.slice(e, d).join(''))) e = d + 1;
+    }
+    return e;
+  };
+  let m0 = a;
+  while (m0 < b && blank(m0)) m0++;
+  let j = markerEnd(m0);
+  let b0 = m0;
+  if (j > m0 && j < b && blank(j)) {
+    b0 = j;
+    while (b0 < b && blank(b0)) b0++;
+    for (let n = 0; n < 2; n++) {
+      const k = markerEnd(b0);
+      if (k <= b0 || k >= b || !blank(k) || (n && ch[b0] !== '[')) break;
+      j = k;
+      b0 = k;
+      while (b0 < b && blank(b0)) b0++;
+    }
+  }
+  return [m0, j, b0];
+}
+
+function labelEnd(ch, at, x, b, loose = false) {
+  let k = x;
+  while (k < b && k - x < 24 && ch[k] !== '' && bidiClass(ch[k].codePointAt(0)) === L) k++;
+  if (k === x || k >= b || ch[k] !== ':' || k + 1 >= b || !(loose ? isSpace(ch[k + 1]) : blankCell(ch[k + 1], at[k + 1]))) return -1;
+  k++;
+  while (k < b && (loose ? isSpace(ch[k]) : blankCell(ch[k], at[k]))) k++;
+  return k < b ? k : -1;
+}
+
+function highlightOf(ch, at, a, b) {
+  let x = b - 1;
+  while (x >= a && blankCell(ch[x], at[x])) x--;
+  if (x < a || !isSpace(ch[x]) || !at[x].st.bg || at[x].st.v) return null;
+  return at[x];
+}
+
+function startsAt(row, cols) {
+  const [m0, , b0] = leadOf(row.ch, row.at, 0, cols, true);
+  return m0 < cols && b0 === m0 ? m0 : -1;
+}
+
+function markAt(row, cols) {
+  const [m0, , b0] = leadOf(row.ch, row.at, 0, cols, true);
+  return m0 < cols && b0 > m0 ? m0 : -1;
+}
+
+function continues(row, x0, cols) {
+  const [m0, , b0] = leadOf(row.ch, row.at, 0, cols, true);
+  return m0 < cols && b0 === m0 && m0 >= x0 && m0 <= x0 + 2;
+}
+
+const LEADS = new Set(['\u00b7', '\u2610', '\u2612']);
+
+function edgeVote(ch, x, step) {
+  while (ch[x] === '') x += step;
+  const cp = ch[x].codePointAt(0);
+  const c = bidiClass(cp);
+  if (c === L || c === R || c === AL || c === EN || c === AN) return 0;
+  const bracket = bracketType(cp);
+  if (bracket) return (bracket === 1) === (step > 0) ? -1 : 1;
+  if (LEADS.has(ch[x])) return step > 0 ? -1 : 1;
+  return step > 0 ? 1 : -1;
+}
+
+const RTL_STOPS = new Set([0x61b, 0x61f, 0x6d4]);
+
+function stopVote(ch, a, b) {
+  let x = b - 1;
+  while (x >= a && (ch[x] === '' || bidiClass(ch[x].codePointAt(0)) !== L)) x--;
+  let k = x + 1;
+  while (k < b && (ch[k] === '' || isSpace(ch[k]))) k++;
+  if (k > x + 1 && k + 1 < b && ch[k] === ')' && isRtlText(ch[k + 1].codePointAt(0))) return -1;
+  for (; k < b; k++) {
+    if (ch[k] === '') continue;
+    const c = bidiClass(ch[k].codePointAt(0));
+    if (c === R || c === AL) return RTL_STOPS.has(ch[k].codePointAt(0)) ? -1 : 0;
+  }
+  return 0;
+}
+
+const dotLead = (ch, m0, j) => LEADS.has(ch[j - 1]) && (j - 1 === m0 || isSpace(ch[j - 2]));
+
+const JOINERS = new Set(['\u0648', '\u06cc\u0627']);
+
+function joinerFirst(cells, levels) {
+  let word = '';
+  for (const k of visualOrder(levels)) {
+    const c = cells[k].ch;
+    if (isSpace(c)) {
+      if (word) break;
+      continue;
+    }
+    word += c;
+  }
+  return JOINERS.has(word);
+}
+
+function roomFor(row, end, cols) {
+  const ch = row.ch;
+  let a = 0;
+  while (a < cols && (ch[a] === '' || isSpace(ch[a]))) a++;
+  let b = cols;
+  while (b > a && (ch[b - 1] === '' || isSpace(ch[b - 1]))) b--;
+  let l = a;
+  while (l < b && !isSpace(ch[l])) l++;
+  let r = b;
+  while (r > l && !isSpace(ch[r - 1])) r--;
+  return a < b && end + 1 + Math.max(l - a, b - r) <= cols - 4;
+}
+
+function strongEnds(ch, b0, b1) {
+  let first = -1;
+  let last = -1;
+  for (let x = b0; x < b1; x++) {
+    if (ch[x] === '') continue;
+    const c = bidiClass(ch[x].codePointAt(0));
+    const d = c === L ? 0 : c === R || c === AL ? 1 : -1;
+    if (d < 0) continue;
+    if (first < 0) first = d;
+    last = d;
+  }
+  return [first, last];
+}
+
+function cellsOf(ch, at, b0, b1, cols) {
+  const cells = [];
+  for (let x = b0; x < b1; x++) {
+    if (ch[x] === '') continue;
+    const w = cpWidth(ch[x].codePointAt(0)) === 2 && x + 1 < cols ? 2 : 1;
+    cells.push({ ch: ch[x], at: at[x], w, x });
+    if (w === 2) x++;
+  }
+  return cells;
+}
+
+const cpsOf = (cells) => cells.map((c) => c.ch.codePointAt(0));
+
+function toLogical(ch, at, b0, cells, levels, cols) {
+  const nch = ch.slice();
+  const nat = at.slice();
+  const org = new Int16Array(cols);
+  for (let k = 0; k < cols; k++) org[k] = k;
+  let x = b0;
+  for (const k of visualOrder(levels)) {
+    const c = cells[k];
+    nch[x] = c.ch;
+    nat[x] = c.at;
+    org[x] = c.x;
+    if (c.w === 2) { nch[x + 1] = ''; nat[x + 1] = c.at; org[x + 1] = c.x + 1; }
+    x += c.w;
+  }
+  return [nch, nat, org];
+}
+
+function layoutSegment(row, a, b, whole, dch, dat, maps, cursorX, above, below, cols, visual = false, markCells = false, src = null, epoch = -2, inner = false, ctx = 0, tight = false, keep = -1) {
+  const { cmap, vmap, lmap, lch } = maps;
+  let ch = src ? src.ch : row.ch;
+  let at = src ? src.at : row.at;
+  let org = src ? src.org : null;
+  let fixed = false;
+  let level = -1;
+  const base = (x) => (ch[x] === '' ? 0x20 : ch[x].codePointAt(0));
+  const lit = highlightOf(ch, at, a, b);
+  let [m0, j, b0] = leadOf(ch, at, a, b, false, lit);
+  let b1 = b;
+  while (b1 > b0 && blankCell(ch[b1 - 1], at[b1 - 1])) b1--;
+  const e1 = b1;
+  if (visual && !src) {
+    const [v0, vj, vb] = leadOf(ch, at, a, b, true);
+    let v1 = b;
+    while (v1 > vb && isSpace(ch[v1 - 1])) v1--;
+    let x0 = vb;
+    let near = false;
+    if (whole && vb > v0) x0 = vj + (ch[vj - 1] === '\u23bf' ? 2 : 1);
+    else if (whole && keep >= 0 && keep < vb && row.vb === vb) x0 = keep;
+    else if (whole && above && above.shown && above.x0 >= 0 && vb >= above.x0) x0 = above.x0;
+    else if (whole && vb > 0 && below && (startsAt(below, cols) === vb - 1 || markAt(below, cols) === vb - 1)) { x0 = vb - 1; near = true; }
+    else if (inner && v0 > a + 1 && isSpace(ch[a])) x0 = a + 1;
+    let extra = vb > x0;
+    const [first, last] = strongEnds(ch, vb, v1);
+    let open = false;
+    if (first >= 0 && (!ctx || hasRtlText(ch, vb, v1))) {
+      let cells = cellsOf(ch, at, extra ? x0 : vb, v1, cols);
+      const prev = row.seen === epoch ? row.prior : row.shown ? row.lch : null;
+      const before = prev && prev.length === cols ? prev : null;
+      const hintAt = (start) => {
+        if (!before) return null;
+        const lead = [];
+        if (!whole) for (let x = a; x < start; x++) if (ch[x] !== '' && !isSpace(ch[x])) lead.push(ch[x]);
+        const h = [];
+        for (let x = whole ? start : a; x < b; x++) if (before[x] !== '' && (h.length || !isSpace(before[x]))) h.push(before[x]);
+        let k = 0;
+        for (const c of lead) {
+          while (k < h.length && isSpace(h[k])) k++;
+          if (h[k] !== c) return null;
+          k++;
+        }
+        while (k > 0 && k < h.length && isSpace(h[k])) k++;
+        let e = h.length;
+        while (e > k && isSpace(h[e - 1])) e--;
+        return k < e ? h.slice(k, e).map((c) => c.codePointAt(0)) : null;
+      };
+      const hint = hintAt(cells[0].x);
+      let pick = undoLine(cpsOf(cells), (c) => {
+        if (before) {
+          const agree = (levels) => {
+            let x = cells[0].x;
+            let n = 0;
+            for (const k of visualOrder(levels)) {
+              if (whole) {
+                if (before[x] !== cells[k].ch) break;
+                x += cells[k].w;
+              } else {
+                if (n === 0 && isSpace(cells[k].ch)) continue;
+                if (!hint || n >= hint.length || hint[n] !== cells[k].ch.codePointAt(0)) break;
+              }
+              n++;
+            }
+            return n;
+          };
+          const p0 = agree(c[0].levels);
+          const p1 = agree(c[1].levels);
+          if (p0 !== p1 && Math.max(p0, p1) > 2) return p0 > p1 ? 0 : 1;
+        }
+        if (first === 0 && vb > v0 && dotLead(ch, v0, vj)) return 0;
+        if (first === 0 && last === 1 && vb > v0 && joinerFirst(cells, c[1].levels)) return 0;
+        if (whole && above && above.shown && above.soft && first === 0 && last === 1) return 1;
+        if (labelEnd(ch, at, vb, v1, true) > 0) return 0;
+        if (first !== 0 || last !== 1 || extra) return first === 1 || last === 1 ? 1 : 0;
+        open = true;
+        const vote = edgeVote(ch, vb, 1) + edgeVote(ch, v1 - 1, -1) + stopVote(ch, vb, v1);
+        if (vote) return vote > 0 ? 1 : 0;
+        return whole && below && continues(below, x0, cols) && !roomFor(below, v1, cols) ? 0 : 1;
+      }, hint);
+      if (before && vb > v0 && !pick.full) {
+        let s = vj;
+        while (s > v0 && !isSpace(ch[s - 1])) s--;
+        while (s > v0 + 1 && isSpace(ch[s - 1]) && isSpace(ch[s - 2])) s--;
+        const alt = cellsOf(ch, at, s, v1, cols);
+        const was = hintAt(s);
+        const other = was && was.some(isRtlText) ? undoLine(cpsOf(alt), () => (first === 1 || last === 1 ? 1 : 0), was) : pick;
+        if (other.full) {
+          cells = alt;
+          pick = other;
+          x0 = s;
+          extra = false;
+        }
+      }
+      if (TRUTH && vb > v0) {
+        let s = vj;
+        while (s > v0 && !isSpace(ch[s - 1])) s--;
+        while (s > v0 + 1 && isSpace(ch[s - 1]) && isSpace(ch[s - 2])) s--;
+        const lead = cpsOf(cellsOf(ch, at, s, vb, cols));
+        const reading = visualOrder(pick.levels).map((k) => cells[k].ch.codePointAt(0));
+        const mine = TRUTH.knows(String.fromCodePoint(...lead, ...reading)) || 0;
+        if (mine < 2) {
+          const alt = cellsOf(ch, at, s, v1, cols);
+          const other = undoLine(cpsOf(alt), () => (first === 1 || last === 1 ? 1 : 0));
+          if (other.known > mine) {
+            cells = alt;
+            pick = other;
+            x0 = s;
+            extra = false;
+          }
+        }
+      }
+      level = pick.level;
+      fixed = !pick.sure;
+      let levels = pick.levels;
+      if (level === 0 && extra) {
+        cells = cellsOf(ch, at, vb, v1, cols);
+        levels = undo(cpsOf(cells), 0, hintAt(vb)).levels;
+      }
+      [ch, at, org] = toLogical(ch, at, cells[0].x, cells, levels, cols);
+      [m0, j, b0] = leadOf(ch, at, a, b, false, lit);
+      b1 = b;
+      while (b1 > b0 && blankCell(ch[b1 - 1], at[b1 - 1])) b1--;
+    }
+    if (whole) { row.x0 = x0; row.vb = vb; row.dep = open || near; row.soft = level === 1 && extra; }
+  }
+  for (let x = a; x < b; x++) lch[x] = ch[x];
+  if (cursorX > b1 && cursorX < b) b1 = cursorX;
+  if (b1 <= b0) return;
+
+  let rtl = false;
+  const probe = [];
+  for (let x = b0; x < b1; x++) {
+    if (ch[x] === '') continue;
+    const cp = base(x);
+    if (!rtl && isRtlText(cp)) rtl = true;
+    for (const c of ch[x]) probe.push(c.codePointAt(0));
+  }
+  if (!rtl && !ctx) return;
+  let pl = paragraphLevel(probe);
+  if (fixed && level >= 0) pl = level;
+  const text = pl === 0 && !fixed ? labelEnd(ch, at, b0, b1) : -1;
+  if (text > 0) {
+    const rest = [];
+    for (let x = text; x < b1; x++) if (ch[x] !== '') for (const c of ch[x]) rest.push(c.codePointAt(0));
+    if (paragraphLevel(rest) === 1) pl = 1;
+  }
+  if (pl === 0 && !fixed && above && above.dir === 1 && (!whole || (above.shown && above.b0 === b0))) pl = 1;
+  if (pl === 0 && !fixed && leansRtl(probe)) pl = 1;
+  if (pl === 0 && !fixed && ctx) pl = 1;
+  if (whole) { row.dir = pl; row.b0 = b0; }
+  else maps.segs.push({ a, b, dir: pl });
+
+  const from = pl === 1 ? (whole ? a : m0) : b0;
+  const units = [];
+  for (let x = from; x < b1; x++) {
+    if (ch[x] === '') continue;
+    const w = cpWidth(base(x)) === 2 && x + 1 < cols ? 2 : 1;
+    units.push({ x, w, text: ch[x], cp: base(x), at: at[x] });
+    if (w === 2) x++;
+  }
+
+  const cps = [];
+  const at0 = [];
+  const bidiCps = [];
+  const bidiAt = [];
+  for (const u of units) {
+    at0.push(cps.length);
+    bidiAt.push(bidiCps.length);
+    let first = true;
+    for (const c of u.text) {
+      const cp = c.codePointAt(0);
+      cps.push(cp);
+      if (first || BIDI_FORMAT(cp)) bidiCps.push(cp);
+      first = false;
+    }
+  }
+  const shaped = shapeCps(cps);
+  const bidiLevels = resolveLevels(bidiCps, pl);
+  const levels = new Uint8Array(units.length);
+  for (let k = 0; k < units.length; k++) levels[k] = bidiLevels[bidiAt[k]];
+  const glyph = new Array(units.length).fill(null);
+  for (let k = 0; k < units.length; k++) {
+    const s = shaped[at0[k]];
+    const end = k + 1 < units.length ? at0[k + 1] : cps.length;
+    let tail = '';
+    for (let m = at0[k] + 1; m < end; m++) {
+      if (!isFormatChar(cps[m]) && shaped[m] >= 0) tail += String.fromCodePoint(shaped[m]);
+    }
+    if (s < 0) {
+      if (k > 0 && glyph[k - 1] !== null) glyph[k - 1] += tail;
+      continue;
+    }
+    if (isFormatChar(s) || cpWidth(s) === 0) continue;
+    if (s === 0xfffd && k > 0 && k + 1 < units.length && isArabic(units[k - 1].cp) && isArabic(units[k + 1].cp)) { glyph[k] = ' '; continue; }
+    glyph[k] = String.fromCodePoint(levels[k] & 1 ? mirrorOf(s) : s) + tail;
+  }
+
+  let width = 0;
+  let marks = 0;
+  for (let k = 0; k < units.length; k++) {
+    if (glyph[k] === null) continue;
+    width += units[k].w;
+    if (markCells) marks += [...glyph[k]].length - 1;
+  }
+  const limit = whole ? (b < cols && m0 === a ? b - 1 : cols - 1) : b - (tight ? 1 : 2);
+  if (pl === 1 && marks && limit - width - marks + 1 < from) {
+    for (let k = 0; k < units.length; k++) if (glyph[k] !== null) glyph[k] = [...glyph[k]][0];
+    marks = 0;
+  }
+  const start = pl === 1 ? Math.max(from, limit - width - marks + 1) : from;
+  const fill = bceOf(b1 < b ? at[b1] : at[from]);
+
+  for (let x = from; x < Math.max(b1, e1); x++) { dch[x] = ' '; dat[x] = fill; }
+  const vis = new Int16Array(units.length).fill(-1);
+  let col = start;
+  for (const k of visualOrder(levels)) {
+    if (glyph[k] === null) continue;
+    const u = units[k];
+    if (col + u.w > cols) break;
+    dch[col] = glyph[k];
+    dat[col] = u.at;
+    if (u.w === 2) { dch[col + 1] = ''; dat[col + 1] = u.at; }
+    vis[k] = col;
+    col += u.w;
+  }
+
+  let lo = cols;
+  let hi = -1;
+  for (let k = 0; k < units.length; k++) {
+    if (vis[k] < 0) continue;
+    const p = org ? org[units[k].x] : units[k].x;
+    for (let w = 0; w < units[k].w; w++) {
+      vmap[vis[k] + w] = p + w;
+      lmap[vis[k] + w] = units[k].x + w;
+    }
+    lo = Math.min(lo, vis[k]);
+    hi = Math.max(hi, vis[k] + units[k].w - 1);
+  }
+  if (hi >= 0) {
+    for (let x = from; x < b; x++) {
+      if (x < lo) {
+        vmap[x] = pl === 1 && !org ? Math.min(b1, cols - 1) : vmap[lo];
+        if (pl === 1) lmap[x] = cols;
+      } else if (x > hi && pl === 1) {
+        vmap[x] = vmap[hi];
+        lmap[x] = -1;
+      }
+    }
+  }
+
+  let k = 0;
+  for (let x = from; x <= b1; x++) {
+    while (k < units.length && units[k].x < x) k++;
+    let c;
+    let u = k - 1;
+    while (u >= 0 && vis[u] < 0) u--;
+    if (u < 0) {
+      c = pl === 1 ? start + width : start;
+    } else {
+      c = levels[u] & 1 ? vis[u] - 1 : vis[u] + units[u].w;
+    }
+    cmap[x] = Math.max(0, Math.min(cols - 1, c));
+  }
+
+  if (cursorX >= from && cursorX < b1) {
+    let kc = 0;
+    while (kc < units.length && units[kc].x < cursorX) kc++;
+    const u = units[kc];
+    const t = cmap[cursorX];
+    if (u && u.x === cursorX && vis[kc] >= 0 && vis[kc] !== t && t >= a && t < b && drawnCursor(u.text, u.at)) {
+      const s = dat[vis[kc]];
+      dat[vis[kc]] = dat[t];
+      dat[t] = s;
+    }
+  }
+}
+
+function countedColumns(ch, end, cols) {
+  let n = 0;
+  for (let x = 0; x < end; x++) {
+    const c = ch[x];
+    if (c === '') continue;
+    const cw = cpWidth(c.codePointAt(0));
+    n += cw === 0 || (cw === 2 && x === cols - 1) ? 1 : cw + [...c].length - 1;
+  }
+  return n;
+}
+
+function emitCells(ch, at, cols, ltrMarks = false, stripOverflowMarks = false) {
+  let end = cols;
+  while (end > 0 && blankCell(ch[end - 1], at[end - 1]) && at[end - 1] === DEFAULT_ATTR) end--;
+  const bare = stripOverflowMarks && countedColumns(ch, end, cols) > cols;
+  let s = '';
+  let cur = null;
+  let link = null;
+  for (let x = 0; x < end; x++) {
+    let c = ch[x];
+    if (c === '') continue;
+    let a = at[x];
+    if (a.st.i && isArabic(c.codePointAt(0))) a = uprightOf(a);
+    if (a !== cur) {
+      if (a.link !== link) {
+        if (link) s += '\x1b]8;;\x1b\\';
+        link = a.link;
+        if (link) s += `\x1b]8;${link}\x1b\\`;
+      }
+      if (!cur || a.seq !== cur.seq) s += '\x1b[0m' + a.seq;
+      cur = a;
+    }
+    const cw = cpWidth(c.codePointAt(0));
+    if (cw === 0 || (cw === 2 && x === cols - 1)) c = ' ';
+    else if (bare) c = String.fromCodePoint(c.codePointAt(0));
+    s += c;
+    if (ltrMarks && needsLtrMark(c.codePointAt(0))) s += '\u200e';
+    if (x + 2 < cols && ch[x + 1] === '') s += `\x1b[${x + 3}G`;
+  }
+  if (link) s += '\x1b]8;;\x1b\\';
+  s += '\x1b[0m';
+  if (end < cols) s += '\x1b[K';
+  return [s, end];
+}
+
+function csiEnd(s, i, from) {
+  const n = s.length;
+  for (let j = from; j < n; j++) {
+    const c = s.charCodeAt(j);
+    if (c >= 0x40 && c <= 0x7e) return j + 1;
+    if (c < 0x20 || c > 0x7e) return j;
+  }
+  return -1;
+}
+
+function seqEnd(s, i) {
+  const n = s.length;
+  if (i + 1 >= n) return -1;
+  const c1 = s[i + 1];
+  if (c1 === '[') return csiEnd(s, i, i + 2);
+  if (c1 < ' ') return i + 1;
+  if ('()*+-./#% '.includes(c1)) return i + 3 <= n ? i + 3 : -1;
+  return i + 2;
+}

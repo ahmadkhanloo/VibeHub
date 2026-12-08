@@ -10,6 +10,7 @@ const adapters = new Map([
   ['deepseek-harness', 'DeepSeekHarness'],
   ['antigravity', 'Antigravity'],
   ['opencode', 'OpenCode'],
+  ['cursor', 'Cursor'],
   ['claude-desktop', 'Claude'],
   ['minimax-code', 'MiniMax'],
 ]);
@@ -80,9 +81,10 @@ test('the independent RTL installer offers every available adapter and keeps tra
   const installer = await read('apps/desktop/src-tauri/windows/installer.nsi');
   for (const token of [
     'OpenCode RTL', 'SEC_OPENCODE', 'ModeOpenCode', 'VibeHubOpenCode',
+    'Cursor RTL', 'SEC_CURSOR', 'ModeCursor', 'VibeHubCursor',
     'Claude Desktop RTL', 'SEC_CLAUDE', 'ModeClaude', 'VibeHubClaude',
     'MiniMax Code RTL', 'SEC_MINIMAX', 'ModeMiniMax', 'VibeHubMiniMax',
-    'Choose 1–7 tools', 'Choose RTL tools (7 available)', 'All 7 RTL tools',
+    'Choose 1–8 tools', 'Choose RTL tools (8 available)', 'All 8 RTL tools',
   ]) assert.ok(installer.includes(token), `NSIS independent RTL mode is missing ${token}`);
   assert.match(installer, /File \/r "\$\{VIBEHUB_PAYLOAD_DIR\}\\OpenCode\\\*"/);
   assert.match(installer, /StrCpy \$SelectedComponents "[^"]*opencode[^"]*"/);
@@ -109,7 +111,7 @@ test('upgrades preserve foreign shortcuts and uninstall removes only exact VibeH
   assert.ok(uninstaller, 'uninstaller must have an explicit standalone-shortcut cleanup block');
   const labels = new Map([
     ['ZCode', 'ZCode'], ['Qoder', 'Qoder'], ['DeepSeekHarness', 'DeepSeek Harness'],
-    ['Antigravity', 'Antigravity'], ['OpenCode', 'OpenCode'],
+    ['Antigravity', 'Antigravity'], ['OpenCode', 'OpenCode'], ['Cursor', 'Cursor'],
     ['Claude', 'Claude Desktop'],
     ['MiniMax', 'MiniMax Code'],
   ]);

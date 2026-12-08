@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "kiro-ide",
+  "name": "Kiro IDE",
+  "summary": {
+    "fa": "محیط توسعهٔ Kiro با راهنمای نصب CLI جداگانه.",
+    "en": "Kiro development environment with optional separate CLI setup."
+  },
+  "kind": "desktop_ide",
+  "platforms": [
+    "windows",
+    "linux",
+    "macos"
+  ],
+  "websiteUrl": "https://kiro.dev/downloads/",
+  "docsUrl": "https://kiro.dev/docs/getting-started/installation/",
+  "isOpenSource": false,
+  "freeAccess": "unknown",
+  "freeAccessDetails": {
+    "fa": "دسترسی به حساب و مدل به شرایط سرویس و منطقه بستگی دارد؛ دسترسی از ایران بررسی نشده است.",
+    "en": "Account and model access depend on service terms and region; access from Iran has not been tested."
+  },
+  "requiresSignup": true,
+  "requiresPaymentCard": null,
+  "sourceOfFreeAccess": "https://kiro.dev/pricing/",
+  "lastVerified": "2026-11-25",
+  "capabilities": {
+    "install": "reported",
+    "launch": "reported",
+    "rtl": "unknown",
+    "proxy": "reported",
+    "terminal": "reported",
+    "byok": "unknown"
+  },
+  "installMethods": [
+    {
+      "method": "official-installer",
+      "idOrUrl": "https://kiro.dev/downloads/"
+    }
+  ]
+}

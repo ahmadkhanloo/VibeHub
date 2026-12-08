@@ -5,10 +5,10 @@ test('Workspace hides retired products without restoring their RTL action', asyn
   await mockNative(page, 'antigravity');
   await page.goto('/');
   await expect(page.getByTestId('app-tile-antigravity-ide')).toHaveCount(0);
-  await expect(page.getByTestId('app-tile-claude-code')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Antigravity', exact: true })).toHaveCount(0);
   await expect(page.getByTestId('app-tile-antigravity')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Run RTL Antigravity', exact: true })).toHaveCount(0);
+  await page.goto('/tools');
   await expect(page.getByTestId('app-tile-claude-code').locator('.vh-app-logo img').first()).toBeVisible();
 });
 
@@ -18,7 +18,7 @@ test('failed app discovery remains unknown and offers retry', async ({ page }) =
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.goto('/?view=available');
-  await expect(page.getByRole('button', { name: 'Not installed', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'Installation status' })).toHaveValue('available');
   expect(await page.locator('.vh-catalog-tile').count()).toBe(0);
 });
 

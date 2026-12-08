@@ -1,5 +1,33 @@
 {
   "title": "ترمینال و فارسی‌نویسی",
+  "embedded": {
+    "commands": "دستورهای مهم",
+    "copyCommand": "کپی {{command}}",
+    "quick": {
+      "startCodex": "اجرای Codex CLI",
+      "startClaude": "اجرای Claude Code",
+      "currentFolder": "نمایش پوشهٔ فعلی",
+      "listFiles": "فهرست فایل‌های این پوشه",
+      "gitStatus": "نمایش وضعیت تغییرات Git",
+      "gitDiff": "نمایش تغییرات اضافه‌نشده به Git",
+      "projectScripts": "فهرست اسکریپت‌های pnpm پروژه"
+    },
+    "title": "ترمینال داخلی PowerShell",
+    "description": "دستور نصب ابزارها را اجرا کنید یا یک CLI باز کنید. با جمع کردن ترمینال، نشست‌ها فعال می‌مانند.",
+    "desktopOnly": "ترمینال داخلی در نسخهٔ دسکتاپ در دسترس است.",
+    "open": "باز کردن ترمینال",
+    "runCommand": "اجرا در ترمینال",
+    "persianInput": "نوشتن متن فارسی",
+    "insert": "درج در ترمینال",
+    "send": "درج و ارسال",
+    "close": "جمع کردن ترمینال",
+    "launchCodex": "اجرای Codex",
+    "launchClaude": "اجرای Claude Code",
+    "theme": "تم Oh My Posh برای نشست‌های جدید",
+    "sessions": "نشست‌های ترمینال",
+    "newShell": "نشست جدید PowerShell",
+    "endSession": "پایان نشست فعال"
+  },
   "subtitle": "وضعیت فارسی‌نویسی PowerShell و ابزارهای اختیاری شخصی‌سازی پرامپت را جداگانه بررسی و تنظیم کنید.",
   "overview": "وضعیت اجزا",
   "customize": "شخصی‌سازی PowerShell",

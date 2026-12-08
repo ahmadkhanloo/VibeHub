@@ -16,6 +16,7 @@ $definitions = @{
   deepseek = @{ Name = 'DeepSeek Harness RTL'; Dir = 'DeepSeekHarness'; Exe = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" }
   antigravity = @{ Name = 'Antigravity RTL'; Dir = 'Antigravity'; Exe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" }
   opencode = @{ Name = 'OpenCode RTL'; Dir = 'OpenCode'; Exe = "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe" }
+  cursor = @{ Name = 'Cursor RTL'; Dir = 'Cursor'; Exe = "$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe" }
   'claude-desktop' = @{ Name = 'Claude Desktop RTL'; Dir = 'Claude'; Exe = $claudeExe }
   'minimax-code' = @{ Name = 'MiniMax Code RTL'; Dir = 'MiniMax'; Exe = $minimaxExe }
 }
@@ -71,9 +72,9 @@ if ($Uninstall) {
 }
 
 $requested = @($Apps -split '[,\s]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | ForEach-Object { if ($_ -eq 'deepseek-harness') { 'deepseek' } else { $_ } } | Select-Object -Unique)
-if (-not $requested.Count) { throw 'Choose at least one app with -Apps zcode,qoder,deepseek,antigravity,opencode,claude-desktop,minimax-code.' }
+if (-not $requested.Count) { throw 'Choose at least one app with -Apps zcode,qoder,deepseek,antigravity,opencode,cursor,claude-desktop,minimax-code.' }
 foreach ($name in $requested) {
-  if (-not $definitions.ContainsKey($name)) { throw "Unknown app '$name'. Choose zcode, qoder, deepseek, antigravity, opencode, claude-desktop, or minimax-code." }
+  if (-not $definitions.ContainsKey($name)) { throw "Unknown app '$name'. Choose zcode, qoder, deepseek, antigravity, opencode, cursor, claude-desktop, or minimax-code." }
 }
 
 try {

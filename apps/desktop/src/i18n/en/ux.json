@@ -1,4 +1,8 @@
 {
+  "rtlRecheckFor": "Check RTL for {{name}}",
+  "rtlStatusUnavailable": "RTL status for {{name}} is unavailable. Check again to see the available actions.",
+  "homeTitle": "VibeHub workspace",
+  "homeSubtitle": "Manage and launch your coding tools",
   "workspace": "Apps",
   "discover": "Discover tools",
   "discoverSub": "Choose a tool for your work. Review access terms and compatibility before installing.",

@@ -27,7 +27,7 @@ export function loadCatalog(raw: {
     const parsed = appManifestSchema.safeParse(a);
     if (!parsed.success) throw new CatalogError(`app[${i}]: ${parsed.error.message}`);
     return parsed.data as AppManifest;
-  }).filter(app => app.id !== 'antigravity');
+  }).filter(app => app.id !== 'antigravity' && app.id !== 'freebuff');
   const providers = raw.providers.map((p, i) => {
     const parsed = providerManifestSchema.safeParse(p);
     if (!parsed.success) throw new CatalogError(`provider[${i}]: ${parsed.error.message}`);

@@ -4,6 +4,7 @@ import Markdown from 'react-markdown';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import screenshots from '../lib/tutorial-screenshots.json';
+import { RunTerminalButton } from './RunTerminalButton';
 
 function TutorialImage({ asset, alt, onError }: { asset: string; alt: string; onError: (error: unknown) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,7 +41,14 @@ export function MarkdownContent({ source, onError }: { source: string; onError: 
       h2: ({ children }) => <h2 className="mb-3 mt-8 text-lg font-bold">{children}</h2>,
       h3: ({ children }) => <h3 className="mb-2 mt-6 text-base font-semibold">{children}</h3>,
       code: ({ children, className }) => <code dir="ltr" className={className} style={{ unicodeBidi: 'isolate' }}>{children}</code>,
-      pre: ({ children }) => <pre dir="ltr" className="my-4 max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left">{children}</pre>,
+      pre: ({ children, node }) => {
+        const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code');
+        if (!code || code.type !== 'element') return <pre dir="ltr" className="my-4 max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left">{children}</pre>;
+        const classes = code?.properties.className;
+        const shell = Array.isArray(classes) && classes.some(value => typeof value === 'string' && /^language-(powershell|pwsh|ps1|bash|sh)$/.test(value));
+        const command = code?.children.map(child => child.type === 'text' ? child.value : '').join('').trim();
+        return <div className="my-4 space-y-2"><pre dir="ltr" className="max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left">{children}</pre>{shell && command && <RunTerminalButton command={command} />}</div>;
+      },
       em: ({ children }) => <em className="text-muted">{children}</em>,
       a: ({ href, children }) => href?.startsWith('/') && !href.startsWith('//')
         ? <Link className="text-primary underline underline-offset-4" to={href}>{children}</Link>

@@ -1,0 +1,108 @@
+/* Wrapped-inspired workbench: warm paper, ink, and a single vivid accent. */
+[data-theme='graphite'][data-mode='light'] {
+  --bg: #f2f1ed;
+  --surface: #faf9f5;
+  --surface-alt: #e8e7e1;
+  --text: #171817;
+  --muted: #555950;
+  --border: #d3d4ca;
+  --control-border: #8c9084;
+  --accent-auto: #3e5900;
+}
+[data-theme='graphite'][data-mode='dark'] {
+  --bg: #090a09;
+  --surface: #131513;
+  --surface-alt: #1d201c;
+  --text: #f2f1ec;
+  --muted: #b6baae;
+  --border: #30342e;
+  --control-border: #777e70;
+  --accent-auto: #d1ff38;
+}
+
+:root {
+  --r-control: 10px;
+  --r-surface: 18px;
+  --r-overlay: 20px;
+}
+
+.vh-topbar {
+  min-height: 52px;
+  height: 52px;
+  background: var(--surface);
+}
+.vh-sidebar {
+  width: 228px;
+  padding: 18px 12px 12px;
+  background: var(--surface);
+}
+[data-theme='graphite'][data-mode='light'] .vh-sidebar {
+  --surface: #e5e8d9;
+  --surface-alt: #d7ddc7;
+  --text: #20271a;
+  --muted: #4a5441;
+  --border: #c4cbb8;
+  --primary: #3e5900;
+  color: var(--text);
+}
+.vh-sidebar-brand { min-height: 62px; padding-inline: 8px; }
+.vh-brand-copy > span { font-size: 1.25rem; font-weight: 700; }
+.vh-sidebar-logo { background: var(--surface-alt); border-radius: 12px; }
+.vh-nav-link { min-height: 42px; border-radius: var(--r-pill); }
+.vh-nav-sep { background: var(--border); }
+.vh-main { padding: clamp(20px, 2.5vw, 36px); }
+.vh-content { max-width: 1440px; }
+.vh-page-header { padding-block: 4px 20px; border-bottom: 1px solid var(--border); }
+.vh-page-header h1 { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 700; letter-spacing: -.025em; }
+.vh-page-header p { margin-top: 6px; }
+.vh-workspace.vh-inventory-page > .vh-page-header { margin-block-end: 20px; }
+
+.vh-button, .vh-inventory-page > .vh-page-header .vh-button { border-radius: var(--r-pill); }
+.vh-button-primary, .vh-button-primary:not(:disabled):hover { box-shadow: none; }
+.vh-button-secondary { background: transparent; }
+.vh-input { border-radius: 12px; }
+.vh-badge { border-radius: var(--r-pill); }
+.vh-card, .vh-disclosure, .vh-record-list, .vh-tool-tile { box-shadow: none; }
+.vh-tabs { gap: 5px; }
+.vh-tabs button { border-radius: var(--r-pill); }
+.vh-tabs button[aria-selected='true'] { background: var(--surface-alt); }
+
+.vh-inventory-list { border-radius: var(--r-surface); overflow: hidden; }
+.vh-inventory-columns { border-radius: 0; padding: 8px 14px; font-weight: 600; }
+.vh-inventory-row { padding: 5px 14px; }
+.vh-inventory-row:last-child { border-radius: 0; }
+.vh-inventory-row:hover { background: color-mix(in srgb, var(--surface-alt) 45%, var(--surface)); }
+.vh-inventory-actions .vh-button, .vh-inventory-command .vh-button { padding-inline: 12px; }
+.vh-inventory-order { display: flex; flex-direction: column; flex: none; }
+.vh-inventory-order .vh-button { min-width: 24px; min-height: 22px; padding: 1px; }
+.vh-inventory-item { display: flex; align-items: center; gap: 8px; }
+.vh-inventory-identity { flex: 1; min-width: 0; }
+.vh-inventory-item .vh-app-summary { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vh-inventory-remove.vh-button { min-width: 32px; padding-inline: 7px; color: var(--muted); }
+.vh-inventory-remove.vh-button:hover { color: var(--danger); }
+.vh-app-logo { border-radius: 10px; }
+.vh-learning-nav, .vh-learning-collection, .vh-tool-card, .vh-dialog { border-radius: var(--r-surface); }
+.vh-terminal-drawer-header { background: var(--surface-alt); }
+
+/* In the default palette the bright lime is reserved for selected actions;
+   darker green remains available for readable text on the light surface. */
+[data-theme='graphite'][data-accent='auto'] .vh-button-primary,
+[data-theme='graphite'][data-accent='auto'] .vh-switch.is-checked,
+[data-theme='graphite'][data-accent='auto'] .vh-topic-pills button[aria-pressed='true'] {
+  background: #d1ff38;
+  border-color: #d1ff38;
+  color: #14180a;
+}
+[data-theme='graphite'][data-accent='auto'] .vh-switch.is-checked span { background: #14180a; }
+[data-theme='graphite'][data-accent='auto'] .vh-nav-link[aria-current='page'],
+[data-theme='graphite'][data-accent='auto'] .vh-nav-link.is-active {
+  background: #d1ff38;
+  color: #14180a;
+}
+
+@media (max-width: 575px) {
+  .vh-sidebar, .vh-sidebar.collapsed { width: 56px; padding: 12px 4px 8px; }
+  .vh-main { padding: 16px 12px; }
+  .vh-page-header h1 { font-size: 1.5rem; }
+  .vh-inventory-row, .vh-inventory-columns { padding-inline: 12px; }
+}

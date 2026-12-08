@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "platforms": [
+    "windows",
+    "linux",
+    "macos"
+  ],
+  "isOpenSource": null,
+  "freeAccess": "unknown",
+  "requiresSignup": null,
+  "requiresPaymentCard": null,
+  "lastVerified": "2026-11-25",
+  "capabilities": {
+    "install": "reported",
+    "launch": "reported",
+    "rtl": "unknown",
+    "proxy": "unknown",
+    "terminal": "unknown",
+    "byok": "unknown"
+  },
+  "id": "kilo-desktop",
+  "name": "Kilo Desktop",
+  "summary": {
+    "fa": "برنامهٔ دسکتاپ Kilo برای کار با عامل کدنویسی و مدل‌های انتخابی.",
+    "en": "Kilo desktop application for coding agents and selected models."
+  },
+  "kind": "desktop_agent",
+  "websiteUrl": "https://kilo.ai/install",
+  "docsUrl": "https://github.com/Kilo-Org/kilo-desktop",
+  "sourceRepoUrl": "https://github.com/Kilo-Org/kilo-desktop",
+  "freeAccessDetails": {
+    "fa": "هزینه و دسترسی به مدل به ارائه‌دهنده و حساب بستگی دارد؛ دسترسی از ایران بررسی نشده است.",
+    "en": "Model cost and access depend on the provider and account; access from Iran has not been tested."
+  },
+  "sourceOfFreeAccess": "https://kilo.ai/install",
+  "installMethods": [
+    {
+      "method": "official-installer",
+      "idOrUrl": "https://kilo.ai/install"
+    }
+  ]
+}

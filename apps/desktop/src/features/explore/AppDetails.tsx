@@ -19,6 +19,8 @@ import { useCatalog } from '@/lib/catalog';
 import { useToolContext } from '@/app/tool-context';
 import { AppLogo } from '@/components/AppLogo';
 import { LaunchControls } from '@/components/LaunchControls';
+import { RunTerminalButton } from '@/components/RunTerminalButton';
+import { appInstallCommand } from '@/components/InstallCommand';
 import { Disclosure } from '@/components/Disclosure';
 import { Badge, Button, CopyButton, EmptyState, ErrorNotice, PageHeader, VerificationBadge, Tabs } from '@/components/ui';
 import { ToolProxy } from '@/features/proxy/ToolProxy';
@@ -54,6 +56,7 @@ export function AppDetailsPage() {
   }, [appId, params, setParams]);
   if (!app) return <EmptyState title={t('ux:notFound')} action={<Link className="vh-link" to="/discover">{t('ux:backDiscover')}</Link>} />;
   const installed = ctx.apps.find(a => a.id === appId && a.installed);
+  const inventoryPath = app.kind === 'cli_agent' ? '/tools' : '/';
   const tabs = [
     ...(installed ? [{ value: 'launch', label: t('ux:launchTab') }] : []),
     { value: 'connections', label: t('ux:connections') },
@@ -71,8 +74,7 @@ export function AppDetailsPage() {
     ready || setupSupported ? t(ready ? 'apps:rtlBundled' : 'ux:rtlMissing') : '',
     ready && app.capabilities.rtl === 'unknown' ? `RTL: ${t('common:unverified')}` : '',
   ].filter(Boolean).join('\n');
-  const npmMethod = app.installMethods?.find(method => method.method === 'npm' && /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/.test(method.idOrUrl));
-  const installCommand = npmMethod && `npm install -g ${appId === 'pi' ? '--ignore-scripts ' : ''}${npmMethod.idOrUrl}`;
+  const installCommand = appInstallCommand(app);
   const installUrl = app.installMethods?.find(method => method.method === 'official-installer')?.idOrUrl
     ?? app.installMethods?.find(method => method.method === 'guide')?.idOrUrl
     ?? app.docsUrl ?? app.websiteUrl;
@@ -99,13 +101,13 @@ export function AppDetailsPage() {
     <div className="flex flex-wrap items-center gap-3 text-xs text-muted"><span>{t('ux:verifiedOn')}: <bdi>{app.lastVerified}</bdi></span><Button size="sm" variant="ghost" onClick={() => void source(app.sourceOfFreeAccess)}>{t('ux:source')}<ExternalLink size={14} aria-hidden="true" /></Button></div>
   </div>;
   return <div className="space-y-6">
-    <Link className="vh-link" to={installed || ctx.loading ? '/' : '/?view=available'}>{t('ux:backDiscover')}</Link>
+    <Link className="vh-link" to={inventoryPath + (installed || ctx.loading ? '' : '?view=available')}>{t('ux:backDiscover')}</Link>
     <div className="vh-details-heading">
       <AppLogo appId={appId} name={app.name} size={48} />
       <PageHeader title={app.name} titleAside={selectedTab === 'accounts' && appId === 'chatgpt' && <Tooltip text={t('accounts:initialRead')} />} actions={installed ? <>
-        <LaunchControls compact id={appId} name={app.name} showRtlRepair />
+        <LaunchControls compact id={appId} name={app.name} showRtlRepair runCliInTerminal={app.kind === 'cli_agent'} />
         <Tooltip text={launchHelp} />
-      </> : <Button variant="primary" onClick={() => void source(installUrl)}><ExternalLink size={16} aria-hidden="true" />{t(npmMethod || app.kind === 'cli_agent' ? 'install:manualGuide' : 'apps:officialDownload')}</Button>} />
+      </> : <Button variant="primary" onClick={() => void source(installUrl)}><ExternalLink size={16} aria-hidden="true" />{t(installCommand || app.kind === 'cli_agent' ? 'install:manualGuide' : 'apps:officialDownload')}</Button>} />
     </div>
     {error != null && <ErrorNotice error={error} />}
     {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} onRetry={() => void ctx.refresh()} />}
@@ -120,6 +122,7 @@ export function AppDetailsPage() {
         <h2 className="text-sm font-bold">{t('ux:install')}</h2>
         <code dir="ltr" className="break-all">{installCommand}</code>
         <CopyButton text={installCommand} label={t('common:copy')} />
+        <RunTerminalButton command={installCommand} />
       </section>}
       <AppPath key={appId + '-quick-path'} appId={appId} />
     </div>}

@@ -45,6 +45,19 @@ try {
     $launchError = $null
     try { Invoke-HubRtlLauncher $fakeLauncher } catch { $launchError = $_.Exception.Message }
     Assert ($launchError -eq 'VIBEHUB_LAUNCH_ALREADY_OPEN') 'Already-open launch errors must remain distinguishable from a port conflict'
+    $shortcutTarget = $hubAst.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-HubRtlShortcutTarget'}, $true)
+    . ([scriptblock]::Create($shortcutTarget.Extent.Text))
+    $oldLocalAppData = $env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA = $sandbox
+        $installedTarget = Join-Path $sandbox 'VibeHub\apps\Qoder\launch.vbs'
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $installedTarget)) | Out-Null
+        [IO.File]::WriteAllText($installedTarget, '')
+        $adapterFolder = Join-Path $repo 'apps\Qoder'
+        Assert (Test-HubRtlShortcutTarget $installedTarget $adapterFolder 'Qoder') 'The development app must recognize existing installed VibeHub shortcuts'
+        Assert (-not (Test-HubRtlShortcutTarget $installedTarget $adapterFolder 'ZCode')) 'A shortcut for a different adapter must stay ineligible'
+        Assert (-not (Test-HubRtlShortcutTarget $fakeLauncher $adapterFolder 'Qoder')) 'A shortcut pointing outside the managed adapter roots must stay ineligible'
+    } finally { $env:LOCALAPPDATA = $oldLocalAppData }
     $proxyAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'apps\rtl-launch-lib.ps1'), [ref]$null, [ref]$null)
     $proxyFunction = $proxyAst.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Resolve-RtlProxy'}, $true)
     . ([scriptblock]::Create($proxyFunction.Extent.Text))
@@ -59,12 +72,31 @@ try {
         . (Join-Path $repo 'apps\rtl-paths.ps1')
         $resolvedNode = Get-RtlNodePath (Join-Path $repo 'apps\Qoder')
         Assert ([IO.Path]::GetFullPath($resolvedNode) -eq [IO.Path]::GetFullPath($developmentNode)) 'RTL development launcher must select its prepared payload runtime'
+        $shortcutInstaller = $hubAst.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Install-HubRtlShortcut'}, $true)
+        . ([scriptblock]::Create($shortcutInstaller.Extent.Text))
+        $programs = Join-Path $sandbox 'Programs'
+        $cursorShortcut = Install-HubRtlShortcut $repo 'cursor' $programs
+        $expectedShortcut = Join-Path $programs 'VibeHub\Cursor RTL.lnk'
+        Assert ($cursorShortcut.ok -and $cursorShortcut.shortcut -eq $expectedShortcut) 'Cursor RTL setup must create the VibeHub Start-menu shortcut'
+        $expectedTarget = Join-Path $repo 'apps\Cursor\launch.vbs'
+        Assert ([VibeHub.RtlShortcuts]::Target($expectedShortcut) -ieq $expectedTarget) 'Cursor RTL shortcut must target the bundled launcher'
+        Assert ((Install-HubRtlShortcut $repo 'cursor' $programs).ok) 'Cursor RTL repair must be repeatable'
+        $oldLocalAppData = $env:LOCALAPPDATA
+        try {
+            $env:LOCALAPPDATA = $sandbox
+            $installedFolder = Split-Path -Parent $installedTarget
+            $qoderShortcut = Join-Path $programs 'VibeHub\Qoder RTL.lnk'
+            $installedIcon = Join-Path $installedFolder 'rtl-shortcut.ico'
+            Copy-Item -LiteralPath (Join-Path $repo 'apps\Qoder\rtl-shortcut.ico') -Destination $installedIcon
+            [VibeHub.RtlShortcuts]::Save($qoderShortcut, $installedTarget, $installedFolder, $installedIcon)
+            Assert ((Install-HubRtlShortcut $repo 'qoder' $programs).ok -and [VibeHub.RtlShortcuts]::Target($qoderShortcut) -ieq $installedTarget) 'Explicit repair must preserve an owned installed launcher target'
+        } finally { $env:LOCALAPPDATA = $oldLocalAppData }
     }
     [IO.File]::WriteAllText((Join-Path $sandbox 'oh-my-posh.cmd'), "@echo off`r`necho 99.0.0`r`n")
     $initial = "# original فارسی`r`n"
     [IO.File]::WriteAllText($profileFile, $initial, [Text.UTF8Encoding]::new($true))
     $detected = @(Run-Adapter @{operation='detect'})
-    Assert ($detected.Count -eq 14) 'Detection must return the fourteen current app records (Pi CLI included)'
+    Assert ($detected.Count -eq 18) 'Detection must return the eighteen current app records (Pi CLI, Kiro and Cursor included)'
     Assert (@($detected | Where-Object { $_.installed -isnot [bool] }).Count -eq 0) 'Detection installed flags must be booleans'
     $editors = @(Run-Adapter @{operation='detect-editors'})
     Assert ($editors.Count -eq 0) 'General IDE discovery must stay retired'

@@ -24,7 +24,7 @@ function readIds(key: string): string[] {
 
 function formatDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(value);
-  return Number.isNaN(+date) ? value : date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US');
+  return Number.isNaN(+date) ? value : date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US', /^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: 'UTC' } : undefined);
 }
 
 function freshSource(offer: OfferView) {
@@ -37,7 +37,12 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
   const { settings, update } = useSettings();
   const catalog = useCatalog();
-  const offers = useMemo(() => classifyOffers(catalog.offers), [catalog.offers]);
+  const [offerClock, setOfferClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setOfferClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const offers = useMemo(() => classifyOffers(catalog.offers, new Date(offerClock)), [catalog.offers, offerClock]);
   const [params, setParams] = useSearchParams();
   const chosenNews = params.get('news');
   const chosenOffer = params.get('offer');

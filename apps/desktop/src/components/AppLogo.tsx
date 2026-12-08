@@ -8,14 +8,25 @@ import opencodeLogo from '@/assets/apps/opencode.png';
 import antigravityLogo from '@/assets/apps/antigravity.png';
 import claudeLogo from '@/assets/apps/claude.png';
 import minimaxLogo from '@/assets/apps/minimax.png';
+import codexLogo from '@/assets/apps/codex.png';
 import chatgptLogo from '@/assets/apps/chatgpt.svg';
-import { AppWindow } from 'lucide-react';
+import kiloLogo from '@/assets/apps/kilo.png';
+import kiroLogo from '@/assets/apps/kiro.png';
+import crewLogo from '@/assets/apps/kirocrew.png';
+import copilotLogo from '@/assets/apps/copilot.svg';
+import piLogo from '@/assets/apps/pi.svg';
+import { AppWindow, Terminal } from 'lucide-react';
 
 const logos: Record<string, string> = {
   zcode: zcodeLogo,
   qoder: qoderLogo,
   'deepseek-harness': deepseekLogo,
-  freebuff: freebuffLogo,
+  'freebuff-desktop': freebuffLogo,
+  'kilo-desktop': kiloLogo,
+  'kiro-ide': kiroLogo,
+  kirocrew: crewLogo,
+  'copilot-cli': copilotLogo,
+  pi: piLogo,
   mimocode: mimoLogo,
   opencode: opencodeLogo,
   'antigravity-ide': antigravityLogo,
@@ -23,13 +34,15 @@ const logos: Record<string, string> = {
   'claude-desktop': claudeLogo,
   'minimax-code': minimaxLogo,
   chatgpt: chatgptLogo,
+  codex: codexLogo,
 };
 
-export function AppLogo({ appId, name, size = 44, rtl = false }: { appId: string; name: string; size?: number; rtl?: boolean }) {
+export function AppLogo({ appId, name, size = 44, rtl = false, cli = false }: { appId: string; name: string; size?: number; rtl?: boolean; cli?: boolean }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [appId]);
-  const darkBackground = ['opencode', 'freebuff', 'mimocode', 'antigravity-ide'].includes(appId);
+  const darkBackground = ['opencode', 'freebuff-desktop', 'mimocode', 'antigravity-ide'].includes(appId);
   const logo = logos[appId];
+  const Fallback = cli ? Terminal : AppWindow;
 
   return (
     <span
@@ -40,7 +53,7 @@ export function AppLogo({ appId, name, size = 44, rtl = false }: { appId: string
       {logo && !failed ? (
         <img src={logo} alt="" onError={() => setFailed(true)} className="h-full w-full object-contain" />
       ) : (
-        <AppWindow size={24} aria-hidden="true" />
+        <Fallback size={Math.min(size, 24)} aria-hidden="true" />
       )}
       {rtl && <span className="vh-rtl-mark">RTL</span>}
     </span>

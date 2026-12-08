@@ -193,7 +193,7 @@ for (const language of ['fa', 'en']) {
 
 test('app-specific screenshots decode and distinguish local captures from official sources', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
-  for (const app of ['qoder', 'zcode', 'deepseek-harness', 'antigravity-ide', 'chatgpt', 'opencode', 'mimocode', 'freebuff', 'freebuff-desktop']) {
+  for (const app of ['qoder', 'zcode', 'deepseek-harness', 'antigravity-ide', 'chatgpt', 'opencode', 'mimocode', 'freebuff-desktop']) {
     await page.goto(`/learning/${app}`);
     const images = page.locator('.guide figure > button img');
     await expect(images.first()).toBeVisible();

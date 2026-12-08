@@ -1,5 +1,33 @@
 {
   "title": "Terminal & Persian text",
+  "embedded": {
+    "commands": "Essential commands",
+    "copyCommand": "Copy {{command}}",
+    "quick": {
+      "startCodex": "Start Codex CLI",
+      "startClaude": "Start Claude Code",
+      "currentFolder": "Show the current folder",
+      "listFiles": "List files in this folder",
+      "gitStatus": "Show the Git working tree status",
+      "gitDiff": "Show unstaged Git changes",
+      "projectScripts": "List this project’s pnpm scripts"
+    },
+    "title": "Built-in PowerShell terminal",
+    "description": "Run installation commands or start a CLI. Collapsing the terminal keeps its sessions running.",
+    "desktopOnly": "The built-in terminal is available in the desktop app.",
+    "open": "Open terminal",
+    "runCommand": "Run in terminal",
+    "persianInput": "Write Persian text",
+    "insert": "Insert into terminal",
+    "send": "Insert and send",
+    "close": "Collapse terminal",
+    "launchCodex": "Run Codex",
+    "launchClaude": "Run Claude Code",
+    "theme": "Oh My Posh for new sessions",
+    "sessions": "Terminal sessions",
+    "newShell": "New PowerShell session",
+    "endSession": "End active session"
+  },
   "subtitle": "Check Persian text support separately from optional PowerShell prompt customization.",
   "overview": "Component status",
   "customize": "Customize PowerShell",

@@ -1,0 +1,33 @@
+.vhlab {
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: right;
+  max-width: 920px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: clamp(14px, 3vw, 24px);
+  color: var(--text-primary, #e6e8ef);
+}
+.vhlab *, .vhlab *::before, .vhlab *::after { box-sizing: border-box; }
+.vhlab h2, .vhlab h3, .vhlab p { margin-top: 0; }
+.vhlab h2 { margin-bottom: 5px; }
+.vhlab h3 { margin-bottom: 0; }
+.vhlab p { line-height: 1.8; margin-bottom: 8px; }
+.vhlab-head, .vhlab-section-head, .vhlab-account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vhlab-head { border-bottom: 1px solid var(--border-subtle, #303541); padding-bottom: 12px; }
+.vhlab-status, .vhlab-notice { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--surface-secondary, #20232c) 80%, transparent); }
+.vhlab-status[role="alert"] { color: var(--text-danger, #ff9a9a); }
+.vhlab-notice { color: var(--text-success, #91e6b3); }
+.vhlab-section { margin-top: 20px; }
+.vhlab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 12px; }
+.vhlab-card { min-width: 0; border: 1px solid var(--border-subtle, #303541); border-radius: 10px; padding: 12px; background: var(--surface-secondary, #20232c); }
+.vhlab-card.is-active { border-color: var(--accent, #8ca7ff); }
+.vhlab-card button { margin: 3px 4px 0 0; }
+.vhlab-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vhlab button { cursor: pointer; }
+.vhlab button:disabled { cursor: not-allowed; opacity: .55; }
+.vhlab button:focus-visible { outline: 2px solid var(--accent, #8ca7ff); outline-offset: 2px; }
+.vhlab-badge { border: 1px solid var(--border-subtle, #50586b); border-radius: 999px; padding: 2px 8px; font-size: .8rem; white-space: nowrap; }
+.vhlab-muted, .vhlab-footnote { color: var(--text-secondary, #aeb5c5); font-size: .9rem; }
+.vhlab-code { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vhlab-footnote { margin-top: 18px; border-top: 1px solid var(--border-subtle, #303541); padding-top: 10px; }

@@ -54,30 +54,15 @@ test('Windows prerequisites can be retried after failure', async ({ page }) => {
   await expect(page.getByText('node', { exact: true })).toBeVisible();
 });
 
-test('Persian host links to the official download and reports detected installations', async ({ page }) => {
+test('the legacy terminal route redirects to Apps and exposes the built-in terminal', async ({ page }) => {
   await mockNative(page);
-  await page.addInitScript(() => {
-    const host = window as any, original = host.__TAURI_INTERNALS__.invoke;
-    host.__TAURI_INTERNALS__.invoke = async (cmd: string, args: unknown) => {
-      if (cmd === 'terminal_detect') return {
-        hasOhMyPosh: false, hasNerdFont: false, themeApplied: false,
-        hasPersianTerminal: sessionStorage.getItem('persianHostInstalled') === 'true',
-      };
-      return original(cmd, args);
-    };
-  });
   await page.goto('/terminal');
-  await page.getByRole('button', { name: 'Open latest release download page', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { name: 'Apps', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
   const calls = await page.evaluate(() => (window as any).__mock.calls);
-  expect(calls).toContainEqual(expect.objectContaining({
-    cmd: 'plugin:opener|open_url',
-    args: expect.objectContaining({ url: 'https://github.com/mirbehnam/RtlTerminal/releases/latest' }),
-  }));
   expect(calls.some((call: any) => call.cmd === 'terminal_install_persian')).toBe(false);
-  await page.evaluate(() => sessionStorage.setItem('persianHostInstalled', 'true'));
-  await page.reload();
-  await expect(page.getByText('Installed; check Persian rendering', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('سلام، فارسی را پیوسته می‌نویسم.', { exact: true })).toBeVisible();
 });
 
 for (const language of ['fa', 'en']) {

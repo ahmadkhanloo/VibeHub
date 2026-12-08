@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "cursor",
+  "name": "Cursor",
+  "summary": {
+    "fa": "محیط توسعهٔ مبتنی بر هوش مصنوعی؛ مسیر راست‌چین آن در این نسخه در حال آزمون است.",
+    "en": "AI-powered development environment; its RTL path is under testing in this release."
+  },
+  "kind": "desktop_ide",
+  "platforms": ["windows", "macos", "linux"],
+  "websiteUrl": "https://cursor.com/",
+  "docsUrl": "https://docs.cursor.com/get-started/installation",
+  "isOpenSource": false,
+  "freeAccess": "unknown",
+  "freeAccessDetails": {
+    "fa": "شرایط حساب، مدل و دسترسی منطقه‌ای باید از منبع رسمی بررسی شود.",
+    "en": "Account, model and regional access terms must be checked with the official source."
+  },
+  "requiresSignup": true,
+  "requiresPaymentCard": null,
+  "sourceOfFreeAccess": "https://cursor.com/pricing",
+  "lastVerified": "2026-12-03",
+  "capabilities": {
+    "install": "reported",
+    "launch": "reported",
+    "rtl": "unknown",
+    "proxy": "unknown",
+    "terminal": "reported",
+    "byok": "unknown"
+  },
+  "installMethods": [
+    {
+      "method": "official-installer",
+      "idOrUrl": "https://cursor.com/downloads"
+    }
+  ]
+}
