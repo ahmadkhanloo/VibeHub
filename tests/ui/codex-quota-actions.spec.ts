@@ -29,6 +29,7 @@ test('Codex quota windows and account actions use the selected account', async (
   await expect(card.getByText('5-hour')).toBeVisible();
   await expect(card.getByText('Weekly')).toBeVisible();
   await expect(card.getByRole('progressbar')).toHaveCount(2);
+  await page.screenshot({ path: 'output/ux-redesign/accounts-reference-preview.png', fullPage: true });
   await expect(card.getByText('Codex recognized the account, but the quota service rejected the request.', { exact: false })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Sign in again' })).toHaveCount(0);
   await card.getByRole('button', { name: 'Actions for two' }).click();

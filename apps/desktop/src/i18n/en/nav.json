@@ -18,6 +18,6 @@
   },
   "accounts": "Accounts",
   "accountsHint": "ChatGPT, Claude, ZCode and Qoder accounts",
-  "helpers": "Helper tools",
-  "helpersHint": "Helper tools, skills and suggestions"
+  "helpers": "Terminal tools",
+  "helpersHint": "CLI agents and terminal commands"
 }

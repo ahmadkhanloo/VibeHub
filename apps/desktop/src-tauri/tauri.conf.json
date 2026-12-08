@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "VibeHub",
-  "version": "0.3.0",
+  "version": "0.4.0-beta.1",
   "identifier": "com.ahmadkhanloo.vibehub",
   "build": {
     "frontendDist": "../dist",
@@ -36,6 +36,7 @@
     "resources": {
       "../../../LICENSE": "LICENSE",
       "../../../docs/legal/THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
+      "../src/assets/fonts/JetBrainsMono-OFL.txt": "licenses/JetBrainsMono-OFL.txt",
       "../../../themes/terminal/mak-devline.omp.json": "themes/terminal/mak-devline.omp.json",
       "../../../apps/rtl-direction.mjs": "apps/rtl-direction.mjs",
       "../../../apps/rtl-style.mjs": "apps/rtl-style.mjs",
@@ -50,6 +51,7 @@
       "../../../apps/DeepSeekHarness/": "apps/DeepSeekHarness/",
       "../../../apps/Antigravity/": "apps/Antigravity/",
       "../../../apps/OpenCode/": "apps/OpenCode/",
+      "../../../apps/Cursor/": "apps/Cursor/",
       "../../../apps/Claude/": "apps/Claude/",
       "../../../apps/MiniMax/": "apps/MiniMax/",
       "../../../apps/Qoder/start.ps1": "apps/Qoder/start.ps1",
@@ -76,6 +78,8 @@
       "../../../apps/Qoder/rtl.ico": "apps/Qoder/rtl.ico",
       "../../../apps/Antigravity/rtl.ico": "apps/Antigravity/rtl.ico",
       "../../../apps/DeepSeekHarness/rtl.ico": "apps/DeepSeekHarness/rtl.ico",
+      "../../../apps/Cursor/rtl.ico": "apps/Cursor/rtl.ico",
+      "../../../apps/Cursor/rtl-shortcut.ico": "apps/Cursor/rtl-shortcut.ico",
       "../../../apps/ClaudeRtlPlugin/hooks/": "apps/ClaudeRtlPlugin/hooks/",
       "../../../apps/ClaudeRtlPlugin/.claude-plugin/": "apps/ClaudeRtlPlugin/.claude-plugin/",
       "../../../apps/ClaudeRtlPlugin/LICENSE": "apps/ClaudeRtlPlugin/LICENSE",

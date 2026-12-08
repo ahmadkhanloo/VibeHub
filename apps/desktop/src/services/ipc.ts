@@ -152,6 +152,7 @@ export const ipc = {
   traySync: (apps: { id: string; name: string; running?: boolean }[]) => invoke<void>('tray_update', { apps }),
   stopRtl: (appId: string) => invoke<boolean>('stop_rtl', { appId }),
 
+  openInstalledApps: () => invoke<void>('open_installed_apps'),
   installWinget: (appId: string) => invoke<InstallRunResult>('install_winget', { appId }),
   installNpm: (appId: string, packageName: string) => invoke<InstallRunResult>('install_npm', { appId, packageName }),
 
@@ -291,7 +292,7 @@ export interface CodexAccount {
   id: string; name: string; email: string; plan: string | null; checkedAt: number | null; error: string | null;
   recoveredLogin?: boolean;
   subscriptionDate?: string | null;
-  errorCode?: string | null; quotaErrorCode?: string | null; accountCheckedAt?: number | null;
+  errorCode?: string | null; errorAt?: number | null; quotaErrorCode?: string | null; accountCheckedAt?: number | null;
   windows: { bucket: string; name: string; remaining: number | null; minutes: number | null; resetsAt: number | null }[];
 }
 export interface AccountsSnapshot {
@@ -300,7 +301,7 @@ export interface AccountsSnapshot {
   quotaBatchReady?: boolean; quotaBatchCode?: string | null;
   accounts: CodexAccount[]; activeId: string | null; pendingId: string | null; notice: string | null; noticeAt?: number | null;
   settings: { enabled: boolean; threshold: number }; lastSwitch: number; cliReady: boolean; nativePreview?: boolean;
-  supportedVersion: string; cliVersion?: string | null; desktopRunning: boolean; desktopVerified: boolean; loginPending: boolean;
+  supportedVersion: string; cliVersion?: string | null; cliBroken?: boolean; desktopRunning: boolean; desktopVerified: boolean; loginPending: boolean;
 }
 
 /** Apps that publish a daily quota that VibeHub reads from inside the app. */

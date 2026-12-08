@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "platforms": [
+    "windows",
+    "linux",
+    "macos"
+  ],
+  "isOpenSource": null,
+  "freeAccess": "unknown",
+  "requiresSignup": null,
+  "requiresPaymentCard": null,
+  "lastVerified": "2026-11-25",
+  "capabilities": {
+    "install": "reported",
+    "launch": "reported",
+    "rtl": "unknown",
+    "proxy": "unknown",
+    "terminal": "unknown",
+    "byok": "unknown"
+  },
+  "id": "kirocrew",
+  "name": "KiroCrew CLI",
+  "summary": {
+    "fa": "خط فرمان Kiro Crew برای راه‌اندازی درگاه و دریافت پیوند ورود محلی.",
+    "en": "Kiro Crew command-line interface for starting the gateway and obtaining a local sign-in link."
+  },
+  "kind": "cli_agent",
+  "websiteUrl": "https://kiro.dev/crew/",
+  "docsUrl": "https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/windows-install.md",
+  "sourceRepoUrl": "https://github.com/kirodotdev/KiroCrew",
+  "freeAccessDetails": {
+    "fa": "دسترسی به عامل و مدل به حساب، منطقه و شرایط Kiro وابسته است؛ دسترسی از ایران بررسی نشده است.",
+    "en": "Agent and model access depends on Kiro account, region and terms; access from Iran has not been tested."
+  },
+  "sourceOfFreeAccess": "https://kiro.dev/pricing/",
+  "installMethods": [
+    {
+      "method": "guide",
+      "idOrUrl": "https://github.com/kirodotdev/KiroCrew/blob/main/docs/guides/windows-install.md"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "vibehub.experiment",
+  "name": "VibeHub Lab",
+  "version": "0.3.0",
+  "minAppVersion": "1.2.7",
+  "tier": "js",
+  "permissions": ["ui:panel-tab", "ui:settings-section", "network:127.0.0.1:47831", "limits.read"],
+  "description": "پنل آزمایشی فارسی برای وضعیت اپ‌ها، حساب‌ها و RTL در VibeHub",
+  "author": "VibeHub Lab",
+  "license": "MIT"
+}

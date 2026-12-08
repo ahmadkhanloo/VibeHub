@@ -5,6 +5,7 @@ test('an expired Codex profile can start and cancel sign-in for that profile', a
   await mockNative(page, 'codex-expired-account', 'fa');
   await page.goto('/accounts');
   await expect(page.getByText('برای تازه‌سازی این حساب دوباره وارد شوید.')).toBeVisible();
+  await expect(page.getByText(/آخرین خطا:/)).toBeVisible();
   const signIn = page.getByRole('button', { name: 'ورود دوباره', exact: true });
   await signIn.click();
   await expect(signIn).toBeDisabled();
@@ -27,7 +28,7 @@ test('a pending browser sign-in can be cancelled from the reopened account dialo
   await expect(signIn).toBeEnabled();
 });
 
-test('the workspace does not poll account identity or quota in the background', async ({ page }) => {
+test('the workspace only reads the Codex account list in the background', async ({ page }) => {
   await page.clock.install();
   await mockNative(page, 'antigravity');
   await page.goto('/');
@@ -35,9 +36,10 @@ test('the workspace does not poll account identity or quota in the background', 
   await page.clock.runFor(31_000);
   const accountCalls = await page.evaluate(() => {
     const commands = ['app_accounts', 'codex_accounts', 'claude_accounts', 'app_quota'];
-    return (window as any).__mock.calls.filter(({ cmd }: { cmd: string }) => commands.includes(cmd)).map(({ cmd }: { cmd: string }) => cmd);
+    return (window as any).__mock.calls.filter(({ cmd }: { cmd: string }) => commands.includes(cmd)).map(({ cmd, args }: { cmd: string; args: any }) => [cmd, args.action]);
   });
-  expect(accountCalls).toEqual([]);
+  expect(accountCalls.length).toBeGreaterThan(0);
+  expect(accountCalls.every(([cmd, action]: string[]) => cmd === 'codex_accounts' && action === 'list')).toBe(true);
 });
 
 test('the accounts hub opens on the Codex tab by default', async ({ page }) => {
@@ -53,17 +55,24 @@ test('batch quota shows the current check and stops at rate-limiting without a p
   await page.addInitScript(() => {
     const host = window as any;
     const invoke = host.__TAURI_INTERNALS__.invoke;
-    const accounts = ['one', 'two', 'three', 'four'].map(id => ({ id, name: id, email: id + '@example.invalid', windows: [] }));
+    let limited = false;
+    const accounts = ['one', 'two', 'three', 'four', 'five', 'six'].map(id => ({ id, name: id, email: id + '@example.invalid', windows: [], errorCode: id === 'two' ? 'loginRequired' : null }));
     host.__TAURI_INTERNALS__.invoke = async (cmd: string, args: any) => {
       if (cmd !== 'codex_accounts') return invoke(cmd, args);
       host.__mock.calls.push({ cmd, args });
-      const data = { cliReady: true, quotaBatchReady: true, settings: { enabled: false, threshold: 1 }, accounts };
+      const data = { cliReady: true, quotaBatchReady: true, settings: { enabled: false, threshold: 1 }, activeId: 'four', accounts };
       if (args.action !== 'refreshQuota') return data;
-      if (args.payload.id === 'one') {
+      if (args.payload.id === 'one' && !limited) {
         await new Promise(resolve => { host.__finishQuota = resolve; });
         return { ...data, accounts: [{ ...accounts[0], checkedAt: 1795334400, windows: [] }, ...accounts.slice(1)] };
       }
-      return { ...data, quotaBatchCode: 'rateLimited' };
+      if (args.payload.id === 'two') return { ...data, quotaBatchCode: 'loginRequired' };
+      if (args.payload.id === 'three') return { ...data, quotaBatchCode: 'network' };
+      if (args.payload.id === 'five' && !limited) {
+        limited = true;
+        return { ...data, quotaBatchCode: 'rateLimited' };
+      }
+      return data;
     };
   });
   await page.goto('/accounts');
@@ -75,16 +84,32 @@ test('batch quota shows the current check and stops at rate-limiting without a p
   await expect(page.getByRole('alert')).toContainText('temporarily limited quota checks');
   await expect(page.getByText(/Checked \d+ of \d+ accounts/)).toHaveCount(0);
   await expect(page.getByText('Checking quota', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.vh-account-grid > section')).toHaveCount(6);
+  await expect(page.getByTestId('account-two').getByRole('button', { name: 'Sign in again' })).toBeVisible();
+  await expect(page.getByTestId('account-four').getByText('Quota updated')).toBeVisible();
+  await expect(page.getByTestId('account-six').getByText('Quota check paused due to the service request limit.')).toBeVisible();
   expect(await page.evaluate(() => (window as any).__mock.calls
     .filter((call: any) => call.cmd === 'codex_accounts' && call.args.action === 'refreshQuota')
-    .map((call: any) => call.args.payload.id))).toEqual(['one', 'two']);
+    .map((call: any) => call.args.payload.id))).toEqual(['one', 'two', 'three', 'four', 'five']);
   const columns = (await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ');
-  expect(columns).toHaveLength(4);
+  expect(columns).toHaveLength(1);
+  await expect(page.locator('.vh-account-grid > section').first()).toHaveAttribute('data-testid', 'account-four');
+  const accountColumns = await page.getByTestId('account-four').evaluate(card => {
+    const profile = card.querySelector('.vh-account-profile')!.getBoundingClientRect();
+    const actions = card.querySelector('.vh-account-actions')!.getBoundingClientRect();
+    return { sideBySide: profile.right <= actions.left, sameRow: actions.top < profile.bottom && actions.bottom > profile.top };
+  });
+  expect(accountColumns).toEqual({ sideBySide: true, sameRow: true });
   await page.setViewportSize({ width: 960, height: 860 });
-  expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(3);
+  expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
   await page.setViewportSize({ width: 390, height: 860 });
   expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await refresh.click();
+  await expect(page.getByTestId('account-six').getByText('Quota updated')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__mock.calls
+    .filter((call: any) => call.cmd === 'codex_accounts' && call.args.action === 'refreshQuota')
+    .slice(-6).map((call: any) => call.args.payload.id))).toEqual(['one', 'two', 'three', 'four', 'five', 'six']);
   await page.getByRole('button', { name: 'Automatic switching settings' }).click();
   await expect(page.getByRole('dialog', { name: 'Automatic switching settings' })).toBeVisible();
 });

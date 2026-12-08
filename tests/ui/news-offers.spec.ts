@@ -1,6 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('an offer moves to the archive when it expires while the page is open', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-10-31T15:59:30Z') });
+  await mockNative(page, 'ready', 'en');
+  await page.goto('/offers');
+  await page.locator('.vh-news-tabs').getByRole('button', { name: /^Offers/ }).click();
+  const offer = page.getByRole('group').filter({ hasText: 'DeepSeek-Flash daily free allowance in Qoder' });
+  await expect(offer).toBeVisible();
+  await page.clock.fastForward(60_000);
+  await expect(offer).toHaveCount(0);
+  await page.locator('.vh-news-filters').getByRole('button', { name: /^Archive/ }).click();
+  await expect(offer).toBeVisible();
+});
+
 test('news is the default tab and separates publication from source verification', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.addInitScript(() => {
@@ -18,6 +31,7 @@ test('news is the default tab and separates publication from source verification
   await page.goto('/offers');
   await page.getByRole('button', { name: 'Refresh news and offers', exact: true }).click();
   await expect(page.locator('.vh-news-tabs').getByRole('button', { name: /^News/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'M4 arrives in MiniMax Code desktop' })).toBeVisible();
   const item = page.getByRole('group').filter({ hasText: 'Fixture news' });
   await expect(item.getByText('News summary', { exact: true }).first()).toBeVisible();
   await expect(item.getByText('Qoder', { exact: true })).toBeVisible();
@@ -51,4 +65,21 @@ test('an offer checked outside the 48-hour window does not get a fresh verificat
   const offer = page.getByRole('group').filter({ hasText: 'Qwen3.8-Flash free in Qoder' });
   await expect(offer.getByText('Reported / needs verification', { exact: true })).toBeVisible();
   await expect(offer.getByText('Verified', { exact: true })).toHaveCount(0);
+});
+
+
+test('the bundled MiniMax desktop release opens in either language', async ({ browser }) => {
+  for (const [language, title] of [['en', 'M4 arrives in MiniMax Code desktop'], ['fa', 'مدل M4 به MiniMax Code دسکتاپ اضافه شد']]) {
+    const page = await browser.newPage({ timezoneId: 'America/Los_Angeles' });
+    try {
+      await mockNative(page, 'ready', language);
+      await page.goto('/learning?view=news&news=minimax-code-3-1-22');
+      const release = page.locator('#news-minimax-code-3-1-22');
+      await expect(release.getByRole('heading', { name: title })).toBeVisible();
+      await expect(release.getByText(/ARM64/)).toBeVisible();
+      if (language === 'en') await expect(release.getByText('Published: 12/3/2026')).toBeVisible();
+    } finally {
+      await page.close();
+    }
+  }
 });

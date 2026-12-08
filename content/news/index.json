@@ -1,4 +1,24 @@
 {
   "schemaVersion": 1,
-  "news": []
+  "news": [
+    {
+      "id": "minimax-code-3-1-22",
+      "appId": "minimax-code",
+      "title": {
+        "fa": "مدل M4 به MiniMax Code دسکتاپ اضافه شد",
+        "en": "M4 arrives in MiniMax Code desktop"
+      },
+      "summary": {
+        "fa": "MiniMax در نسخهٔ ۳٫۱٫۲۲ دسکتاپ، مدل M4 را به MiniMax Code اضافه کرد.",
+        "en": "MiniMax added the M4 model to its desktop app in version 3.1.22."
+      },
+      "body": {
+        "fa": "نسخهٔ ۳٫۱٫۲۲ در ۳ دسامبر ۲۰۲۶ منتشر شد. MiniMax در صفحهٔ تغییرات این نسخه، دریافت برنامه را برای ویندوز ۶۴ بیتی و ARM64 و برای مک‌های Intel و Apple silicon ارائه می‌کند.",
+        "en": "Version 3.1.22 was released on December 3, 2026. MiniMax lists downloads for 64-bit and ARM64 Windows as well as Intel and Apple silicon Macs in the release notes."
+      },
+      "publishedAt": "2026-12-03",
+      "checkedAt": "2026-12-05",
+      "sourceUrl": "https://code.minimax.io/docs/changelog"
+    }
+  ]
 }

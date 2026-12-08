@@ -29,6 +29,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
   const [menuAccount, setMenuAccount] = useState<CodexAccount | null>(null);
   const [batch, setBatch] = useState(false);
   const [checkingId, setCheckingId] = useState<string>();
+  const [batchResults, setBatchResults] = useState<Record<string, string>>({});
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -70,6 +71,14 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     if (restart) setRestarting(true);
     try {
       setData(await ipc.codexAccounts(action, { ...payload, language: i18n.language.startsWith('fa') ? 'fa' : 'en' }));
+      const accountId = payload.id;
+      if (action === 'refresh' && typeof accountId === 'string') {
+        setBatchResults(current => {
+          const next = { ...current };
+          delete next[accountId];
+          return next;
+        });
+      }
       return true;
     }
     catch (cause) { if (!quiet) setError(translatedError(cause)); return false; }
@@ -92,44 +101,57 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     setError(null);
     const accounts = data.accounts;
     setBatch(true);
+    setBatchResults({});
+    const language = i18n.language.startsWith('fa') ? 'fa' : 'en';
+    const results: Record<string, string> = {};
+    let rateLimited = false;
     try {
       for (const account of accounts) {
         if (!mounted.current) break;
-        if ((account.errorCode || account.error) === 'loginRequired') continue;
+        if (rateLimited) {
+          results[account.id] = 'paused';
+          continue;
+        }
         setCheckingId(account.id);
-        let code = '';
+        let code: string | null;
         try {
-          const next = await ipc.codexAccounts('refreshQuota', { id: account.id, language: i18n.language.startsWith('fa') ? 'fa' : 'en' });
+          const next = await ipc.codexAccounts('refreshQuota', { id: account.id, language });
           if (!mounted.current) break;
           setData(next);
-          code = next.quotaBatchCode ?? '';
+          code = next.quotaBatchCode ?? null;
         } catch (cause) {
           code = String(cause).match(/accounts:([a-zA-Z]+)/)?.[1] ?? 'requestFailed';
         }
         if (!mounted.current) break;
+        results[account.id] = code ?? 'updated';
+        setBatchResults({ ...results });
         setCheckingId(undefined);
-        const stopped = !!code && !['loginRequired', 'quotaAuthRejected', 'quotaBatchSkipped'].includes(code);
-        if (stopped) {
-          setError(translatedError('accounts:' + code));
-          break;
-        }
-        if (account !== accounts.at(-1) && code !== 'quotaBatchSkipped') await new Promise(resolve => setTimeout(resolve, 1000));
+        rateLimited = code === 'rateLimited';
+        if (rateLimited) setError(translatedError('accounts:rateLimited'));
+        if (!rateLimited && account !== accounts.at(-1)) await new Promise(resolve => setTimeout(resolve, 1000));
       }
+      if (mounted.current) setBatchResults({ ...results });
     } finally {
       flight.current = false;
       if (mounted.current) { setBusy(false); setBatch(false); setCheckingId(undefined); }
     }
   };
   const date = (value: number | null) => value ? new Date(value * 1000).toLocaleString(i18n.language) : t('unknown');
+  const orderedAccounts = [...(data?.accounts ?? [])].sort((a, b) => Number(b.id === data?.activeId) - Number(a.id === data?.activeId));
   const pending = data?.accounts.find(a => a.id === data.pendingId);
   // A CLI that exists but is below the floor is reported as missing by the backend;
   // keep the detected version visible so the user can see why switching is refused.
+  // A CLI that exists but cannot run is a repair problem, not a missing install, so
+  // say so instead of asking the user to install what they already have.
+  const cliBroken = !!data && !data.cliReady && !!data.cliBroken;
   const cliBehind = !!data && !data.cliReady && !!data.cliVersion;
   const cliState = !data ? null : data.cliReady
     ? t('cliVersion', { version: data.cliVersion ?? data.supportedVersion, supported: data.supportedVersion })
-    : cliBehind
-      ? t('cliOutdated', { version: data.cliVersion, supported: data.supportedVersion })
-      : t('cliMissing', { version: data.supportedVersion });
+    : cliBroken
+      ? t('cliBroken')
+      : cliBehind
+        ? t('cliOutdated', { version: data.cliVersion, supported: data.supportedVersion })
+        : t('cliMissing', { version: data.supportedVersion });
   const pendingLogin = data?.loginPending && <div role="status" className="flex flex-wrap items-center gap-3 text-sm">{t('loginPending')}<Button disabled={busy} onClick={() => void act('cancel')}>{t('cancelLogin')}</Button></div>;
   const submitDialog = async () => {
     if (!dialog) return;
@@ -141,11 +163,11 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     await act(kind, kind === 'rename' ? { id: account.id, name: rename } : { id: account.id, confirmRestart: kind === 'switch' });
     setDialog(null);
   };
-  return <div className="space-y-6">
+  return <div className="vh-codex-accounts space-y-6">
     <div className="vh-accounts-toolbar flex flex-wrap items-center gap-3">{!embedded && <h1>{t('title')}</h1>}
       <div className="flex flex-wrap items-center gap-2" data-testid="accounts-versions">
         <Badge>{t('common:version')}: <bdi>{appVersion ?? '—'}</bdi></Badge>
-        {!data?.nativePreview && <Badge tone={!data ? 'muted' : data.cliReady ? 'primary' : cliBehind ? 'warning' : 'muted'}>
+        {!data?.nativePreview && <Badge tone={!data ? 'muted' : data.cliReady ? 'primary' : cliBehind || cliBroken ? 'warning' : 'muted'}>
           <bdi dir="ltr">Codex CLI</bdi>{data?.cliReady ? <>: <bdi>{data.cliVersion ?? data.supportedVersion}</bdi></> : cliBehind ? <>: <bdi>{data.cliVersion}</bdi></> : null}
         </Badge>}
       </div>
@@ -189,39 +211,49 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
         <h2 className="text-lg font-bold">{t('saved')}</h2>
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
         {data.cliReady && !data.quotaBatchReady && <p className="text-sm text-muted">{t('batchUnavailable')}</p>}
-        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section" data-active={account.id === data.activeId || undefined} data-testid={`account-${account.id}`}>
-          <div className="flex items-center gap-2">
-            <span className="vh-account-avatar" aria-hidden="true">{account.name.trim().slice(0, 1).toLocaleUpperCase()}</span>
-            <h3 className="min-w-0 flex-1 break-words text-base font-bold"><bdi>{account.name}</bdi></h3>
-            <Button size="sm" variant="ghost" disabled={busy} aria-label={t('accountActions', { name: account.name })} aria-haspopup="dialog" onClick={() => setMenuAccount(account)}><Ellipsis size={17} aria-hidden="true" /></Button>
+        <div className="vh-account-scroll" role="group" aria-label={t('saved')} tabIndex={0}><div className="vh-account-grid">{orderedAccounts.map(account => {
+          const outcome = batchResults[account.id];
+          const accountError = account.errorCode || account.error;
+          const showBatchOutcome = outcome && outcome !== accountError && outcome !== account.quotaErrorCode;
+          return <Card key={account.id} className="vh-account-card" as="section" data-active={account.id === data.activeId || undefined} data-testid={`account-${account.id}`}>
+          <div className="vh-account-profile">
+            <div className="vh-account-identity flex items-center gap-2">
+              <span className="vh-account-avatar" aria-hidden="true">{account.name.trim().slice(0, 1).toLocaleUpperCase()}</span>
+              <h3 className="min-w-0 flex-1 break-words text-base font-bold"><bdi>{account.name}</bdi></h3>
+              <Button size="sm" variant="ghost" disabled={busy} aria-label={t('accountActions', { name: account.name })} aria-haspopup="dialog" onClick={() => setMenuAccount(account)}><Ellipsis size={17} aria-hidden="true" /></Button>
+            </div>
+            {(account.id === data.activeId || account.plan) && <div className="vh-account-badges flex flex-wrap gap-1">
+              {account.id === data.activeId && <Badge tone="primary">{t('active')}</Badge>}
+              {account.plan && <Badge><bdi>{account.plan}</bdi></Badge>}
+            </div>}
+            {/* Identity and freshness share one quiet line; the card's story is its status. */}
+            <p className="vh-account-meta">
+              <bdi dir="auto">{account.email}</bdi>
+              <span aria-hidden="true"> · </span>
+              <span>{t('checked', { date: date(account.checkedAt) })}</span>
+            </p>
+            {account.subscriptionDate && <SubscriptionTiming value={account.subscriptionDate} />}
+            {checkingId === account.id && <p role="status" className="text-xs text-muted">{t('batchChecking')}</p>}
+            {checkingId !== account.id && showBatchOutcome && <p role="status" className={'text-sm ' + (outcome === 'updated' ? 'text-success' : 'text-warning')}>
+              {outcome === 'updated' ? t('batchUpdated') : outcome === 'paused' ? t('batchRateLimited') : translatedError('accounts:' + outcome)}
+            </p>}
+            {(account.errorCode || account.error) && <div className="flex flex-wrap items-center gap-2">
+              <p role="status" className="text-sm text-danger">{t(`errors.${account.errorCode || account.error}`, { defaultValue: t('errors.readFailed') })}</p>
+              {account.errorAt && <span className="text-xs text-muted">{t('errorChecked', { date: date(account.errorAt) })}</span>}
+              {(account.errorCode || account.error) === 'loginRequired' &&
+                <Button variant="primary" disabled={busy || !data.cliReady || data.loginPending} onClick={() => void act('login', { id: account.id })}>{t('ux:accountSummary.reauthAction')}</Button>}
+            </div>}
+            {account.id === pending?.id && data.notice && <div className="flex flex-wrap items-center gap-2">
+              <p role="status" className="text-sm text-warning">{t(`notices.${data.notice}`, { defaultValue: t('errors.requestFailed') })}</p>
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => setDialog({ kind: 'switch', account })}>{t('restartAndSwitch')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act('dismiss')}>{t('common:cancel')}</Button>
+            </div>}
+            {account.recoveredLogin && <p role="status" className="text-sm text-muted">{t('applyRecoveredLogin')}</p>}
+            {account.quotaErrorCode && <p role="status" className="text-sm text-warning">
+              {t(account.quotaErrorCode === 'balanceUnavailable' ? 'errors.balanceUnavailable' : 'errors.quotaReadFailed')}
+              {['rateLimited', 'accessDenied', 'network', 'timeout', 'quotaAuthRejected'].includes(account.quotaErrorCode) && <> {t(`errors.${account.quotaErrorCode}`)}</>}
+            </p>}
           </div>
-          {(account.id === data.activeId || account.plan) && <div className="flex flex-wrap gap-1">
-            {account.id === data.activeId && <Badge tone="primary">{t('active')}</Badge>}
-            {account.plan && <Badge><bdi>{account.plan}</bdi></Badge>}
-          </div>}
-          {/* Identity and freshness share one quiet line; the card's story is its status. */}
-          <p className="vh-account-meta">
-            <bdi dir="auto">{account.email}</bdi>
-            <span aria-hidden="true"> · </span>
-            <span>{t('checked', { date: date(account.checkedAt) })}</span>
-          </p>
-          {account.subscriptionDate && <SubscriptionTiming value={account.subscriptionDate} />}
-          {checkingId === account.id && <p role="status" className="text-xs text-muted">{t('batchChecking')}</p>}
-          {(account.errorCode || account.error) && <div className="flex flex-wrap items-center gap-2">
-            <p role="status" className="text-sm text-danger">{t(`errors.${account.errorCode || account.error}`, { defaultValue: t('errors.readFailed') })}</p>
-            {(account.errorCode || account.error) === 'loginRequired' &&
-              <Button variant="primary" disabled={busy || !data.cliReady || data.loginPending} onClick={() => void act('login', { id: account.id })}>{t('ux:accountSummary.reauthAction')}</Button>}
-          </div>}
-          {account.id === pending?.id && data.notice && <div className="flex flex-wrap items-center gap-2">
-            <p role="status" className="text-sm text-warning">{t(`notices.${data.notice}`, { defaultValue: t('errors.requestFailed') })}</p>
-            <Button size="sm" variant="primary" disabled={busy} onClick={() => setDialog({ kind: 'switch', account })}>{t('restartAndSwitch')}</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act('dismiss')}>{t('common:cancel')}</Button>
-          </div>}
-          {account.recoveredLogin && <p role="status" className="text-sm text-muted">{t('applyRecoveredLogin')}</p>}
-          {account.quotaErrorCode && <p role="status" className="text-sm text-warning">
-            {t(account.quotaErrorCode === 'balanceUnavailable' ? 'errors.balanceUnavailable' : 'errors.quotaReadFailed')}
-            {['rateLimited', 'accessDenied', 'network', 'timeout', 'quotaAuthRejected'].includes(account.quotaErrorCode) && <> {t(`errors.${account.quotaErrorCode}`)}</>}
-          </p>}
           {!account.windows.length && <p className="text-sm text-muted">{t('quotaUnknown')}</p>}
           {!!account.windows.length && <dl className="vh-account-quotas">{account.windows.map(window => <div key={`${window.bucket}-${window.name}`} className="vh-account-quota">
             <dt className="text-sm"><bdi>{window.bucket}</bdi> · {window.minutes === 300 ? t('fiveHour') : window.minutes === 10080 ? t('weekly') : window.minutes ? t('window', { minutes: window.minutes }) : t('unknown')}</dt>
@@ -229,11 +261,12 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
             {window.remaining !== null && <dd><progress className="vh-quota-progress" max={100} value={Math.max(0, Math.min(100, window.remaining))} aria-label={t('remaining', { percent: Math.round(window.remaining) })} /></dd>}
             <dd className="mt-1 text-xs text-muted">{t('resets', { date: date(window.resetsAt) })}</dd>
           </div>)}</dl>}
-          <div className="flex flex-wrap gap-2">
+          <div className="vh-account-actions flex gap-2">
             <Button size="sm" disabled={busy || !data.cliReady} onClick={() => void act('refresh', { id: account.id })}>{t('refresh')}</Button>
             {account.id !== pending?.id && <Button variant="primary" disabled={busy || !data.cliReady} onClick={() => void act('switch', { id: account.id })}>{t(account.id === data.activeId ? 'applyAccount' : 'switch')}</Button>}
           </div>
-        </Card>)}</div>
+        </Card>;
+        })}</div></div>
       </section>
     </>}
     <Modal open={!!menuAccount} title={t('accountActions', { name: menuAccount?.name })} onClose={() => setMenuAccount(null)}>

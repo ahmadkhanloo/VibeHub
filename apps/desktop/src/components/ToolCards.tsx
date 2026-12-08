@@ -1,17 +1,21 @@
 import playwrightLogo from '@/assets/playwright-logo.svg';
 import ponytailLogo from '@/assets/ponytail-logo.png';
+import type { LearningTutorial } from '@core';
+import extensions from '../../../../content/learning/extensions.json';
 import { Link } from 'react-router-dom';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Brain, ClipboardList, Drama, FlaskConical, Palette, PenLine, Radar, Ribbon, Sparkles, Terminal, Wrench, PlugZap } from 'lucide-react';
+import { Brain, ClipboardList, Drama, FlaskConical, Palette, PenLine, Radar, Ribbon, Sparkles, Wrench } from 'lucide-react';
 import { ipc, type ToolchainStatus } from '@/services/ipc';
-import { PageHeader, Tabs } from './ui';
+import { Button, ErrorNotice } from './ui';
+import { useCatalog } from '@/lib/catalog';
+import { InstallCommand } from './InstallCommand';
 
 const HELPER_TOOLS = [
   { id: 'playwright', key: 'playwright', Icon: FlaskConical },
   { id: 'repowise', key: 'repowise', Icon: Radar },
   { id: 'hindsight', key: 'hindsight', Icon: Brain },
-  { id: 'dsh-workspace-hygiene', key: 'dsh', Icon: Wrench },
 ] as const;
 
 const SKILL_TOOLS = [
@@ -22,11 +26,24 @@ const SKILL_TOOLS = [
 ] as const;
 const PLUGIN_TOOLS = [
   { id: 'superpowers', key: 'superpowers', Icon: Sparkles },
+  { id: 'dsh-workspace-hygiene', key: 'dsh', Icon: Wrench },
 ] as const;
+
+const INSTALL_COMMANDS: Partial<Record<string, string>> = {
+  playwright: 'npm i -D @playwright/test',
+  repowise: 'uv tool install repowise',
+  hindsight: 'npx @vectorize-io/hindsight-coding-agents install codex',
+  dsh: 'dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene',
+  ponytail: 'npx skills add DietrichGebert/ponytail --skill ponytail',
+  uiux: 'npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max',
+  unslop: 'npx skills add theclaymethod/unslop --skill unslop',
+  stageshow: 'npx skills add benjitaylor/skills --skill stageshow',
+  superpowers: '/plugin install superpowers@claude-plugins-official',
+};
 
 type HelperTool = (typeof HELPER_TOOLS)[number] | (typeof SKILL_TOOLS)[number] | (typeof PLUGIN_TOOLS)[number];
 
-function useToolchainStatus(): ToolchainStatus | null {
+export function useToolchainStatus(): ToolchainStatus | null {
   const [status, setStatus] = useState<ToolchainStatus | null>(null);
   useEffect(() => { void ipc.toolchainStatus().then(setStatus).catch(() => setStatus(null)); }, []);
   return status;
@@ -61,6 +78,8 @@ function chipStatus(tool: HelperTool, status: ToolchainStatus | null, t: (key: s
       const list = [status!.browsers.edge && 'Edge', status!.browsers.chrome && 'Chrome'].filter(Boolean).join(', ');
       return list ? { ok: true, label: t('browsersFound', { list }) } : { ok: false, label: t('browsersMissing') };
     }
+    case 'dsh':
+      return { ok: null, label: t('dshDetectionHint') };
     default:
       return { ok, label: t(ok ? 'installed' : 'notInstalled') };
   }
@@ -70,46 +89,60 @@ function ToolRow({ tool, status }: { tool: HelperTool; status: ToolchainStatus |
   const { t } = useTranslation(['tools']);
   const found = chipStatus(tool, status, t);
   const logo = tool.key === 'playwright' ? playwrightLogo : tool.key === 'ponytail' ? ponytailLogo : null;
+  const command = INSTALL_COMMANDS[tool.key];
   return (
-    <Link className="vh-tool-row" to={'/learning/' + tool.id} aria-label={t(`${tool.key}Name`)} aria-describedby={`tool-copy-${tool.id}`}>
+    <article className="vh-tool-tile"><Link className="vh-tool-row" to={'/learning/' + tool.id} aria-label={t(`${tool.key}Name`)} aria-describedby={`tool-copy-${tool.id}`}>
       {logo ? <img className="vh-helper-logo" src={logo} alt="" width={24} height={24} /> : <tool.Icon size={24} aria-hidden="true" />}
       <div className="min-w-0">
         <h3 className="font-semibold"><bdi>{t(`${tool.key}Name`)}</bdi></h3>
         <p id={`tool-copy-${tool.id}`} className="text-sm text-muted">{t(`${tool.key}Summary`)}</p>
-        {found.label && <p className="mt-1 text-xs text-muted">{found.label}</p>}
+        <p className="mt-1 text-xs text-muted">{found.label || t('detectionUnknown')}</p>
+        {tool.key === 'playwright' && <p className="text-xs text-muted">{t('playwrightDetectionHint')}</p>}
+        {tool.key === 'hindsight' && <p className="text-xs text-muted">{t('hindsightDetectionHint')}</p>}
       </div>
     </Link>
+      <div className="vh-tool-inline-actions"><Link className="vh-link" to={'/learning/' + tool.id}>{t('usageGuide')}</Link></div>
+      {command && <InstallCommand command={command} inClaude={tool.key === 'superpowers'} />}
+    </article>
   );
 }
 
-export function ToolLibraryPage() {
-  const { t } = useTranslation(['tools', 'ux', 'nav']);
-  const status = useToolchainStatus();
-  const [tab, setTab] = useState<'helpers' | 'skills' | 'plugins'>('skills');
-  const rows = tab === 'helpers' ? HELPER_TOOLS : tab === 'skills' ? SKILL_TOOLS : PLUGIN_TOOLS;
-  return <div className="space-y-5">
-    <PageHeader title={t('libraryTitle')} description={t('libraryHint')} actions={<Link to="/learning" className="vh-link">{t('nav:learning')}</Link>} />
-    <Tabs panelId="tool-library-panel" label={t('libraryTitle')} value={tab} onChange={setTab} items={[
-      { value: 'helpers', label: t('helpersTab'), icon: <Wrench size={16} aria-hidden="true" /> },
-      { value: 'skills', label: t('skillsTab'), icon: <Palette size={16} aria-hidden="true" /> },
-      { value: 'plugins', label: t('pluginsTab'), icon: <PlugZap size={16} aria-hidden="true" /> },
-    ]} />
-    <div className="vh-tool-library">
-      <section className="vh-tool-group" id="tool-library-panel" role="tabpanel" aria-labelledby={'tool-library-panel-tab-' + tab}>
-        <h2 className="sr-only">{t(tab === 'helpers' ? 'helpersTab' : tab === 'skills' ? 'skillsTab' : 'pluginsTab')}</h2>
-        <div className="vh-card vh-tool-list">
-          {rows.map(tool => <ToolRow key={tool.id} tool={tool} status={status} />)}
-          {tab === 'skills' && <Link className="vh-tool-row" to="/learning/spec-kit?view=reference">
-            <ClipboardList size={24} aria-hidden="true" />
-            <div><h3 className="font-semibold">Spec Kit</h3><p className="text-sm text-muted">{t('specKitSummary')}</p></div>
-          </Link>}
-          {tab === 'helpers' && <Link className="vh-tool-row" to="/terminal" aria-label={t('terminalHeading')} aria-describedby="tool-copy-terminal">
-            <Terminal size={24} aria-hidden="true" />
-            <div><h3 className="font-semibold">{t('terminalHeading')}</h3><p id="tool-copy-terminal" className="text-sm text-muted">{t('terminalHint')}</p></div>
-          </Link>}
-        </div>
-        {tab === 'plugins' && <p className="text-sm text-muted">{t('pluginsHint')}</p>}
-      </section>
+const allHelpers = [...HELPER_TOOLS, ...SKILL_TOOLS, ...PLUGIN_TOOLS];
+const knownIds = new Set<string>(allHelpers.map(tool => tool.id));
+const catalogHelpers = (extensions as LearningTutorial[]).filter(tool =>
+  (tool.kind === 'skill' || tool.kind === 'plugin') && !knownIds.has(tool.id));
+
+function CatalogHelperCard({ tool, hasGuide }: { tool: LearningTutorial; hasGuide: boolean }) {
+  const { t, i18n } = useTranslation('tools');
+  const [error, setError] = useState<unknown>(null);
+  const language = i18n.language.startsWith('fa') ? 'fa' : 'en';
+  const identity = <>
+    <Wrench size={24} aria-hidden="true" />
+    <div><h3 className="font-semibold"><bdi>{tool.name}</bdi></h3><p className="text-sm text-muted">{tool.summary[language]}</p></div>
+  </>;
+  return <article className="vh-tool-tile">
+    {hasGuide ? <Link className="vh-tool-row" to={'/learning/' + tool.id}>{identity}</Link> : <div className="vh-tool-row">{identity}</div>}
+    <div className="vh-tool-inline-actions">
+      {hasGuide ? <Link className="vh-link" to={'/learning/' + tool.id}>{t('usageGuide')}</Link> : <p>{tool.install[language]}</p>}
+      <Button size="sm" onClick={() => void openUrl(tool.source).then(() => setError(null)).catch(setError)}>{t('helperSource')}</Button>
+      {error != null && <ErrorNotice error={error} />}
     </div>
+  </article>;
+}
+
+export function ToolCards({ status }: { status: ToolchainStatus | null }) {
+  const { t } = useTranslation('tools');
+  const { articles } = useCatalog();
+  const guides = new Set(articles.map(article => article.id));
+  return <div className="vh-tool-tiles">
+    {allHelpers.map(tool => <ToolRow key={tool.id} tool={tool} status={status} />)}
+    <article className="vh-tool-tile"><Link className="vh-tool-row" to="/learning/spec-kit?view=reference">
+      <ClipboardList size={24} aria-hidden="true" />
+      <div><h3 className="font-semibold">Spec Kit</h3><p className="text-sm text-muted">{t('specKitSummary')}</p><p className="text-xs text-muted">{t('detectionUnknown')}</p></div>
+    </Link>
+      <div className="vh-tool-inline-actions"><Link className="vh-link" to="/learning/spec-kit?view=reference">{t('usageGuide')}</Link></div>
+      <InstallCommand command="uv tool install specify-cli --from git+https://github.com/github/spec-kit.git" />
+    </article>
+    {catalogHelpers.map(tool => <CatalogHelperCard key={tool.id} tool={tool} hasGuide={guides.has(tool.id)} />)}
   </div>;
 }

@@ -13,6 +13,17 @@ $utf8 = [Text.UTF8Encoding]::new($true)
 $begin = '# >>> VibeHub managed prompt >>>'
 $end = '# <<< VibeHub managed prompt <<<'
 
+function Test-HubRtlShortcutTarget([string]$target, [string]$adapter, [string]$folder) {
+    if (-not $target -or -not (Test-Path -LiteralPath $target -PathType Leaf)) { return $false }
+    if ($target -ieq (Join-Path $adapter 'launch.vbs')) { return $true }
+    # The installed Start-menu entries can coexist with a development checkout.
+    # In-app launches still use the adapter under the current resource root.
+    if (-not $env:LOCALAPPDATA) { return $false }
+    $installed = Join-Path $env:LOCALAPPDATA 'VibeHub'
+    return $target -ieq (Join-Path $installed "apps\$folder\launch.vbs") -or
+        $target -ieq (Join-Path $installed "resources\apps\$folder\launch.vbs")
+}
+
 function Install-HubRtlShortcut([string]$resourceRoot, [string]$appId, [string]$programsRoot) {
     # IShellLinkW preserves Unicode targets; WScript.Shell rejects some Persian paths.
     if (-not ('VibeHub.RtlShortcuts' -as [type])) {
@@ -70,16 +81,16 @@ namespace VibeHub {
 }
 '@
     }
-    $folders = @{zcode='ZCode'; qoder='Qoder'; 'deepseek-harness'='DeepSeekHarness'; antigravity='Antigravity'; opencode='OpenCode'; 'claude-desktop'='Claude'; 'minimax-code'='MiniMax'}
-    $names = @{zcode='ZCode'; qoder='Qoder'; 'deepseek-harness'='DeepSeek Harness'; antigravity='Antigravity'; opencode='OpenCode'; 'claude-desktop'='Claude Desktop'; 'minimax-code'='MiniMax Code'}
+    $folders = @{zcode='ZCode'; qoder='Qoder'; 'deepseek-harness'='DeepSeekHarness'; antigravity='Antigravity'; opencode='OpenCode'; cursor='Cursor'; 'claude-desktop'='Claude'; 'minimax-code'='MiniMax'}
+    $names = @{zcode='ZCode'; qoder='Qoder'; 'deepseek-harness'='DeepSeek Harness'; antigravity='Antigravity'; opencode='OpenCode'; cursor='Cursor'; 'claude-desktop'='Claude Desktop'; 'minimax-code'='MiniMax Code'}
     if (-not $folders.ContainsKey($appId)) { throw 'RTL is unavailable for this app.' }
     $adapter = Join-Path $resourceRoot ('apps\' + $folders[$appId])
     $required = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'), (Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
     $required += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico') | ForEach-Object { Join-Path $adapter $_ }
-    if ($appId -in @('qoder','antigravity','opencode','claude-desktop','minimax-code')) { $required += Join-Path $adapter 'style.mjs' }
-    if ($appId -in @('claude-desktop','minimax-code')) { $required += Join-Path $adapter 'cdp-targets.mjs' }
+    if ($appId -in @('qoder','antigravity','opencode','claude-desktop','minimax-code','cursor')) { $required += Join-Path $adapter 'style.mjs' }
+    if ($appId -in @('claude-desktop','minimax-code','cursor')) { $required += Join-Path $adapter 'cdp-targets.mjs' }
     if ($appId -eq 'claude-desktop') { $required += Join-Path $adapter 'compatibility.json' }
-    if ($appId -in @('qoder','zcode','deepseek-harness','antigravity','opencode','claude-desktop','minimax-code')) {
+    if ($appId -in @('qoder','zcode','deepseek-harness','antigravity','opencode','claude-desktop','minimax-code','cursor')) {
         $required += @('Vazirmatn-Regular.woff2','Vazirmatn-Bold.woff2') | ForEach-Object { Join-Path $adapter ('assets\' + $_) }
     }
     foreach ($file in $required) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'RTL files are missing. Install the full VibeHub package first.' } }
@@ -88,7 +99,14 @@ namespace VibeHub {
     $null = [IO.Directory]::CreateDirectory($directory)
     $destination = Join-Path $directory ($names[$appId] + ' RTL.lnk')
     $target = Join-Path $adapter 'launch.vbs'
-    if ((Test-Path -LiteralPath $destination) -and [VibeHub.RtlShortcuts]::Target($destination) -ine $target) { throw 'An unrelated shortcut already uses this name. Keep it or rename it before retrying.' }
+    if (Test-Path -LiteralPath $destination) {
+        $existingTarget = [VibeHub.RtlShortcuts]::Target($destination)
+        if (-not (Test-HubRtlShortcutTarget $existingTarget $adapter $folders[$appId])) {
+            throw 'An unrelated shortcut already uses this name. Keep it or rename it before retrying.'
+        }
+        $target = $existingTarget
+        $adapter = Split-Path -Parent $target
+    }
     [VibeHub.RtlShortcuts]::Save($destination, $target, $adapter, (Join-Path $adapter 'rtl-shortcut.ico'))
     $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) ($names[$appId] + ' RTL.lnk')
     if ((Test-Path -LiteralPath $desktopShortcut -PathType Leaf) -and [VibeHub.RtlShortcuts]::Target($desktopShortcut) -ieq $target) {
@@ -152,7 +170,10 @@ function Find-RegisteredAppPath([string]$id) {
         'qoder' { '^Qoder(?:\s+.*)?$' }
         'deepseek-harness' { '^DeepSeek Harness(?:\s+.*)?$' }
         'opencode' { '^OpenCode(?:\s+.*)?$' }
+        'cursor' { '^Cursor(?:\s+.*)?$' }
+        'kilo-desktop' { '^Kilo(?: Desktop)?(?:\s+.*)?$' }
         'freebuff-desktop' { '^Freebuff(?: Desktop)?(?:\s+.*)?$' }
+        'kiro-ide' { '^Kiro(?: IDE)?(?:\s+.*)?$' }
         'antigravity-ide' { '^Antigravity IDE(?:\s+.*)?$' }
         'claude-desktop' { '^Claude(?: Desktop)?(?:\s+.*)?$' }
         'minimax-code' { '^MiniMax Code(?:\s+.*)?$' }
@@ -163,7 +184,10 @@ function Find-RegisteredAppPath([string]$id) {
         'qoder' { @('Qoder IDE.exe', 'Qoder.exe') }
         'deepseek-harness' { @('DeepSeek Harness.exe') }
         'opencode' { @('OpenCode.exe') }
+        'cursor' { @('Cursor.exe') }
+        'kilo-desktop' { @('kilo-desktop.exe') }
         'freebuff-desktop' { @('Freebuff.exe') }
+        'kiro-ide' { @('Kiro.exe') }
         'antigravity-ide' { @('Antigravity IDE.exe') }
         'claude-desktop' { @('Claude.exe') }
         'minimax-code' { @('MiniMax Code.exe') }
@@ -389,6 +413,34 @@ function Find-ClaudeDesktopPackage {
 }
 
 function Find-App([string]$id) {
+    if ($id -eq 'kirocrew') {
+        foreach ($candidate in @("$env:LOCALAPPDATA\Programs\KiroCrew\resources\backend-dist\kirocrew-backend\Scripts\kirocrew.cmd", "$env:LOCALAPPDATA\Programs\KiroCrew\resources\backend-dist\kirocrew-backend\bin\kirocrew.cmd")) {
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        }
+    }
+    if ($id -eq 'kilo-desktop') {
+        $registered = Find-RegisteredAppPath $id
+        if ($registered) { return $registered }
+        $base = Join-Path $env:LOCALAPPDATA 'KiloDesktop'
+        $versions = Get-ChildItem -LiteralPath $base -Directory -Filter 'app-*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^app-(\d+(?:\.\d+){1,3})$' } | Sort-Object { [version]$_.Name.Substring(4) } -Descending
+        foreach ($version in $versions) {
+            $candidate = Join-Path $version.FullName 'kilo-desktop.exe'
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        }
+        return $null
+    }
+    if ($id -eq 'cursor') {
+        $registered = Find-RegisteredAppPath $id
+        $saved = if (Get-Command Get-RtlSavedPath -ErrorAction SilentlyContinue) { Get-RtlSavedPath $id }
+        $candidates = @(
+            $saved,
+            "$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe",
+            "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe",
+            "$env:ProgramFiles\Cursor\Cursor.exe",
+            $registered
+        )
+        return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+    }
     if ($id -eq 'freebuff-desktop') {
         $saved = if (Get-Command Get-RtlSavedPath -ErrorAction SilentlyContinue) { Get-RtlSavedPath $id }
         foreach ($candidate in @($saved, "$env:LOCALAPPDATA\Programs\@codebufffreebuff-desktop\Freebuff.exe", (Find-RegisteredAppPath $id))) {
@@ -446,6 +498,8 @@ function Find-App([string]$id) {
         }
         'zcode' { $candidates = @("$env:ProgramFiles\ZCode\ZCode.exe", "${env:ProgramFiles(x86)}\ZCode\ZCode.exe", "$env:LOCALAPPDATA\Programs\ZCode\ZCode.exe") }
         'deepseek-harness' { $candidates = @("$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe") }
+        'kiro-ide' { $candidates = @("$env:LOCALAPPDATA\Programs\Kiro\Kiro.exe", "$env:ProgramFiles\Kiro\Kiro.exe") }
+        'cursor' { $candidates = @("$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe", "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe", "$env:ProgramFiles\Cursor\Cursor.exe") }
         'copilot-cli' { return Find-App 'copilot' }
         'opencode' { $candidates = @("$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe") }
         'minimax-code' { $candidates = @("$env:LOCALAPPDATA\Programs\MiniMax Code\MiniMax Code.exe") }
@@ -469,7 +523,7 @@ function Find-App([string]$id) {
 }
 
 function Detect-Apps {
-    @('zcode','qoder','deepseek-harness','opencode','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','minimax-code','pi') | ForEach-Object {
+    @('zcode','qoder','deepseek-harness','opencode','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','minimax-code','pi','kirocrew','kilo-desktop','kiro-ide','cursor') | ForEach-Object {
         $path = Find-App $_
         $via = 'standard-path-or-PATH'
         $result = @{ id = $_; installed = [bool]$path; via = $via }
@@ -481,17 +535,17 @@ function Detect-Apps {
 function Detect-Editors { @() }
 
 function Get-RtlComponents([string]$resourceRoot) {
-    $names = @{zcode='ZCode';qoder='Qoder';'deepseek-harness'='DeepSeekHarness';antigravity='Antigravity';opencode='OpenCode';'claude-desktop'='Claude';'minimax-code'='MiniMax'}
-    $labels = @{zcode='ZCode';qoder='Qoder';'deepseek-harness'='DeepSeek Harness';antigravity='Antigravity';opencode='OpenCode';'claude-desktop'='Claude Desktop';'minimax-code'='MiniMax Code'}
+    $names = @{zcode='ZCode';qoder='Qoder';'deepseek-harness'='DeepSeekHarness';antigravity='Antigravity';opencode='OpenCode';cursor='Cursor';'claude-desktop'='Claude';'minimax-code'='MiniMax'}
+    $labels = @{zcode='ZCode';qoder='Qoder';'deepseek-harness'='DeepSeek Harness';antigravity='Antigravity';opencode='OpenCode';cursor='Cursor';'claude-desktop'='Claude Desktop';'minimax-code'='MiniMax Code'}
     $runtime = (Test-Path -LiteralPath (Join-Path $resourceRoot 'runtime\node.exe') -PathType Leaf) -or
         (Test-Path -LiteralPath (Join-Path $resourceRoot 'apps\desktop\src-tauri\windows\payload\node.exe') -PathType Leaf)
-    foreach ($id in @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code')) {
+    foreach ($id in @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','cursor')) {
         $adapter = Join-Path $resourceRoot ('apps\' + $names[$id])
         $required = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'), (Join-Path $resourceRoot 'apps\rtl-launch-lib.ps1'), (Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
         $required += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico') | ForEach-Object { Join-Path $adapter $_ }
-        if ($id -in @('qoder','antigravity','opencode','minimax-code')) { $required += Join-Path $adapter 'style.mjs' }
-        if ($id -eq 'minimax-code') { $required += Join-Path $adapter 'cdp-targets.mjs' }
-        if ($id -in @('qoder','zcode','deepseek-harness','antigravity','opencode','minimax-code')) { $required += @('Vazirmatn-Regular.woff2','Vazirmatn-Bold.woff2') | ForEach-Object { Join-Path $adapter ('assets\' + $_) } }
+        if ($id -in @('qoder','antigravity','opencode','minimax-code','cursor')) { $required += Join-Path $adapter 'style.mjs' }
+        if ($id -in @('minimax-code','cursor')) { $required += Join-Path $adapter 'cdp-targets.mjs' }
+        if ($id -in @('qoder','zcode','deepseek-harness','antigravity','opencode','minimax-code','cursor')) { $required += @('Vazirmatn-Regular.woff2','Vazirmatn-Bold.woff2') | ForEach-Object { Join-Path $adapter ('assets\' + $_) } }
         $available = $runtime -and ($required | ForEach-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Where-Object { -not $_ } | Measure-Object).Count -eq 0 -and [bool](Find-App $id)
         $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) ('VibeHub\' + $labels[$id] + ' RTL.lnk')
         $configured = $false
@@ -499,8 +553,7 @@ function Get-RtlComponents([string]$resourceRoot) {
             try {
                 $shell = New-Object -ComObject WScript.Shell
                 $target = $shell.CreateShortcut($shortcut).TargetPath
-                $expected = Join-Path $adapter 'launch.vbs'
-                $configured = $target -ieq $expected -and (Test-Path -LiteralPath $target -PathType Leaf)
+                $configured = Test-HubRtlShortcutTarget $target $adapter $names[$id]
             } catch { $configured = $false }
         }
         @{id=$id;available=$available;configured=$configured;setupSupported=$true}
@@ -559,6 +612,7 @@ function Get-RtlSessionBinding([string]$appId) {
         'deepseek-harness' { @{folder='DeepSeekHarness';defaultPort=9228;portVariable='DEEPSEEK_HARNESS_RTL_PORT';processNames=@('DeepSeek Harness.exe','DeepSeek.exe')} }
         'antigravity' { @{folder='Antigravity';defaultPort=9231;portVariable='ANTIGRAVITY_RTL_PORT';processNames=@('Antigravity.exe')} }
         'opencode' { @{folder='OpenCode';defaultPort=9234;portVariable='OPENCODE_RTL_PORT';processNames=@('OpenCode.exe')} }
+        'cursor' { @{folder='Cursor';defaultPort=9239;portVariable='CURSOR_RTL_PORT';processNames=@('Cursor.exe')} }
         'claude-desktop' { @{folder='Claude';defaultPort=9237;portVariable='CLAUDE_RTL_PORT';processNames=@('Claude.exe')} }
         'minimax-code' { @{folder='MiniMax';defaultPort=9240;portVariable='MINIMAX_RTL_PORT';processNames=@('MiniMax Code.exe')} }
         default { return $null }
@@ -883,7 +937,7 @@ try {
             # folder is the only stable fact across marketplaces.
             $skillPresent = {
                 param([string]$id)
-                @(".agents\skills\$id\SKILL.md", ".zcode\skills\$id\SKILL.md") |
+                @(".agents\skills\$id\SKILL.md", ".codex\skills\$id\SKILL.md", ".claude\skills\$id\SKILL.md", ".zcode\skills\$id\SKILL.md") |
                     Where-Object { Test-Path -LiteralPath (Join-Path $env:USERPROFILE $_) } |
                     Select-Object -First 1
             }
@@ -987,29 +1041,7 @@ try {
         'claude-persian-terminal' { Open-ClaudePersianTerminal $request }
         'detect-editors' { ,@(Detect-Editors) }
         'rtl-components' {
-            $components = @(Get-RtlComponents $root | Where-Object { $_.id -notin @('antigravity','claude-desktop') })
-            $programs = [Environment]::GetFolderPath('Programs')
-            foreach ($component in $components) {
-                if (-not $component.available) { continue }
-                $folder = switch ($component.id) {
-                    'zcode' {'ZCode'} 'qoder' {'Qoder'} 'deepseek-harness' {'DeepSeekHarness'}
-                    'antigravity' {'Antigravity'} 'opencode' {'OpenCode'} 'claude-desktop' {'Claude'} 'minimax-code' {'MiniMax'}
-                    default { $null }
-                }
-                if (-not $folder) { continue }
-                $shortcutName = switch ($component.id) {
-                    'deepseek-harness' {'DeepSeek Harness RTL.lnk'} 'claude-desktop' {'Claude Desktop RTL.lnk'} 'minimax-code' {'MiniMax Code RTL.lnk'}
-                    default { "$($component.id) RTL.lnk" }
-                }
-                if ($component.id -eq 'zcode') { $shortcutName = 'ZCode RTL.lnk' }
-                if ($component.id -eq 'opencode') { $shortcutName = 'OpenCode RTL.lnk' }
-                if ($component.id -eq 'antigravity') { $shortcutName = 'Antigravity RTL.lnk' }
-                $shortcut = Join-Path (Join-Path $programs 'VibeHub') $shortcutName
-                if (Test-Path -LiteralPath $shortcut -PathType Leaf) {
-                    try { Install-HubRtlShortcut $root $component.id $programs | Out-Null } catch {}
-                }
-            }
-            $components
+            @(Get-RtlComponents $root | Where-Object { $_.id -notin @('antigravity','claude-desktop') })
         }
         'launch-editor' {
             $id = [string]$request.editorId
@@ -1103,7 +1135,7 @@ try {
             } finally { if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download } }
         }
         'app-path' {
-            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('OpenCode.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
+            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('OpenCode.exe');cursor=@('Cursor.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
             $id = [string]$request.appId
             $path = [string]$request.path
             $names['pi'] = @('pi.exe','pi.cmd','pi.bat')
@@ -1116,7 +1148,7 @@ try {
         }
         'focus-app' {
             $id = [string]$request.appId
-            if ($id -notin @('zcode','qoder','deepseek-harness','opencode','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','minimax-code','pi')) { throw 'Unknown app' }
+            if ($id -notin @('zcode','qoder','deepseek-harness','opencode','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','minimax-code','pi','kirocrew','kilo-desktop','kiro-ide','cursor')) { throw 'Unknown app' }
             $exe = Find-App $id
             $target = Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -ieq $exe -and $_.MainWindowHandle -ne 0 } catch { $false } } | Select-Object -First 1
             if (-not $exe -or -not $target) { throw 'No application window was found.' }
@@ -1135,14 +1167,14 @@ try {
                 if ($product -eq 'chatgpt') { throw 'RTL is unavailable for ordinary ChatGPT; only Codex Desktop is eligible.' }
                 throw 'RTL is unavailable because the OpenAI executable could not be verified as Codex Desktop; ordinary ChatGPT is unsupported.'
             }
-            if ($id -notin @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code')) { throw 'RTL is unavailable for this app.' }
+            if ($id -notin @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','cursor')) { throw 'RTL is unavailable for this app.' }
             if (-not (Find-App $id)) { throw 'Install the application first, then check again in VibeHub.' }
             Install-HubRtlShortcut $root $id ([Environment]::GetFolderPath('Programs'))
         }
         'launch' {
             $id = [string]$request.req.appId
-            if ($id -notin @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','pi')) { throw 'Unknown app' }
-            if ($id -in @('antigravity-ide','claude-desktop') -and $request.req.rtl) { throw 'RTL is not verified for this tool.' }
+            if ($id -notin @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','cursor','mimocode','freebuff','freebuff-desktop','copilot-cli','antigravity-ide','chatgpt','claude-code','claude-desktop','pi','kirocrew','kilo-desktop','kiro-ide')) { throw 'Unknown app' }
+            if ($id -in @('antigravity-ide','claude-desktop','kiro-ide') -and $request.req.rtl) { throw 'RTL is not verified for this tool.' }
             if ($id -eq 'claude-code' -and $request.req.rtl) {
                 $claudePlugin = Join-Path $root 'apps\ClaudeRtlPlugin'
                 if (-not (Test-Path -LiteralPath (Join-Path $claudePlugin 'hooks\register.tsx'))) { throw 'Claude Persian plugin is missing. Repair VibeHub.' }
@@ -1166,7 +1198,7 @@ try {
             if (-not $request.req.rtl -and $request.previousState -and $request.previousState.rtl) {
                 $null = Stop-ManagedRtlInjector -appId $id -state $request.previousState
             }
-            if ($id -in @('mimocode','freebuff','claude-code','copilot-cli','pi')) {
+            if ($id -in @('mimocode','freebuff','claude-code','copilot-cli','pi','kirocrew')) {
                 $env:PATH = (@($env:PATH, [Environment]::GetEnvironmentVariable('Path','User'), [Environment]::GetEnvironmentVariable('Path','Machine')) -join ';')
             }
             $env:VIBEHUB_PROJECT = if ($request.req.cwd) { $cwd } else { '' }
@@ -1194,7 +1226,7 @@ try {
             } elseif ($package) {
                 Start-Process -FilePath explorer.exe -ArgumentList ('shell:AppsFolder\' + $package.appUserModelId) | Out-Null
                 @{ok=$true;rtl=$false;detail='Requested Claude Desktop activation; its process status is not verified.'}
-            } elseif ($id -in @('mimocode','freebuff','claude-code','copilot-cli','pi')) {
+            } elseif ($id -in @('mimocode','freebuff','claude-code','copilot-cli','pi','kirocrew')) {
                 # Visible shell is the requested product UI. No user text is parsed as code.
                 $quotedExe = $exe.Replace("'", "''")
                 $code = "& '$quotedExe'"

@@ -81,12 +81,19 @@ function bundledArticleFeed() {
 const initialLearningFeed = bundledArticleFeed();
 let articles: LearningArticle[] = initialLearningFeed.articles;
 let categories: LearningCategory[] = initialLearningFeed.categories;
-let news = parseNewsFeed(bundledNews);
+const initialNews = parseNewsFeed(bundledNews);
+let news = initialNews;
 let revision = 0;
 const listeners = new Set<() => void>();
 export function useCatalog() {
  const version = useSyncExternalStore((listener) => {listeners.add(listener);return () => {listeners.delete(listener);};}, () => revision);
- return useMemo(() => ({apps: [...apps], providers: [...providers], offers: [...bundledCatalog.offers], articles: [...articles], categories: [...categories], news: [...news]}), [version]);
+ return useMemo(() => {
+   // Older cached or deployed feeds may predate the bundled release.
+   const remoteIds = new Set(news.map(item => item.id));
+   const visibleNews = [...news, ...initialNews.filter(item => !remoteIds.has(item.id))]
+     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+   return { apps: [...apps], providers: [...providers], offers: [...bundledCatalog.offers], articles: [...articles], categories: [...categories], news: visibleNews };
+ }, [version]);
 }
 export function clearContentCache() {
  localStorage.removeItem('vibehub.content.v1');
@@ -97,12 +104,12 @@ export function clearContentCache() {
  bundledCatalog.offers.splice(0,bundledCatalog.offers.length,...initialCatalog.offers);
  articles = initialLearningFeed.articles;
  categories = initialLearningFeed.categories;
- news = parseNewsFeed(bundledNews);
+ news = initialNews;
  for (const key of Object.keys(remoteGuides)) delete remoteGuides[key];
  revision++;listeners.forEach(listener=>listener());
 }
 const initialCatalog = {apps: [...apps], providers: [...providers], offers: [...bundledCatalog.offers]};
-const bundledAppIds = new Set(['antigravity-ide', 'claude-code', 'claude-desktop', 'copilot-cli', 'minimax-code', 'opencode', 'pi']);
+const bundledAppIds = new Set(['antigravity-ide', 'claude-code', 'claude-desktop', 'copilot-cli', 'minimax-code', 'opencode', 'pi', 'kirocrew', 'kilo-desktop', 'kiro-ide', 'cursor']);
 const bundledLearningIds = new Set([
   ...bundledAppIds, ...curriculum, 'getting-started', 'rtl-setup',
   'code-review', 'debugging-with-agent', 'long-running', 'git-practice-resources',
@@ -145,7 +152,7 @@ export function applyRemoteCatalog(catalog: Catalog, guides: Record<string, stri
   Object.assign(remoteGuides, guides);
   if (nextArticles !== undefined) {
     cachedLearningFeed = nextArticles;
-    articles = [...nextArticles.articles.filter(article => article.id !== 'antigravity' && !bundledLearningIds.has(article.id)), ...initialLearningFeed.articles.filter(article => bundledLearningIds.has(article.id))];
+    articles = [...nextArticles.articles.filter(article => article.id !== 'antigravity' && article.id !== 'freebuff' && !bundledLearningIds.has(article.id)), ...initialLearningFeed.articles.filter(article => bundledLearningIds.has(article.id))];
     categories = nextArticles.categories;
     // The bundled replacement guides use the existing apps category.
     for (const category of initialLearningCategories) if (!categories.some(item => item.id === category.id) && articles.some(article => article.category === category.id)) categories = [...categories, category];

@@ -11,8 +11,8 @@ App tutorials live in this folder. Extension tutorial entries live in `content/l
 | claude-code | [English](claude-code/en.md) | [فارسی](claude-code/fa.md) |
 | claude-desktop | [English](claude-desktop/en.md) | [فارسی](claude-desktop/fa.md) |
 | copilot-cli | [English](copilot-cli/en.md) | [فارسی](copilot-cli/fa.md) |
+| cursor | [English](cursor/en.md) | [فارسی](cursor/fa.md) |
 | deepseek-harness | [English](deepseek-harness/en.md) | [فارسی](deepseek-harness/fa.md) |
-| freebuff | [English](freebuff/en.md) | [فارسی](freebuff/fa.md) |
 | freebuff-desktop | [English](freebuff-desktop/en.md) | [فارسی](freebuff-desktop/fa.md) |
 | mimocode | [English](mimocode/en.md) | [فارسی](mimocode/fa.md) |
 | minimax-code | [English](minimax-code/en.md) | [فارسی](minimax-code/fa.md) |

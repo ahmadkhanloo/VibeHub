@@ -53,7 +53,7 @@ The current prerelease is [v0.2.6-beta.6](https://github.com/ahmadkhanloo/VibeHu
 | DeepSeek Harness | Launch, RTL launcher, guides |
 | Antigravity | Launch, RTL launcher (chat RTL experimental), guides |
 | ChatGPT / Codex | Launch plus Codex CLI account management (currently Codex CLI 0.148.0) |
-| OpenCode, Claude Code, Claude Desktop, MiMo Code, Freebuff, Freebuff Desktop | Catalog entry, manual setup reference, and guides |
+| OpenCode, Cursor, Claude Code, Claude Desktop, MiMo Code, Freebuff, Freebuff Desktop | Catalog entry, manual setup reference, and guides |
 
 Automatic account switching for Codex is **off by default**, requires explicit confirmation for open desktop apps, and remains experimental and unverified on Windows.
 

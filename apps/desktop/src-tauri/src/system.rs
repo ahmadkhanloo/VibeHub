@@ -44,7 +44,12 @@ mod native_output_tests {
 
 pub fn resource_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf> {
     if cfg!(debug_assertions) {
-        Ok(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.."))
+        // Shortcut APIs return absolute targets without parent-directory segments.
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(3)
+            .map(std::path::Path::to_path_buf)
+            .ok_or_else(|| "Could not resolve the VibeHub development resource root".into())
     } else {
         app.path().resource_dir().map_err(|e| e.to_string())
     }

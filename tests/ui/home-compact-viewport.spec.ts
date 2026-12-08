@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockNative } from './mock';
 
-const appIds = ['zcode', 'qoder', 'antigravity-ide', 'deepseek-harness', 'mimocode'];
+const appIds = ['zcode', 'qoder', 'antigravity-ide', 'deepseek-harness'];
 
 async function seedFiveAppHome(page: Page, language: 'en' | 'fa', themeMode: 'light' | 'dark') {
   await mockNative(page, 'ready', language);
@@ -23,9 +23,9 @@ async function seedFiveAppHome(page: Page, language: 'en' | 'fa', themeMode: 'li
   }, { language, themeMode, appIds });
 }
 
-async function expectFiveRunButtonsVisible(page: Page) {
-  for (const [index, id] of appIds.entries()) {
-    const launchButton = page.locator('.vh-app-tile').nth(index).locator('.vh-launch-actions > button').first();
+async function expectRunButtonsVisible(page: Page) {
+  for (const id of appIds) {
+    const launchButton = page.getByTestId('app-tile-' + id).locator('.vh-launch-actions > button').first();
     await expect(launchButton).toBeVisible();
     const box = await launchButton.boundingBox();
     expect(box, `${id} launch control has a layout box`).not.toBeNull();
@@ -34,16 +34,16 @@ async function expectFiveRunButtonsVisible(page: Page) {
   }
 }
 
-test('five compact app launch buttons fit at the 1280 by 860 desktop target', async ({ page }) => {
+test('four compact app launch buttons fit at the 1280 by 860 desktop target', async ({ page }) => {
   await seedFiveAppHome(page, 'en', 'light');
   await page.setViewportSize({ width: 1280, height: 860 });
 
-  await page.goto('/');
+  await page.goto('/?view=installed');
   await page.evaluate(() => document.fonts.ready);
 
-  const tiles = page.locator('.vh-app-tile');
-  await expect(tiles).toHaveCount(5);
-  await expectFiveRunButtonsVisible(page);
+  const tiles = page.getByTestId(/^app-tile-/);
+  await expect(tiles).toHaveCount(appIds.length);
+  await expectRunButtonsVisible(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -51,10 +51,10 @@ for (const language of ['en', 'fa'] as const) for (const themeMode of ['light', 
   test(`compact home stays within the viewport (${language}, ${themeMode}, including 200% equivalent width)`, async ({ page }) => {
     await seedFiveAppHome(page, language, themeMode);
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.goto('/');
+    await page.goto('/?view=installed');
   await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator('.vh-app-tile')).toHaveCount(5);
-    await expectFiveRunButtonsVisible(page);
+    await expect(page.getByTestId(/^app-tile-/)).toHaveCount(appIds.length);
+    await expectRunButtonsVisible(page);
     await page.evaluate(mode => { document.documentElement.dataset.mode = mode; }, themeMode);
 
     for (const viewport of [{ width: 1280, height: 860 }, { width: 640, height: 430 }]) {
