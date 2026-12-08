@@ -2,6 +2,7 @@ import { Disclosure } from '@/components/Disclosure';
 import { Tooltip } from '@/components/Tooltip';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { contentLanguage, contentText } from '@/lib/content-language';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, Eye, EyeOff, KeyRound, Plus, Save, Trash2, Zap } from 'lucide-react';
 import { Badge, Button, Card, CopyButton, ErrorNotice, Input, Modal, PageHeader } from '@/components/ui';
@@ -237,7 +238,7 @@ export function ModelsPage() {
   const { t, i18n } = useTranslation(['models', 'connectionsUx', 'common', 'apps']);
   const { apps, providers } = useCatalog();
   const [params, setParams] = useSearchParams();
-  const lang = i18n.language.startsWith('fa') ? 'fa' : 'en';
+  const lang = contentLanguage(i18n.language);
   const selected = params.get('provider') ?? '';
   const [connections, setConnections] = useState<ProviderConnection[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -369,7 +370,7 @@ export function ModelsPage() {
             <Button size="sm" onClick={() => void act(async () => { await openUrl(provider.keyUrl ?? provider.officialUrl); })}>
               <ExternalLink size={15} aria-hidden="true" />{t(provider.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}
             </Button>
-            <Tooltip text={provider.notes[lang]} />
+            <Tooltip text={contentText(provider.notes, lang)} />
           </>}
         </div>
             <section className="space-y-2"><h3 className="font-bold">{t('models:note')}</h3>{noteEditing ? <><textarea aria-label={t('models:note')} className="vh-input w-full" rows={4} dir="auto" value={noteDraft} onChange={event => setNoteDraft(event.target.value)} /><div className="flex gap-2"><Button size="sm" onClick={() => setNoteEditing(false)}>{t('common:cancel')}</Button><Button size="sm" variant="primary" loading={busy} onClick={() => void act(async () => { setNotes(await ipc.providerNoteSave(row.id, noteDraft)); setNoteEditing(false); })}>{t('common:save')}</Button></div></> : <><p className="whitespace-pre-wrap" dir="auto">{notes[row.id] || t('models:noNote')}</p><Button size="sm" onClick={() => { setNoteDraft(notes[row.id] ?? ''); setNoteEditing(true); }}>{t('common:edit')}</Button></>}</section>

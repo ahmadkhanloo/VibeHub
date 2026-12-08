@@ -4,6 +4,7 @@ import { useSettings } from './settings';
 import { useCatalog, classifyOffers } from '@/lib/catalog';
 import { ipc } from '@/services/ipc';
 import { notificationEvents } from '@core';
+import { contentText } from '@/lib/content-language';
 
 export function FeedActivity() {
   const { settings } = useSettings();
@@ -31,7 +32,7 @@ export function FeedActivity() {
         for (const event of events) {
           if (disposed || sent.includes(event.key)) continue;
           const lang = settings.language;
-          if (!announced.has(event.offer.offerId)) await sendNotification({ title: event.offer.title[lang], body: event.kind === 'expiry' ? (lang === 'fa' ? 'مهلت این آفر رو به پایان است.' : 'This offer expires soon.') : event.kind === 'claim' ? (lang === 'fa' ? 'پنجرهٔ دریافت روزانه باز است؛ وضعیت دریافت را در اپ اصلی بررسی کنید.' : 'The daily claim window is open. Check the original app for claim status.') : event.offer.summary[lang] });
+          if (!announced.has(event.offer.offerId)) await sendNotification({ title: contentText(event.offer.title, lang), body: event.kind === 'expiry' ? (lang === 'fa' ? 'مهلت این آفر رو به پایان است.' : lang === 'zh' ? '此优惠即将到期。' : 'This offer expires soon.') : event.kind === 'claim' ? (lang === 'fa' ? 'پنجرهٔ دریافت روزانه باز است؛ وضعیت دریافت را در اپ اصلی بررسی کنید.' : lang === 'zh' ? '每日领取时段已开放，请在原应用中查看领取状态。' : 'The daily claim window is open. Check the original app for claim status.') : contentText(event.offer.summary, lang) });
           announced.add(event.offer.offerId);
           sent.push(event.key); localStorage.setItem('vibehub.notifiedOffers.v2', JSON.stringify(sent.slice(-500)));
         }

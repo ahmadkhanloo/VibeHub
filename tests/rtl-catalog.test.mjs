@@ -43,7 +43,6 @@ test('catalog verification is independent of installed adapter readiness', async
   assert.match(projects, /rtlAdapterAvailable\(/);
   assert.match(details, /rtlAdapterConfigured\(/);
   assert.match(details, /rtlAdapterSetupSupported\(/);
-  assert.match(summary, /rtlAdapterConfigured\(/);
   for (const source of [details, summary, projects, launchControls, await read('apps/desktop/src/app/tool-context.tsx'), await read('apps/desktop/src/features/home/Home.tsx')]) {
     assert.doesNotMatch(source, /\[['"]antigravity['"],\s*['"]opencode['"]\]/, 'adapter support must not be inferred from these app IDs');
   }

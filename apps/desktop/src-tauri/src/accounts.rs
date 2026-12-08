@@ -1258,18 +1258,20 @@ fn atomic_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
     result
 }
 fn notify(app: &tauri::AppHandle, reason: &str, language: &str) {
-    let fa = language == "fa";
-    let body = match (fa, reason) {
-        (true, "restartRequired") => {
+    let body = match (language, reason) {
+        ("fa", "restartRequired") => {
             "تعویض حساب Codex آماده است؛ برای راه‌اندازی مجدد، وایب‌هاب را باز کنید."
         }
-        (true, "switched") => "حساب فعال Codex تغییر کرد.",
-        (true, _) => "حساب Codex دیگری با سهمیه کافی پیدا نشد.",
-        (false, "restartRequired") => {
+        ("fa", "switched") => "حساب فعال Codex تغییر کرد.",
+        ("fa", _) => "حساب Codex دیگری با سهمیه کافی پیدا نشد.",
+        ("zh", "restartRequired") => "Codex 账户切换正在等待您在 VibeHub 中确认重新启动。",
+        ("zh", "switched") => "当前 Codex 账户已更改。",
+        ("zh", _) => "没有找到其他具有足够可用额度的 Codex 账户。",
+        (_, "restartRequired") => {
             "Codex account switch is waiting for your restart confirmation in VibeHub."
         }
-        (false, "switched") => "The active Codex account changed.",
-        (false, _) => "No other Codex account has sufficient available quota.",
+        (_, "switched") => "The active Codex account changed.",
+        (_, _) => "No other Codex account has sufficient available quota.",
     };
     let _ = app
         .notification()
@@ -1383,7 +1385,7 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
     let initial = broker.state.clone();
     if let Some(language) = payload["language"]
         .as_str()
-        .filter(|v| ["fa", "en"].contains(v))
+        .filter(|v| ["fa", "en", "zh"].contains(v))
     {
         if broker.state["language"] != language {
             broker.state["language"] = json!(language);

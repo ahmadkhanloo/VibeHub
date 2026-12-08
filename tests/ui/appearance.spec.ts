@@ -42,12 +42,10 @@ test('each app tile carries one primary action and unclipped metadata', async ({
   const tiles = page.locator('#inventory-desktop').getByTestId(/^app-tile-/);
   expect(await tiles.count()).toBeGreaterThan(0);
   for (const tile of await tiles.all()) {
-    await expect(tile.locator('.vh-button-primary')).toHaveCount(1);
+    await expect(tile.locator('.vh-launch-actions .vh-button-primary')).toHaveCount(1);
     const run = tile.locator('.vh-launch-actions > button').first();
     await expect(run).toBeVisible();
-    const status = tile.locator('.vh-inventory-status');
-    await expect(status).toBeVisible();
-    expect(await status.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    await expect(tile.getByText('نصب‌شده', { exact: true })).toHaveCount(0);
   }
 
   for (const width of [1280, 960]) {

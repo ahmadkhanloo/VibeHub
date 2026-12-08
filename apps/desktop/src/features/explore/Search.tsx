@@ -6,14 +6,15 @@ import { articleBody, useCatalog } from '@/lib/catalog';
 import { Input, PageHeader } from '@/components/ui';
 import { SearchScope } from './SearchScope';
 import { isReference } from '@/features/learning/sections';
+import { contentLanguage, contentText } from '@/lib/content-language';
 
-type Text = { fa: string; en: string };
+type Text = { fa: string; en: string; zh?: string };
 type Entry = { group: string; id: string; title: Text; category?: Text; summary?: Text; body?: Text; to: string };
 const both = (value: string): Text => ({ fa: value, en: value });
 const words = (value: string) => normalizeSearch(value)
   .normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[\u200c\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
-const flatten = (value?: Text) => value ? words(value.fa + ' ' + value.en) : '';
+const flatten = (value?: Text) => value ? words(value.fa + ' ' + value.en + ' ' + contentText(value, 'zh')) : '';
 type Articles = ReturnType<typeof useCatalog>['articles'];
 type BodyIndex = { values: Map<string, { text: Text; normalized: string }>; incomplete: boolean };
 const bodies = new WeakMap<Articles, Promise<BodyIndex>>();
@@ -25,11 +26,11 @@ function loadBodies(articles: Articles) {
   let next = 0;
   const load = async () => {
     for (let article = articles[next++]; article; article = articles[next++]) {
-      const [fa, en] = await Promise.allSettled([articleBody(article, 'fa'), articleBody(article, 'en')]);
+      const [fa, en, zh] = await Promise.allSettled([articleBody(article, 'fa'), articleBody(article, 'en'), articleBody(article, 'zh')]);
       items.push({
         id: article.id,
-        text: { fa: fa.status === 'fulfilled' ? fa.value : '', en: en.status === 'fulfilled' ? en.value : '' },
-        incomplete: fa.status === 'rejected' || en.status === 'rejected',
+        text: { fa: fa.status === 'fulfilled' ? fa.value : '', en: en.status === 'fulfilled' ? en.value : '', zh: zh.status === 'fulfilled' ? zh.value : '' },
+        incomplete: fa.status === 'rejected' || en.status === 'rejected' || zh.status === 'rejected',
       });
     }
   };
@@ -45,7 +46,7 @@ function loadBodies(articles: Articles) {
 export function SearchResults({ query, learning = false, onSelect }: { query: string; learning?: boolean; onSelect?: () => void }) {
   const { t, i18n } = useTranslation(['ux', 'nav', 'learning', 'common', 'workshop']);
   const catalog = useCatalog();
-  const lang = i18n.language.startsWith('fa') ? 'fa' : 'en';
+  const lang = contentLanguage(i18n.language);
   const [loaded, setLoaded] = useState<BodyIndex & { articles: Articles }>();
   const needle = words(query);
   const querying = !!needle;
@@ -84,7 +85,7 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
           ['settings', 'nav:settings', '/settings'], ['updates', 'ux:updatesTab', '/settings?section=updates'],
           ['support', 'ux:supportTab', '/settings?section=support'], ['workshop', 'workshop:title', '/workshop'],
         ] as const).map(([id, key, to]) => ({
-          group: 'searchPages', id, title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }) }, to,
+          group: 'searchPages', id, title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }), zh: t(key, { lng: 'zh' }) }, to,
         })),
       );
     }
@@ -114,13 +115,13 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
     {[...groups].map(([group, results]) => <section key={group} aria-label={t(group)}>
       <h3 className="vh-section-title">{t(group)}</h3>
       <ul>{results.map(({ entry, body }) => {
-        const matchingLine = body?.[lang].split(/\n+/).find(line => terms.some(term => words(line).includes(term)));
+        const matchingLine = body && contentText(body, lang).split(/\n+/).find(line => terms.some(term => words(line).includes(term)));
         const excerpt = matchingLine?.trim().replace(/^[#>\s-]+/, '')
           .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').slice(0, 180);
         return <li key={entry.id}><Link className="vh-search-result" to={entry.to} onClick={onSelect}>
-          <strong><bdi>{entry.title[lang]}</bdi></strong>
-          {entry.category && <small>{entry.category[lang]}</small>}
-          {(excerpt || entry.summary?.[lang]) && <span><bdi>{excerpt || entry.summary?.[lang]}</bdi></span>}
+          <strong><bdi>{contentText(entry.title, lang)}</bdi></strong>
+          {entry.category && <small>{contentText(entry.category, lang)}</small>}
+          {(excerpt || entry.summary) && <span><bdi>{excerpt || (entry.summary && contentText(entry.summary, lang))}</bdi></span>}
         </Link></li>;
       })}</ul>
     </section>)}

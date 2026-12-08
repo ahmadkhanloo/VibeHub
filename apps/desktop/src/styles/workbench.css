@@ -464,7 +464,7 @@
 .vh-inventory-page>.vh-error{margin-block-end:var(--s-3);}
 .vh-inventory-filter{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.75rem;}
 .vh-inventory-filter .vh-input,.vh-quick-codex .vh-input{width:auto;min-height:32px;padding:3px 7px;font-size:.75rem;}
-.vh-inventory-list{--inventory-columns:minmax(0,1fr) minmax(5.5rem,10%) minmax(9rem,33%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-control);}
+.vh-inventory-list{--inventory-columns:minmax(0,1fr) minmax(9rem,40%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-control);}
 .vh-inventory-row,.vh-inventory-columns{display:grid;grid-template-columns:var(--inventory-columns);align-items:center;gap:6px 12px;padding:8px 12px;}
 .vh-inventory-columns{background:var(--surface-alt);border-radius:var(--r-control) var(--r-control) 0 0;color:var(--muted);font-size:.75rem;}
 .vh-inventory-columns>span:last-child{display:flex;align-items:center;justify-content:flex-end;gap:4px;}
@@ -475,14 +475,18 @@
 .vh-inventory-item .vh-app-identity{min-height:32px;}
 .vh-inventory-item .vh-app-meta,.vh-inventory-item .vh-app-summary{margin-inline-start:42px;}
 .vh-inventory-item .vh-app-summary{font-size:.75rem;}
-.vh-inventory-status{display:flex;align-items:baseline;gap:5px;font-size:.75rem;color:var(--muted);overflow-wrap:anywhere;}
-.vh-inventory-status[data-installed=true]{color:var(--success);}
-.vh-inventory-status[data-installed=true]::before{content:"";flex:none;width:6px;height:6px;align-self:center;border-radius:50%;background:currentColor;}
+.vh-inventory-status{display:inline-flex;align-items:baseline;gap:5px;margin-inline-start:8px;font-size:.75rem;font-weight:normal;color:var(--muted);overflow-wrap:anywhere;}
+.vh-inventory-row[data-phase=running] .vh-inventory-status{color:var(--success);}
 .vh-inventory-row[data-phase=failed] .vh-inventory-status{color:var(--danger);}
 .vh-inventory-actions{display:flex;flex-flow:row-reverse wrap;align-items:center;justify-content:flex-start;gap:6px 10px;}
 .vh-inventory-actions .vh-launch-actions{justify-content:flex-end;flex-wrap:wrap;}
 .vh-inventory-actions .vh-launch-actions>button{flex:none;}
 .vh-inventory-actions .vh-button,.vh-inventory-command .vh-button{min-height:32px;padding:4px 8px;font-size:.75rem;white-space:normal;}
+.vh-inventory-actions .vh-account-button{border-color:var(--primary);color:var(--primary);font-weight:var(--weight-strong);}
+.vh-helper-tags{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle;margin-inline-start:6px;}
+.vh-helper-tags>span{border:1px solid var(--border);border-radius:var(--r-control);padding:1px 5px;color:var(--muted);font-size:.68rem;font-weight:normal;}
+.vh-installed-tile .vh-app-meta{font-size:.7rem;line-height:1.4;}
+@media(min-width:950px){.vh-installed-tile .vh-inventory-identity{display:flex;align-items:center;gap:8px;}.vh-installed-tile .vh-app-identity{flex:0 1 auto;}.vh-installed-tile .vh-app-meta{margin-inline-start:auto;}}
 .vh-inventory-extra{grid-column:1/-1;margin-inline-start:42px;}
 .vh-inventory-command{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--muted);font-size:.75rem;}
 .vh-inventory-command code{min-width:0;max-width:100%;padding:2px 6px;border-radius:4px;background:var(--surface-alt);color:var(--text);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;}
@@ -515,12 +519,10 @@
 @media(max-width:600px){
   .vh-workspace.vh-inventory-page>.vh-page-header{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;}
   .vh-inventory-list{--inventory-columns:minmax(0,1fr) minmax(0,auto);}
-  .vh-inventory-row{grid-template-areas:"name actions" "status actions" "extra extra";}
+  .vh-inventory-row{grid-template-areas:"name actions" "extra extra";}
   .vh-inventory-item{grid-area:name;}
   .vh-inventory-actions{grid-area:actions;max-width:45vw;}
-  .vh-inventory-status{grid-area:status;margin-inline-start:42px;}
   .vh-inventory-extra{grid-area:extra;margin-inline-start:0;}
-  .vh-inventory-columns>span:nth-child(2){display:none;}
 }
 
 .vh-terminal-reference dl>div{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.25rem .4rem;border-block-end:1px solid var(--border);}

@@ -1,37 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
-test('home switches Codex only after restart confirmation when required', async ({ page }) => {
+test('home opens Codex account management without an inline switcher', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
-  await page.addInitScript(() => {
-    const host = window as any;
-    const invoke = host.__TAURI_INTERNALS__.invoke;
-    let activeId = 'one';
-    let pendingId: string | null = null;
-    host.__TAURI_INTERNALS__.invoke = async (cmd: string, args: any) => {
-      if (cmd !== 'codex_accounts') return invoke(cmd, args);
-      host.__mock.calls.push({ cmd, args });
-      if (args.action === 'switch') {
-        if (args.payload.confirmRestart) { activeId = args.payload.id; pendingId = null; }
-        else pendingId = args.payload.id;
-      }
-      return { cliReady: true, activeId, pendingId, notice: pendingId ? 'restartRequired' : null, settings: { enabled: false, threshold: 1 }, accounts: ['one', 'two', 'three', 'four', 'five', 'six'].map(id => ({ id, name: id, email: `${id}@example.invalid`, windows: [] })) };
-    };
-  });
   await page.goto('/');
-  const account = page.getByLabel('Switch account', { exact: true });
-  await expect(account).toHaveValue('one');
-  await expect(account.locator('option')).toHaveCount(6);
-  await expect(page.getByText('6 saved accounts', { exact: false })).toBeVisible();
-  await expect(page.locator('.vh-quick-codex img[src*="codex"]')).toBeVisible();
-  await account.selectOption('two');
-  await expect(account).toHaveValue('one');
-  await page.getByRole('button', { name: 'Switch and restart' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Finish ongoing work first');
-  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(account).toHaveValue('two');
-  expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'codex_accounts' && call.args.action === 'switch').map((call: any) => call.args.payload.confirmRestart))).toEqual([false, true]);
+  await expect(page.getByLabel('Switch account', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Not installed', exact: true }).click();
+  const manage = page.locator('article').filter({ has: page.getByRole('heading', { name: 'ChatGPT / Codex' }) }).getByRole('link', { name: /manage accounts/i });
+  await expect(manage).toBeVisible();
+  await manage.click();
+  await expect(page).toHaveURL('/accounts');
+  expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'codex_accounts' && call.args.action === 'switch'))).toHaveLength(0);
 });
 
 test('Persian home keeps the sidebar on the right and fits a narrow window', async ({ page }) => {
@@ -47,4 +26,18 @@ test('Persian home keeps the sidebar on the right and fits a narrow window', asy
   await page.setViewportSize({ width: 600, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.getByTestId('app-tile-zcode')).toBeVisible();
+});
+
+test('running state appears beside the app name without an installation column', async ({ page }) => {
+  await mockNative(page, 'ready', 'en');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/');
+  const tile = page.getByTestId('app-tile-zcode');
+  await expect(page.locator('.vh-inventory-columns')).toHaveCount(0);
+  const cards = page.locator('#inventory-desktop .vh-inventory-cards > article');
+  await expect(cards).toHaveCount(2);
+  expect((await cards.nth(0).boundingBox())!.y).toBe((await cards.nth(1).boundingBox())!.y);
+  expect((await cards.nth(0).boundingBox())!.height).toBeLessThanOrEqual(96);
+  await tile.getByRole('button', { name: 'Run ZCode' }).click();
+  await expect(tile.locator('h2 .vh-inventory-status')).toContainText('Running');
 });

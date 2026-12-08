@@ -1,0 +1,19 @@
+{
+  "generic": "出了点问题",
+  "commandFailed": "命令失败",
+  "notFound": "未找到",
+  "appNotDetected": "未检测到此应用程序",
+  "detectionFailed": "无法扫描已安装的应用程序",
+  "exeMissing": "可执行文件不在预期路径中",
+  "portBusy": "港口繁忙",
+  "portBusyHint": "关闭占用的应用程序或在设置中设置其他端口。",
+  "alreadyRunningNoPort": "该应用程序已在没有调试端口的情况下运行。完全退出它（包括系统托盘）并从 VibeHub 重新启动。",
+  "injectorFailed": "RTL喷油器无法启动",
+  "proxyRequiredUnavailable": "“需要代理”策略已启用，但代理不可用；发射被阻止。",
+  "offlineFeed": "在线提要无法访问；正在使用捆绑数据。",
+  "invalidUpdate": "更新文件缺少有效签名，因此未安装。",
+  "downloadFailed": "下载失败",
+  "secretError": "使用操作系统库失败",
+  "profileWriteError": "写入 shell 配置文件失败（只读？）",
+  "execPolicy": "执行策略会阻止此操作；自己有意调整（我们从不自动设置无限制）。"
+}

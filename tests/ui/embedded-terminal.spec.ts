@@ -20,7 +20,7 @@ test('terminal keeps Persian sessions and launches both CLIs in the selected pro
       return null;
     };
   });
-  await page.goto('/app/pi');
+  await page.goto('/app/pi?tab=guide');
   await page.getByRole('button', { name: 'Run in terminal' }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'embedded_terminal_start').map((call: any) => call.args.commandText)))
     .toEqual(['npm install -g --ignore-scripts @earendil-works/pi-coding-agent']);

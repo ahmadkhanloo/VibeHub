@@ -19,7 +19,7 @@ test('browser development exposes separate launch actions and a read-only Codex 
   await expect(page.getByRole('heading', { name: '۷ برنامهٔ نصب‌شده', exact: true })).toHaveCount(1);
   const metadata = qoder.locator('.vh-app-meta');
   await expect(metadata).toContainText('پروکسی');
-  await expect(metadata).toContainText('راست‌چین');
+  await expect(metadata).not.toContainText('راست‌چین');
   await metadata.hover();
   await expect(page.getByRole('tooltip')).toContainText('وضعیت VPN');
   await metadata.press('Escape');

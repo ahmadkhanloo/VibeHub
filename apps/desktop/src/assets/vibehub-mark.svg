@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <defs>
-    <linearGradient id="vibe" x1="10" y1="12" x2="38" y2="36" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#8B7CFF"/>
-      <stop offset="1" stop-color="#53DEC6"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="46" height="46" rx="14" fill="#191A35"/>
-  <path d="M12 13.5 24 34l12-20.5" stroke="url(#vibe)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="12" cy="13.5" r="3.5" fill="#8B7CFF"/>
-  <circle cx="36" cy="13.5" r="3.5" fill="#53DEC6"/>
-  <circle cx="24" cy="34" r="4.5" fill="#F8F7FF"/>
-  <circle cx="24" cy="34" r="2" fill="#53DEC6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <rect x="3" y="3" width="94" height="94" rx="27" fill="#171b16"/>
+  <path d="M25 30c0-5 4-9 9-9h32c5 0 9 4 9 9v25c0 5-4 9-9 9H49L35 76V64h-1c-5 0-9-4-9-9z" fill="#d1ff38"/>
+  <path d="m39 36-8 9 8 9M61 36l8 9-8 9M54 34l-8 22" stroke="#171b16" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

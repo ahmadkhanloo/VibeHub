@@ -72,12 +72,13 @@ test('Freebuff Desktop and MiMo are categorized by app type, with Pi installatio
   const apps = page.getByRole('region', { name: 'Desktop apps', exact: true });
   await expect(apps.getByRole('link', { name: /Freebuff Desktop/ })).toBeVisible();
   await page.getByRole('link', { name: 'Terminal tools', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Installation status' }).selectOption('available');
+  await page.getByRole('button', { name: 'Not installed', exact: true }).click();
   const cli = page.getByRole('region', { name: 'Command-line tools', exact: true });
   await expect(cli.getByRole('link', { name: /MiMo Code/ })).toBeVisible();
-  await expect(cli.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true })).toBeVisible();
+  await expect(cli.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true })).toHaveCount(0);
   await cli.getByRole('link', { name: /Pi CLI/ }).click();
-  await expect(page.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent')).toBeVisible();
+  await page.getByRole('tab', { name: 'Guide' }).click();
+  await expect(page.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Manual guide', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open official website', exact: true })).toHaveCount(0);
 });

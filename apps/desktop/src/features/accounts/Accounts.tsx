@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Card, EmptyState, ErrorNotice, Input, Modal, Spinner, Toggle } from '@/components/ui';
 import { ipc, type AccountsAction, type AccountsSnapshot, type CodexAccount } from '@/services/ipc';
+import { contentLanguage } from '@/lib/content-language';
 
 function SubscriptionTiming({ value }: { value: string }) {
   const { t, i18n } = useTranslation('accounts');
@@ -70,7 +71,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     const restart = action === 'switch' && payload.confirmRestart === true;
     if (restart) setRestarting(true);
     try {
-      setData(await ipc.codexAccounts(action, { ...payload, language: i18n.language.startsWith('fa') ? 'fa' : 'en' }));
+      setData(await ipc.codexAccounts(action, { ...payload, language: contentLanguage(i18n.language) }));
       const accountId = payload.id;
       if (action === 'refresh' && typeof accountId === 'string') {
         setBatchResults(current => {
@@ -102,7 +103,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     const accounts = data.accounts;
     setBatch(true);
     setBatchResults({});
-    const language = i18n.language.startsWith('fa') ? 'fa' : 'en';
+    const language = contentLanguage(i18n.language);
     const results: Record<string, string> = {};
     let rateLimited = false;
     try {

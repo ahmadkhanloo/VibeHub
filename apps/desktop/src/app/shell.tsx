@@ -217,12 +217,12 @@ export function AppShell() {
         <Button
           variant="ghost"
           className="vh-language-toggle"
-          aria-label={t(settings.language === 'fa' ? 'common:switchLanguageToEnglish' : 'common:switchLanguageToPersian')}
-          title={t(settings.language === 'fa' ? 'common:switchLanguageToEnglish' : 'common:switchLanguageToPersian')}
-          onClick={() => update({ language: settings.language === 'fa' ? 'en' : 'fa' })}
+          aria-label={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
+          title={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
+          onClick={() => update({ language: settings.language === 'fa' ? 'en' : settings.language === 'en' ? 'zh' : 'fa' })}
         >
           <Languages aria-hidden="true" size={16} />
-          {settings.language === 'fa' ? 'English' : 'فارسی'}
+          {settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
         </Button>
         <ThemeToggle />
         <WindowControls />

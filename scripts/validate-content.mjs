@@ -72,8 +72,9 @@ try {
   fail('feed index', e);
 }
 
+const codeBlocks = text => text.replace(/\r\n/g, '\n').match(/```[\s\S]*?```|~~~[\s\S]*?~~~/g) ?? [];
 for (const appId of appIds) {
-  for (const lang of ['fa', 'en']) {
+  for (const lang of ['fa', 'en', 'zh']) {
     const rel = `docs/tutorials/${appId}/${lang}.md`;
     let text;
     try {
@@ -89,6 +90,10 @@ for (const appId of appIds) {
       fail(`guide ${rel}`, e);
     }
   }
+  try {
+    const [en, zh] = await Promise.all(['en', 'zh'].map(lang => readFile(join(root, `docs/tutorials/${appId}/${lang}.md`), 'utf8')));
+    if (JSON.stringify(codeBlocks(en)) !== JSON.stringify(codeBlocks(zh))) throw new Error('Chinese code blocks do not match English');
+  } catch (e) { fail(`guide code blocks ${appId}`, e); }
 }
 
 try {
@@ -117,7 +122,8 @@ try {
       }
       throw new Error(`Missing ${lang} Markdown for ${article.id}`);
     };
-    const [fa, en] = await Promise.all([readLanguage('fa'), readLanguage('en')]);
+    const [fa, en, zh] = await Promise.all([readLanguage('fa'), readLanguage('en'), readLanguage('zh')]);
+    if (JSON.stringify(codeBlocks(en)) !== JSON.stringify(codeBlocks(zh))) throw new Error(`Code blocks differ in Chinese Markdown for ${article.id}`);
     const { contentPath: _contentPath, ...metadata } = article;
     articles.push({ ...metadata, body: { fa, en } });
   }
