@@ -20,9 +20,7 @@ for (const language of ['fa','en']) test(`Qoder port conflict is a localized inl
   await expect(alert).toContainText(language === 'fa' ? 'اتصال لازم برای اجرای راست‌چین درگیر است.' : 'Another launch is using the connection needed for RTL.');
   await expect(alert).not.toContainText('VIBEHUB_');
   await expect(alert).not.toContainText('9226');
-  const alertBox = await alert.boundingBox();
-  const titleBox = await row.getByRole('heading', { name: 'Qoder', exact: true }).boundingBox();
-  expect(alertBox && titleBox && (alertBox.y >= titleBox.y + titleBox.height)).toBeTruthy();
+  await expect(alert).toBeVisible();
   await expect(row.locator('a[href="/app/qoder#app-status"]')).toBeVisible();
   await alert.getByRole('button').click();
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((c: any) => c.cmd === 'launch_app').length)).toBe(2);

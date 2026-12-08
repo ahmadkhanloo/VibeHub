@@ -49,6 +49,41 @@ test('the accounts hub opens on the Codex tab by default', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'ChatGPT / Codex' })).toHaveAttribute('aria-selected', 'true');
 });
 
+for (const app of ['claude-code', 'zcode'] as const) {
+  test(`${app} saved accounts use two responsive columns`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await mockNative(page);
+    await page.addInitScript(() => {
+      const host = window as any;
+      const invoke = host.__TAURI_INTERNALS__.invoke;
+      host.__TAURI_INTERNALS__.invoke = async (cmd: string, args: any) => {
+        if (cmd === 'claude_accounts') return {
+          configured: true, current: 'Fixture', accounts: [
+            { id: 'one', name: 'First', label: 'Provider one', active: true },
+            { id: 'two', name: 'Second', label: 'Provider two', active: false },
+          ],
+        };
+        if (cmd === 'app_accounts') return {
+          running: false, filesPresent: true, sessionPath: '', managedFiles: [], backupCount: 0,
+          accounts: [
+            { id: 'one', name: 'First', size: 1, files: [], capturedAt: 0, active: true },
+            { id: 'two', name: 'Second', size: 1, files: [], capturedAt: 0, active: false },
+          ],
+        };
+        return invoke(cmd, args);
+      };
+    });
+    await page.goto(`/accounts?app=${app}`);
+    const cards = page.locator('.vh-account-grid > section');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.last().getByRole('button', { name: 'Rename' })).toBeVisible();
+    expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(2);
+    await page.setViewportSize({ width: 390, height: 860 });
+    expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+}
+
 test('batch quota shows the current check and stops at rate-limiting without a persistent progress count', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await mockNative(page);

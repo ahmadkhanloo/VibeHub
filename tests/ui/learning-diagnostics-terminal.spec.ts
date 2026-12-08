@@ -59,7 +59,6 @@ test('the legacy terminal route redirects to Apps and exposes the built-in termi
   await page.goto('/terminal');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'Apps', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
   const calls = await page.evaluate(() => (window as any).__mock.calls);
   expect(calls.some((call: any) => call.cmd === 'terminal_install_persian')).toBe(false);
