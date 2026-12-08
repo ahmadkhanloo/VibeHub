@@ -1,0 +1,25 @@
+{
+  "title": "欢迎来到VibeHub",
+  "welcome": {
+    "title": "欢迎",
+    "freeOss": "VibeHub本身是完全免费、开源的；模型服务是第三方的，有自己的条款。无需 VibeHub 帐户。",
+    "pickLanguage": "选择您的语言"
+  },
+  "appearance": {
+    "title": "外观",
+    "sub": "模式、主题系列和口音——以后可以随时更改。",
+    "vazirSample": "Vazirmatn 中的波斯语样本： ????? 1234"
+  },
+  "environment": {
+    "title": "您的环境",
+    "sub": "经您同意，我们会检查 Windows、已安装的应用程序和工具；没有广泛的扫描。",
+    "scan": "扫描环境",
+    "scanning": "正在扫描...",
+    "found": "研究结果"
+  },
+  "ready": {
+    "title": "你准备好了！",
+    "sub": "选择一个工具开始使用，或者稍后从“发现”中进行探索。",
+    "finish": "启动VibeHub"
+  }
+}

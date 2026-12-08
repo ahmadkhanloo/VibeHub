@@ -1,0 +1,80 @@
+{
+  "title": "设置",
+  "workshop": {
+    "title": "工坊模式",
+    "description": "将侧边栏限制为工作区、研讨会、课程和 API 连接。设置仍然可用。"
+  },
+  "appearance": {
+    "title": "外观",
+    "language": "语言",
+    "followSystem": "使用系统浅色或深色设置",
+    "mode": "模式",
+    "modeSystem": "系统",
+    "modeLight": "浅色",
+    "modeDark": "深色",
+    "family": "主题家族",
+    "families": {
+      "graphite": "默认（石墨）",
+      "nord": "Nord",
+      "catppuccin": "Catppuccin",
+      "solarized": "Solarized"
+    },
+    "resolvedMode": "当前外观：{{mode}}",
+    "accent": "强调色",
+    "accents": {
+      "auto": "自动",
+      "indigo": "靛蓝",
+      "emerald": "祖母绿",
+      "violet": "紫罗兰色",
+      "amber": "琥珀色"
+    },
+    "gallery": "主题画廊",
+    "density": "密度",
+    "textSize": "文字大小"
+  },
+  "network": {
+    "title": "网络",
+    "openProxy": "打开代理中心"
+  },
+  "terminal": {
+    "title": "PowerShell外观",
+    "openTerminal": "外观设置",
+    "hint": "安装编码字体并为命令行工具设置 PowerShell 提示符。"
+  },
+  "updates": {
+    "title": "更新",
+    "checkNow": "检查应用程序更新",
+    "checking": "正在检查...",
+    "upToDate": "您使用的是最新版本",
+    "newVersion": "新版本可用",
+    "downloadInstall": "下载并安装",
+    "later": "后来",
+    "currentVersion": "当前版本",
+    "contentCheck": "检查内容更新",
+    "lastSynced": "下载内容发布日期",
+    "autoCheck": "启动时自动检查（仅通知；安装需要同意）",
+    "updatePolicy": "仅安装签名的更新文件；伪造版本将被拒绝。"
+  },
+  "notifications": {
+    "title": "通知",
+    "inApp": "应用内",
+    "system": "系统",
+    "offersOnlyVerified": "仅经过验证的优惠"
+  },
+  "privacy": {
+    "title": "隐私",
+    "diagnostics": "共享诊断（默认关闭）",
+    "wipeCache": "擦除本地缓存",
+    "clearCredentials": "删除所有存储的密钥",
+    "noTelemetry": "VibeHub 没有强制遥测功能。"
+  },
+  "about": {
+    "title": "关于",
+    "freeOss": "VibeHub 中的所有内容都是免费且开源的",
+    "thirdPartyNote": "列出的服务是第三方的，有自己的条款/费用；出现在VibeHub并不是他们的代言。",
+    "license": "麻省理工学院许可证",
+    "source": "来源",
+    "thirdPartyLicenses": "第三方许可",
+    "funding": "透明度：ZCode 邀请链接支持维护者（可选）。"
+  }
+}

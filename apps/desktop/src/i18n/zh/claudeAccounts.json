@@ -1,0 +1,43 @@
+{
+  "title": "Claude 代码帐户",
+  "loading": "正在读取 Claude 代码设置...",
+  "reload": "重新加载",
+  "save": "将当前保存为帐户",
+  "saved": "已保存的帐户",
+  "apply": "切换到该帐户",
+  "applied": "往来账户",
+  "active": "活跃",
+  "rename": "重命名",
+  "delete": "删除",
+  "dismiss": "解雇",
+  "confirm": "确认",
+  "accountName": "账户名称",
+  "currentProvider": "当前提供商",
+  "notConfigured": "未配置令牌",
+  "noToken": "Claude 代码目前没有提供商令牌。首先在 Claude 代码中登录或配置 API 提供程序，然后将该配置保存为此处的帐户。",
+  "explain": "帐户是 Claude 代码从其设置文件中读取的提供商地址、令牌和模型。切换仅重写这些值，并保持所有其他设置不变。令牌保留在 Windows 凭证保管库中，并且永远不会在此处显示。",
+  "empty": "尚未保存帐户",
+  "emptyHint": "在 Claude 代码中配置提供商，然后使用“将当前保存为帐户”。然后，您可以添加第二个提供商，也保存它，并在它们之间切换。",
+  "restartHint": "Claude Code 在启动时读取这些值，因此在切换后重新启动正在运行的 Claude Code 会话。",
+  "deleteConfirm": "此保存的帐户已从 VibeHub 中删除。当前在 Claude 代码中配置的提供程序未更改。",
+  "browserTitle": "真实的 Claude 代码帐户可在桌面应用程序中使用",
+  "browserHint": "此浏览器预览无法读取您的 Claude 代码设置或 Windows 凭证库。",
+  "notices": {
+    "saved": "帐户已保存。",
+    "switched": "Claude 代码现在使用此帐户。重新启动正在运行的会话以将其恢复。"
+  },
+  "errors": {
+    "loginRequired": "Claude 代码没有要保存的提供商令牌。首先配置一个提供者。",
+    "unknownAccount": "那个保存的帐户不再存在。重新加载列表。",
+    "invalidName": "输入 1 到 120 个字符之间的名称。",
+    "tooMany": "最多可保存16个账户。",
+    "externalChanged": "Claude 代码设置在 VibeHub 外部发生更改。重新加载，查看当前提供程序，然后再次切换。",
+    "vault": "Windows 凭证保管库不可用，因此无法解密保存的帐户。",
+    "configuration": "Claude 代码设置文件不是有效的 JSON，或其形状不受支持。",
+    "storage": "读取或写入帐户数据失败。",
+    "switchFailed": "设置已写入但未验证；之前的提供商仍然存在。检查设置文件。",
+    "credentialInvalid": "存储的帐户数据无法使用。删除帐户并重新保存。",
+    "busy": "另一个帐户操作已在运行。",
+    "requestFailed": "操作未完成。再试一次。"
+  }
+}

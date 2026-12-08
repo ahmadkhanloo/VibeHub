@@ -41,7 +41,7 @@ const initialLearningCategories: LearningCategory[] = initialLearningIndex.categ
 // can contain bundled articles. Keep their loading marker valid in both places.
 const PENDING_BODY = '<!-- Bundled Markdown loads on demand. -->';
 const bodyCache = new Map<string, string>();
-function bodyModule(id: string, path: string | undefined, lang: 'fa' | 'en'): (() => Promise<string>) | null {
+function bodyModule(id: string, path: string | undefined, lang: 'fa' | 'en' | 'zh'): (() => Promise<string>) | null {
   const folder = path ?? `docs/tutorials/${id}`;
   const modules = folder.startsWith('content/learning/articles/') ? learningModules : guideModules;
   const file = Object.keys(modules).find(key => key.endsWith(`/${folder.split('/').at(-1)}/${lang}.md`) || key.endsWith(`/${folder.split('/').at(-1)}.${lang}.md`));
@@ -49,14 +49,14 @@ function bodyModule(id: string, path: string | undefined, lang: 'fa' | 'en'): ((
 }
 /** Resolves the rendered Markdown for a lesson or guide. Remote-feed articles
  * carry their bodies inline; bundled ones stream from the lazy module graph. */
-export async function articleBody(article: LearningArticle, lang: 'fa' | 'en'): Promise<string> {
-  const inline = article.body[lang] || article.body[lang === 'fa' ? 'en' : 'fa'];
-  if (inline && inline !== PENDING_BODY) return inline;
+export async function articleBody(article: LearningArticle, lang: 'fa' | 'en' | 'zh'): Promise<string> {
+  const inline = article.body[lang === 'zh' ? 'en' : lang] || article.body[lang === 'fa' ? 'en' : 'fa'];
+  if (lang !== 'zh' && inline && inline !== PENDING_BODY) return inline;
   const cacheKey = `${article.id}.${lang}`;
   const cached = bodyCache.get(cacheKey);
   if (cached !== undefined) return cached;
   const loader = bodyModule(article.id, bundledContentPaths.get(article.id), lang);
-  const body = loader ? await loader() : '';
+  const body = loader ? await loader() : inline !== PENDING_BODY ? inline : '';
   bodyCache.set(cacheKey, body);
   return body;
 }

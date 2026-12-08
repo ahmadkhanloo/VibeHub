@@ -12,12 +12,14 @@ test('Terminal and helper tools have separate sidebar destinations and contextua
   await expect(tools).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('region', { name: 'Command-line tools' }).getByRole('heading', { name: 'Codex CLI' })).toBeVisible();
 
-  const filter = page.getByRole('combobox', { name: 'Installation status' });
-  await filter.selectOption('available');
+  await page.getByRole('button', { name: 'Not installed', exact: true }).click();
   await expect(page).toHaveURL('/tools?view=available');
   await expect(page.getByRole('region', { name: 'Helper tools' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Installation guide' }).first()).toBeVisible();
-  await expect(page.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true })).toBeVisible();
+  await expect(page.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: /Pi CLI/ }).click();
+  await page.getByRole('tab', { name: 'Guide' }).click();
+  await expect(page.getByText('npm install -g --ignore-scripts @earendil-works/pi-coding-agent', { exact: true }).first()).toBeVisible();
 
   const helpersLink = sidebar.getByRole('link', { name: 'Helper tools', exact: true });
   await helpersLink.click();
@@ -25,17 +27,25 @@ test('Terminal and helper tools have separate sidebar destinations and contextua
   await expect(helpersLink).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('combobox', { name: 'Installation status' })).toHaveCount(0);
   const helpers = page.getByRole('region', { name: 'Helper tools' });
-  for (const name of ['Playwright', 'Spec Kit', 'Superpowers']) {
-    await expect(helpers.getByRole('link', { name: new RegExp(name, 'i') }).first()).toBeVisible();
-  }
-  for (const name of ['frontend.design', 'GitHub']) {
-    await expect(helpers.getByRole('heading', { name: new RegExp(name, 'i') }).first()).toBeVisible();
-  }
-  await expect(helpers.getByText('npm i -D @playwright/test', { exact: true })).toBeVisible();
-  await expect(helpers.getByRole('button', { name: 'Run in terminal', exact: true }).first()).toBeVisible();
-  await tools.click();
-  await page.getByRole('button', { name: 'Essential commands' }).click();
+  await expect(helpers.getByRole('link', { name: /Playwright/i }).first()).toBeVisible();
+  await expect(helpers.getByText('Recommended').first()).toBeVisible();
+  await expect(helpers.getByText('npm i -D @playwright/test', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Design and UI', exact: true }).click();
+  await expect(page).toHaveURL('/helpers?category=design');
+  await expect(helpers.getByRole('heading', { name: /frontend.design/i }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Models and connections', exact: true }).click();
+  await helpers.getByRole('link', { name: /^GitHub / }).click();
+  await expect(page.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+  await expect(page.getByText(/In ChatGPT desktop, open Plugins/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to list' }).click();
+  await page.getByRole('button', { name: 'Project understanding', exact: true }).click();
+  for (const name of ['Spec Kit', 'Superpowers']) await expect(helpers.getByRole('link', { name: new RegExp(name, 'i') }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Testing and browsers', exact: true }).click();
+  await helpers.getByRole('link', { name: 'Playwright', exact: true }).click();
+  await expect(page.getByText('npm i -D @playwright/test', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   const drawer = page.getByRole('region', { name: 'Built-in PowerShell terminal' });
+  await drawer.getByRole('button', { name: 'Essential commands' }).click();
   await expect(drawer.getByRole('region', { name: 'Essential commands' })).toContainText('git status');
   await expect(drawer.getByRole('button', { name: 'Copy git status' })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'embedded_terminal_start'))).toHaveLength(0);

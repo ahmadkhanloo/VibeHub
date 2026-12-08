@@ -74,6 +74,7 @@ export function Onboarding() {
               <div className="flex gap-3">
                 <Button aria-pressed={settings.language === 'fa'} variant={settings.language === 'fa' ? 'primary' : 'secondary'} onClick={() => update({ language: 'fa' })}>فارسی</Button>
                 <Button aria-pressed={settings.language === 'en'} variant={settings.language === 'en' ? 'primary' : 'secondary'} onClick={() => update({ language: 'en' })}>English</Button>
+                <Button aria-pressed={settings.language === 'zh'} variant={settings.language === 'zh' ? 'primary' : 'secondary'} onClick={() => update({ language: 'zh' })}>简体中文</Button>
               </div>
             </fieldset>
             <Disclosure title={t('ux:help')}><p className="text-sm text-muted">{t('onboarding.appearanceLater')}</p></Disclosure>

@@ -9,12 +9,15 @@ import { articleBody } from '@/lib/catalog';
 import { curriculum, curriculumLevels } from '@/lib/learning-curriculum';
 import { Button, EmptyState, ErrorNotice, PageHeader } from '@/components/ui';
 import { MarkdownContent } from '@/components/MarkdownContent';
+import { InstallCommand } from '@/components/InstallCommand';
+import { helperCommands } from '@/lib/helper-commands';
 import { NewsAndOffers } from '@/features/offers/Offers';
 import { useCatalog } from '@/lib/catalog';
 import { useLessonProgress } from '@/lib/progress';
 import { useSettings } from '@/app/settings';
 import { ipc } from '@/services/ipc';
 import { articleLink, isReference, isReferenceCategory, learningView } from './sections';
+import { contentLanguage, contentText } from '@/lib/content-language';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -31,6 +34,8 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   }, [articleId, embeddedArticleId]);
   const { t, i18n } = useTranslation(['learning', 'common']);
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
+  const contentLang = contentLanguage(i18n.resolvedLanguage);
+  const text = (value: { fa: string; en: string }) => contentText(value, contentLang);
   const { articles, categories, apps } = useCatalog();
   const { settings } = useSettings();
   const { done, mark } = useLessonProgress();
@@ -40,6 +45,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const [refreshed, setRefreshed] = useState(false);
   const categoryId = params.get('category') ?? 'all';
   const article = articles.find(item => item.id === articleId);
+  const helperCommand = article ? helperCommands[article.id] : undefined;
   const view = learningView(params, article);
   const referenceArticle = !!article && isReference(article);
   // Bundled bodies stream on demand (they are not in the entry chunk); remote-feed
@@ -49,13 +55,13 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     if (!article) { setBody(null); return; }
     let live = true;
     setBody(null); setError(null);
-    void articleBody(article, lang)
+    void articleBody(article, contentLang)
       .then(text => { if (live) setBody(text || null); })
       .catch(cause => { if (live) setError(cause); });
     return () => { live = false; };
     // The article object identity changes on every catalog revision; the id is the stable key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [article?.id, lang]);
+  }, [article?.id, contentLang]);
   const listed = useMemo(() => articles.filter(item => isReference(item) === (view === 'reference') &&
     !(view === 'reference' && item.id === 'skill-creator')), [articles, view]);
   const groups = useMemo(() => groupArticles(listed, categories, { category: categoryId, query: '', lang }), [listed, categories, categoryId, lang]);
@@ -91,12 +97,13 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{t('stepPosition', {
         step: formatNumber.format(step + 1), total: formatNumber.format(path.length),
       })}</p>}
-      {embeddedArticleId ? <header><h2 className="text-xl font-bold">{article.title[lang]}</h2><p className="text-sm text-muted">{article.summary[lang]}</p></header> : <PageHeader title={article.title[lang]} description={article.summary[lang]} />}
+      {embeddedArticleId ? <header><h2 className="text-xl font-bold">{text(article.title)}</h2><p className="text-sm text-muted">{text(article.summary)}</p></header> : <PageHeader title={text(article.title)} description={text(article.summary)} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
       {error != null && <ErrorNotice error={error} />}
-      <article lang={lang === 'fa' ? 'fa-IR' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
+      <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
+        {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
         {body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
         <footer className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted">
           <span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
@@ -113,28 +120,28 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           { item: path[step + 1], label: 'nextLesson' },
         ].map(({ item, label }) => item && <Link key={label} to={articleLink(item)} className="vh-learning-step-link">
           <span>{t(label)}</span>
-          <strong>{item.title[lang]}</strong>
+          <strong>{text(item.title)}</strong>
         </Link>)}
       </nav>}
       {!!article.relatedIds?.length && <section className="space-y-2" aria-label={t('related')}>
         <h2 className="font-bold">{t('related')}</h2>
         <div className="flex flex-wrap gap-2">{article.relatedIds.map(id => {
           const related = articles.find(item => item.id === id);
-          return related ? <Link key={id} to={articleLink(related)} className="vh-learning-filter">{related.title[lang]}</Link> : null;
+          return related ? <Link key={id} to={articleLink(related)} className="vh-learning-filter">{text(related.title)}</Link> : null;
         })}</div>
       </section>}
     </div>;
   }
 
   const row = (item: LearningArticle, stepNumber?: number) => {
-    const doneButton = view === 'guides' && <button type="button" className="vh-learning-done" aria-pressed={!!done[item.id]} data-testid="lesson-done-toggle" aria-label={t(done[item.id] ? 'markNotDoneAria' : 'markDoneAria', { title: item.title[lang] })} onClick={() => mark(item.id, !done[item.id])}>
+    const doneButton = view === 'guides' && <button type="button" className="vh-learning-done" aria-pressed={!!done[item.id]} data-testid="lesson-done-toggle" aria-label={t(done[item.id] ? 'markNotDoneAria' : 'markDoneAria', { title: text(item.title) })} onClick={() => mark(item.id, !done[item.id])}>
       {done[item.id] ? <CheckCircle2 size={19} aria-hidden="true" /> : <Circle size={19} aria-hidden="true" />}
     </button>;
     return <div key={item.id} className={view === 'reference' ? 'vh-learning-row vh-learning-reference-row' : 'vh-learning-row'} data-testid="learning-row" data-article={item.id}>
       {stepNumber === undefined ? doneButton :
         <span className="vh-learning-step-number" aria-hidden="true">{formatNumber.format(stepNumber)}</span>}
       <Link to={categoryId === 'all' ? articleLink(item) : `/learning/${item.id}?${categoryLink(categoryId)}`} className="vh-learning-row-copy">
-        <h3>{item.title[lang]}</h3><p>{item.summary[lang]}</p>
+        <h3>{text(item.title)}</h3><p>{text(item.summary)}</p>
       </Link>
       {stepNumber === undefined ? <BookOpen size={17} aria-hidden="true" /> : doneButton}
     </div>;
@@ -151,7 +158,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       <label className="vh-learning-level"><span>{t('categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
           <option value="all">{t('all')}</option>
-          {categories.filter(item => listed.some(article => article.category === item.id)).map(item => <option key={item.id} value={item.id}>{item.title[lang]}</option>)}
+          {categories.filter(item => listed.some(article => article.category === item.id)).map(item => <option key={item.id} value={item.id}>{text(item.title)}</option>)}
         </select>
       </label>
     </div>
@@ -168,8 +175,8 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       </section> : null}
       {shelves.length ? <div className="vh-learning-results">
       {showPath && <h2 className="vh-learning-supplementary">{t('supplementary')}</h2>}
-      {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={group.category.title[lang]}>
-        {categoryId === 'all' && <h2>{group.category.title[lang]}</h2>}
+      {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={text(group.category.title)}>
+        {categoryId === 'all' && <h2>{text(group.category.title)}</h2>}
         <div>{group.items.map(item => row(item))}</div>
       </section>)}
     </div> : (!showPath || !path.length) && <EmptyState title={t('empty')} sub={t('emptyHint')} />}

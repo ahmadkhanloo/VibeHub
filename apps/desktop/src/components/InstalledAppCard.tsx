@@ -8,7 +8,7 @@ import { LaunchControls } from './LaunchControls';
 import { InventoryRow } from './Inventory';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Ellipsis, Trash2 } from 'lucide-react';
 import { Button, ErrorNotice, Modal } from './ui';
 import { ipc } from '@/services/ipc';
 
@@ -21,11 +21,13 @@ export function InstalledAppCard({ app, tool, account, orderControls }: { app: A
   const phase = ctx.busy['app:' + id] ? 'starting' : ctx.states[id]?.phase ?? 'unknown';
   const status = ({ running: 'running', starting: 'checking', failed: 'launchError', idle: null, unknown: null } as const)[phase];
 
-  return <InventoryRow id={`tool-${id}`} data-phase={phase} data-testid={`app-tile-${id}`} orderControls={orderControls} status={t(status ?? 'installed')} installed actions={<>
+  return <InventoryRow id={`tool-${id}`} className="vh-installed-tile" data-phase={phase} data-testid={`app-tile-${id}`} orderControls={<>{orderControls}{app.kind !== 'cli_agent' && <details className="vh-inventory-menu vh-inventory-more" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+    <summary title={t('tools:moreAppActions', { name })} aria-label={t('tools:moreAppActions', { name })}><Ellipsis size={17} aria-hidden="true" /></summary>
+    <div className="vh-inventory-menu-panel"><Button className="vh-inventory-remove" size="sm" variant="ghost" onClick={event => { event.currentTarget.closest('details')!.open = false; setRemoveError(null); setRemoveOpen(true); }}><Trash2 size={16} aria-hidden="true" />{t('tools:removeApp', { name })}</Button></div>
+  </details>}</>} actions={<>
     <LaunchControls id={id} name={name} compact runCliInTerminal={app.kind === 'cli_agent'} />
     {account}
     {app.kind !== 'cli_agent' && <>
-      <Button className="vh-inventory-remove" size="sm" variant="ghost" aria-label={t('tools:removeApp', { name })} title={t('tools:removeApp', { name })} onClick={() => { setRemoveError(null); setRemoveOpen(true); }}><Trash2 size={16} aria-hidden="true" /></Button>
       <Modal open={removeOpen} title={t('tools:removeApp', { name })} onClose={() => setRemoveOpen(false)}>
         <p>{t('tools:removeAppHint', { name })}</p>
         {removeError != null && <ErrorNotice error={removeError} />}
@@ -37,7 +39,7 @@ export function InstalledAppCard({ app, tool, account, orderControls }: { app: A
     <Link className="vh-app-identity" to={`/app/${id}`} aria-label={t('prepare') + ' ' + name} title={tool.version ? name + ' · ' + tool.version : name}>
       <AppLogo appId={id} name={name} size={32} cli={app.kind === 'cli_agent'} />
       <div className="vh-app-name">
-        <h2><bdi>{name}</bdi></h2>
+        <h2><bdi>{name}</bdi>{status && <span className="vh-inventory-status" role="status">{t(status)}</span>}</h2>
         {tool.version && <span className="vh-app-version"><bdi>{tool.version}</bdi></span>}
       </div>
     </Link>

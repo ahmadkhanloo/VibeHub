@@ -1,0 +1,23 @@
+{
+  "home": "首页",
+  "models": "API笔记本",
+  "terminal": "终端",
+  "terminalHint": "终端和波斯语文本设置",
+  "tools": "工具",
+  "learning": "学习",
+  "doctor": "诊断",
+  "settings": "设置",
+  "proxy": "代理",
+  "proxyHint": "代理状态",
+  "collapse": "折叠侧边栏",
+  "expand": "展开侧边栏",
+  "groups": {
+    "workspace": "工作空间",
+    "connections": "连接",
+    "learn": "学习和工具"
+  },
+  "accounts": "账户",
+  "accountsHint": "ChatGPT、Claude、ZCode 和 Qoder 帐户",
+  "helpers": "终端工具",
+  "helpersHint": "CLI 代理和终端命令"
+}

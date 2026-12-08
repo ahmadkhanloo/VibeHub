@@ -1,0 +1,99 @@
+{
+  "onboarding": {
+    "stepsLabel": "开始使用",
+    "steps": {
+      "language": "语言",
+      "environment": "这台电脑",
+      "choose": "你的第一个工具"
+    },
+    "stepCount": "{{total}} 的步骤 {{current}}",
+    "titles": {
+      "0": "让 VibeHub 成为您的",
+      "1": "找到您安装的工具",
+      "2": "选择从哪里开始"
+    },
+    "appearanceLater": "您可以稍后在“设置”中选择主题。 VibeHub 目前遵循您的系统外观。",
+    "scanScope": "检查编码应用程序、编辑器和捆绑 RTL 组件的已知安装位置。这不会安装任何东西、扫描网络端口或联系模型服务。",
+    "check": "检查这台电脑",
+    "checkAgain": "再次检查",
+    "scanStates": {
+      "idle": "您的计算机尚未经过检查。",
+      "loading": "检查已安装的工具...",
+      "empty": "未找到支持的工具。",
+      "error": "计算机检查无法完成。",
+      "partial": "一些检查无法完成。可用结果如下所示。",
+      "ready": "已找到您安装的工具。"
+    },
+    "scanCount": "找到 {{count}} 工具",
+    "scanRecovery": "请再次尝试检查，或稍后继续并使用应用程序的故障排除页面。",
+    "chooseDescription": "准备一个已安装的工具，或者找到一个并从其官方来源下载。可选的代理和模型设置保留在您选择的工具中。",
+    "installedChoices": "安装的编码工具",
+    "discoverHint": "您可以在目录中选择一个工具并按照其安装指南进行操作。没有自动开始安装。",
+    "discover": "发现工具",
+    "prepare": "准备{{name}}",
+    "editorsAvailable": "{{count}} 其他编辑器也可以从“我的应用程序”中找到。",
+    "skip": "稍后设置",
+    "continueWithoutScan": "不检查就继续"
+  },
+  "guides": {
+    "title": "指南",
+    "description": "安装工具，准备其连接，并找到有用的下一步。",
+    "longRunning": "与编码助理一起工作",
+    "longRunningDescription": "关于计划、检查结果和继续项目的简短课程。",
+    "unknownRevision": "指南审查日期尚未记录。遵循文中引用的日期和证据。",
+    "fallback": "本指南没有所选语言的版本。显示 {{language}}。",
+    "searchPlaceholder": "搜索该工具的指南",
+    "noSections": "没有任何部分符合您的搜索。",
+    "tryAnotherSearch": "尝试使用不同的单词或清除搜索以阅读整个指南。",
+    "missing": "该指南不可用。",
+    "pickAnother": "从列表中选择另一个工具。"
+  },
+  "learning": {
+    "title": "与编码助理一起工作",
+    "back": "返回指南",
+    "sourceContext": "关于来源"
+  },
+  "doctor": {
+    "notRun": "运行检查以检查本地安装路径和保存的设置。",
+    "summary": "{{count}} 检查已完成。每个结果仅涵盖所描述的检查。",
+    "copySuccess": "已复制已清理的报告。",
+    "copyFailure": "该报告无法复制。再试一次。",
+    "pathFound": "找到已安装的可执行文件路径",
+    "pathMissing": "找不到可识别的可执行路径",
+    "appsCount": "找到 {{total}} 目录工具的 {{installed}}",
+    "editorsCount": "{{count}} 编辑发现",
+    "rtlCount": "{{count}} 捆绑适配器可用于安装工具；注射未测试",
+    "rtlUnknown": "应用程序检测不可用；无法确定安装工具 RTL 准备情况",
+    "proxyConfigured": "简介：{{name}}。工具流量未测试。",
+    "proxyMissing": "未选择默认代理",
+    "modelsCount": "{{count}} 连接已保存。未发送模型请求。",
+    "appsFailed": "无法读取已安装的工具",
+    "rtlFailed": "无法检查捆绑的组件",
+    "details": "技术细节",
+    "openSetting": "打开相关设置"
+  },
+  "offers": {
+    "syncError": "无法更新提要。离线目录仍然可用。",
+    "notificationError": "系统通知不可用或未授予权限。",
+    "synced": "饲料已更新。",
+    "offline": "显示已保存的目录。检查提要以查找更新。",
+    "unread": "未读",
+    "noUnread": "没有未读的项目。",
+    "notified": "系统通知已发送"
+  },
+  "terminal": {
+    "detectionFailed": "无法检查终端设置。",
+    "retry": "再次检查终端设置",
+    "busy": "等待当前操作完成，然后再开始另一个操作。",
+    "confirmInstallTitle": "安装终端组件？",
+    "confirmInstall": "所选组件将从其官方来源下载并安装在此计算机上。继续？",
+    "confirmApplyTitle": "更改 PowerShell 配置文件？",
+    "confirmApply": "VibeHub 将备份当前配置文件并添加自己的提示配置。您可以稍后恢复 VibeHub 更改。",
+    "confirmRestoreTitle": "恢复 PowerShell 配置文件？",
+    "confirmRestore": "Only VibeHub's prompt changes will be removed.保留其他配置文件自定义。",
+    "actionFailed": "操作未完成。查看详细信息并重试。",
+    "actionComplete": "请求的操作已完成。",
+    "terminalTitle": "PowerShell外观",
+    "details": "操作详情"
+  }
+}

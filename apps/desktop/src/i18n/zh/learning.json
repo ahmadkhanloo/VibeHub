@@ -1,0 +1,46 @@
+{
+  "title": "学习",
+  "subtitle": "规划、选择模型和检查助理工作的实用指导。",
+  "guidesView": "学习路径",
+  "levels": {
+    "beginner": {
+      "title": "初学者",
+      "description": "阅读一些代码，构建第一个项目，并学习在终端和桌面应用程序中工作。"
+    },
+    "intermediate": {
+      "title": "中级",
+      "description": "设计和测试功能，改进其代码，使用 Git 和 GitHub，并安全地安装技能。"
+    },
+    "advanced": {
+      "title": "高级",
+      "description": "控制代理的工作流程，连接您自己的模型，并准备经过测试的部署和发布。"
+    }
+  },
+  "stepPosition": "{{total}} 的课程 {{step}}",
+  "previousLesson": "上一课",
+  "nextLesson": "下一课",
+  "supplementary": "额外的练习和阅读",
+  "referenceView": "工具指南",
+  "backReference": "返回参考",
+  "appGuide": "在应用程序中打开 {{name}}",
+  "openReference": "阅读参考资料",
+  "claudeHandbook": "打开完整的 Claude 代码手册",
+  "newsView": "新闻动态",
+  "back": "回到学习",
+  "reviewed": "来源已检查",
+  "related": "相关指南",
+  "refresh": "刷新内容",
+  "refreshed": "新的教程和新闻已下载。",
+  "search": "搜索学习指南",
+  "searchHint": "工具名称或任务...",
+  "categories": "学习类别",
+  "all": "所有指南",
+  "count": "{{count}} 导轨",
+  "empty": "此列表中没有指南",
+  "emptyHint": "选择其他类别或稍后刷新内容。",
+  "source": "原始来源",
+  "markDone": "将课程标记为已完成",
+  "markedDone": "课程完成",
+  "markDoneAria": "将 {{title}} 标记为已完成",
+  "markNotDoneAria": "取消标记 {{title}}"
+}
