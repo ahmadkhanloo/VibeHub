@@ -81,13 +81,14 @@ export function Onboarding() {
           </div>}
           {step === 1 && <div className="space-y-4">
             <Disclosure title={t('ux:help')}><p className="text-sm text-muted">{t('onboarding.scanScope')}</p></Disclosure>
-            <Button loading={scan.state === 'loading'} onClick={() => void check()}><RefreshCw size={16} aria-hidden="true" />{t(scan.state === 'idle' ? 'onboarding.check' : 'onboarding.checkAgain')}</Button>
+            <Button variant={scan.state === 'idle' || scan.state === 'error' ? 'primary' : 'secondary'} loading={scan.state === 'loading'} onClick={() => void check()}><RefreshCw size={16} aria-hidden="true" />{t(scan.state === 'idle' ? 'onboarding.check' : 'onboarding.checkAgain')}</Button>
+            {scan.state === 'idle' && <p className="text-sm text-muted">{t('onboarding.scanSafe')}</p>}
             <div data-scan-state={scan.state} role={scan.state === 'error' ? 'alert' : 'status'} className="rounded-lg border border-border bg-surface-alt p-4">
               <p className="font-medium">{t(`onboarding.scanStates.${scan.state}`)}</p>
               {(scan.state === 'ready' || scan.state === 'partial') && <p className="mt-1 text-sm text-muted">{t('onboarding.scanCount', { count: scan.apps.length })}</p>}
               {(scan.state === 'error' || scan.state === 'partial') && <p className="mt-2 text-sm text-muted">{t('onboarding.scanRecovery')}</p>}
             </div>
-            {!!scan.apps.length && <ul className="divide-y divide-border">
+            {!!scan.apps.length && <ul className="vh-onboarding-list divide-y divide-border">
               {scan.apps.map((found) => <li key={found.id} className="flex items-center gap-3 py-3">
                 <AppLogo appId={found.id} name="" size={32} />
                 <span className="flex-1">{apps.find((app) => app.id === found.id)?.name ?? found.id}</span>
@@ -97,7 +98,7 @@ export function Onboarding() {
           </div>}
           {step === 2 && <div className="space-y-4">
             <p className="leading-7 text-muted">{t('onboarding.chooseDescription')}</p>
-            {scan.apps.length ? <fieldset className="space-y-2">
+            {scan.apps.length ? <fieldset className="vh-onboarding-list space-y-2">
               <legend className="mb-3 text-sm font-bold">{t('onboarding.installedChoices')}</legend>
               {scan.apps.map((found) => <label key={found.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 ${selected === found.id ? 'border-primary bg-primary/5' : 'border-border'}`}>
                 <input type="radio" name="first-tool" value={found.id} checked={selected === found.id} onChange={() => setSelected(found.id)} />
@@ -114,7 +115,7 @@ export function Onboarding() {
             <div>{step > 0 && <Button variant="ghost" disabled={scan.state === 'loading'} onClick={() => setStep((current) => current - 1)}>{t('common:back')}</Button>}</div>
             <div className="flex gap-3">
               <Button variant="ghost" onClick={() => finish()}>{t('onboarding.skip')}</Button>
-              {step < 2 && <Button variant="primary" disabled={scan.state === 'loading'} onClick={() => setStep((current) => current + 1)}>{t(step === 1 && scan.state === 'idle' ? 'onboarding.continueWithoutScan' : 'common:next')}</Button>}
+              {step < 2 && <Button variant={step === 1 && scan.state === 'idle' ? 'secondary' : 'primary'} disabled={scan.state === 'loading'} onClick={() => setStep((current) => current + 1)}>{t(step === 1 && scan.state === 'idle' ? 'onboarding.continueWithoutScan' : 'common:next')}</Button>}
             </div>
           </div>
         </Card>

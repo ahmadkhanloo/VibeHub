@@ -81,6 +81,8 @@
   "openProvider": "开放提供商网站",
   "refreshModels": "刷新模型",
   "optionalModelId": "型号 ID（可选）",
+  "modelSaveTestHint": "保存时可选；测试时必填。",
+  "keyStorageDetails": "密钥存储和更改服务",
   "noModelSelected": "未选择型号",
   "openOfficialModels": "打开官方型号列表",
   "searchModels": "搜索型号 ID",

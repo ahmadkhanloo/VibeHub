@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { Button, ErrorNotice, Input, Modal, Spinner } from '@/components/ui';
-import { SearchScope } from './SearchScope';
+import { SearchScope, type SearchScopeValue } from './SearchScope';
 
 type Results = typeof import('./Search').SearchResults;
 const loadSearch = () => import('./Search');
@@ -15,7 +15,7 @@ export function SearchButton() {
   const label = t('searchLabel');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<'all' | 'learning'>('all');
+  const [scope, setScope] = useState<SearchScopeValue>('all');
   const [Results, setResults] = useState<Results>();
   const [loadError, setLoadError] = useState<unknown>();
 
@@ -60,7 +60,7 @@ export function SearchButton() {
         const value = query.trim();
         if (!value) return;
         const params = new URLSearchParams({ q: value });
-        if (scope === 'learning') params.set('scope', scope);
+        if (scope !== 'all') params.set('scope', scope);
         close();
         navigate('/search?' + params);
       }}>
@@ -73,7 +73,7 @@ export function SearchButton() {
         <Button type="submit" size="sm" disabled={!query.trim()}>{t('viewSearchResults')}</Button>
       </form>
       {loadError != null ? <ErrorNotice error={loadError} />
-        : Results ? <Results query={query} learning={scope === 'learning'} onSelect={close} />
+        : Results ? <Results query={query} scope={scope} onSelect={close} />
           : query.trim() ? <Spinner /> : <p className="text-sm text-muted">{t('searchHint')}</p>}
     </Modal>}
   </>;

@@ -109,7 +109,6 @@ function ToolRow({ tool, status }: { tool: HelperTool; status: ToolchainStatus |
         {tool.key === 'hindsight' && <p className="text-xs text-muted">{t('hindsightDetectionHint')}</p>}
       </div>
     </Link>
-      <div className="vh-tool-inline-actions"><Link className="vh-link" to={'/learning/' + tool.id}>{t('usageGuide')}</Link></div>
     </article>
   );
 }
@@ -131,7 +130,6 @@ function CatalogHelperCard({ tool, hasGuide }: { tool: LearningTutorial; hasGuid
   return <article className="vh-tool-tile">
     <Link className="vh-tool-row" to={guidePath}>{identity}</Link>
     <div className="vh-tool-inline-actions">
-      <Link className="vh-link" to={guidePath}>{t('usageGuide')}</Link>
       <Button size="sm" onClick={() => void openUrl(tool.source).then(() => setError(null)).catch(setError)}>{t('helperSource')}</Button>
       {error != null && <ErrorNotice error={error} />}
     </div>
@@ -166,7 +164,6 @@ export function ToolCards({ status, category }: { status: ToolchainStatus | null
       <ClipboardList size={24} aria-hidden="true" />
       <div><h3 className="font-semibold">Spec Kit <HelperTags kind="tool" id="spec-kit" /></h3><p className="text-sm text-muted">{t('specKitSummary')}</p><p className="text-xs text-muted">{t('detectionUnknown')}</p></div>
     </Link>
-      <div className="vh-tool-inline-actions"><Link className="vh-link" to="/learning/spec-kit?view=reference">{t('usageGuide')}</Link></div>
     </article>}
     {catalogHelpers.filter(tool => catalogGroup(tool) === category).map(tool => <CatalogHelperCard key={tool.id} tool={tool} hasGuide={guides.has(tool.id)} />)}
   </div>;

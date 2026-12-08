@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense } from "react";
+import { StrictMode, lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -8,6 +8,7 @@ import {
   Routes,
   useLocation,
   useParams,
+  useNavigate,
 } from "react-router-dom";
 import "@/styles/main.css";
 import "@/styles/workbench.css";
@@ -60,6 +61,14 @@ function TerminalToolsRoute() {
 }
 function LegacyModels() { const { search } = useLocation(); return <Navigate to={"/connections/api" + search} replace />; }
 function LegacyGuide() { const { appId } = useParams(); return <Navigate to={`/learning/${appId ?? ''}`} replace />; }
+function LegacyTerminal() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const timer = window.setTimeout(() => { window.dispatchEvent(new Event('vibehub:open-terminal')); navigate('/', { replace: true }); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [navigate]);
+  return null;
+}
 
 function Gate() {
   return (
@@ -74,6 +83,7 @@ function Gate() {
       >
         <Route path="/" element={<AppsRoute />} />
         <Route path="/tools" element={<TerminalToolsRoute />} />
+        <Route path="/terminal" element={<LegacyTerminal />} />
         <Route path="/discover" element={<Navigate to="/?category=desktop&view=available" replace />} />
         <Route path="/offers" element={<Navigate to="/learning?view=news" replace />} />
         <Route path="/app/:appId" element={<AppDetailsPage />} />

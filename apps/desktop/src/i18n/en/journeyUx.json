@@ -6,6 +6,7 @@
     "titles": { "0": "Make VibeHub yours", "1": "Find your installed tools", "2": "Choose where to start" },
     "appearanceLater": "You can choose a theme later in Settings. VibeHub follows your system appearance for now.",
     "scanScope": "Check the known installation locations for coding apps, editors, and bundled RTL components. This does not install anything, scan network ports, or contact model services.",
+    "scanSafe": "This check does not install anything.",
     "check": "Check this computer",
     "checkAgain": "Check again",
     "scanStates": {

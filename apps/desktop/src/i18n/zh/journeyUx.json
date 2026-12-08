@@ -14,6 +14,7 @@
     },
     "appearanceLater": "您可以稍后在“设置”中选择主题。 VibeHub 目前遵循您的系统外观。",
     "scanScope": "检查编码应用程序、编辑器和捆绑 RTL 组件的已知安装位置。这不会安装任何东西、扫描网络端口或联系模型服务。",
+    "scanSafe": "此检查不会安装任何内容。",
     "check": "检查这台电脑",
     "checkAgain": "再次检查",
     "scanStates": {

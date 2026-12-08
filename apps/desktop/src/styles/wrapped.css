@@ -81,17 +81,23 @@
 .vh-inventory-menu summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .vh-inventory-menu-panel { position: absolute; z-index: 4; top: calc(100% + 4px); right: 0; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-control); box-shadow: 0 6px 18px #0003; }
 .vh-inventory-more .vh-inventory-menu-panel { min-width: max-content; }
-.vh-inventory-order { direction: ltr; display: grid; grid-template: "up up" "left right" "down down" / 24px 24px; flex: none; }
+.vh-inventory-order { direction: ltr; display: grid; grid-template-columns: repeat(4, 32px); flex: none; }
 .vh-inventory-order .vh-button { min-width: 0; min-height: 24px; padding: 1px; }
-.vh-order-up { grid-area: up; } .vh-order-left { grid-area: left; } .vh-order-right { grid-area: right; } .vh-order-down { grid-area: down; }
 .vh-inventory-item { display: flex; align-items: center; gap: 8px; }
 .vh-inventory-identity { flex: 1; min-width: 0; }
 .vh-inventory-item .vh-app-summary { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vh-inventory-item .vh-app-meta { flex-wrap: nowrap; gap: 6px; max-width: 100%; line-height: 1.5; }
 .vh-inventory-item .vh-meta-item { gap: 3px; }
-.vh-inventory-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 8px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+.vh-inventory-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 8px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
 .vh-inventory-cards .vh-inventory-row, .vh-inventory-cards .vh-inventory-row:last-child { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); }
 .vh-inventory-cards .vh-inventory-row:hover { background: color-mix(in srgb, var(--surface-alt) 45%, var(--surface)); }
+.vh-inventory-cards [data-app-id] { cursor: grab; touch-action: none; user-select: none; }
+.vh-inventory-cards [data-app-id]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+[data-dragging] .vh-inventory-cards [data-app-id] { cursor: grabbing; }
+.vh-inventory-cards [data-sort-state='dragging'] { opacity: .6; }
+.vh-inventory-cards [data-sort-state='target'] { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vh-reorder-hint { margin: -10px 0 12px; color: var(--muted); font-size: .75rem; }
+.vh-onboarding-list { max-height: 15rem; overflow-y: auto; }
 .vh-inventory-cards .vh-inventory-item { flex: 0 1 auto; min-width: 0; align-items: center; }
 .vh-inventory-cards .vh-inventory-identity, .vh-inventory-cards .vh-installed-tile .vh-inventory-identity { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .vh-inventory-cards .vh-installed-tile .vh-inventory-identity { flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -110,9 +116,8 @@
 .vh-helper-categories button { min-height: 38px; padding: 6px 15px; border: 1px solid var(--border); border-radius: var(--r-pill); color: var(--muted); }
 .vh-helper-categories button[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
 [data-theme='graphite'][data-accent='auto'] .vh-helper-categories button[aria-pressed='true'] { background: #d1ff38; color: #14180a; border-color: #d1ff38; }
-.vh-helper-list { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: var(--r-surface); overflow: hidden; background: var(--surface); }
-.vh-helper-list .vh-tool-tile { display: flex; align-items: center; gap: 12px; border: 0; border-radius: 0; background: transparent; }
-.vh-helper-list .vh-tool-tile + .vh-tool-tile { border-block-start: 1px solid var(--border); }
+.vh-helper-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 8px; background: transparent; }
+.vh-helper-list .vh-tool-tile { display: flex; align-items: center; gap: 12px; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); }
 .vh-helper-list .vh-tool-row { flex: 1; min-width: 0; padding: 12px 16px; }
 .vh-helper-list .vh-tool-inline-actions { flex: none; padding: 12px 16px; }
 .vh-guide-install { padding-block-end: 16px; border-block-end: 1px solid var(--border); margin-block-end: 16px; }

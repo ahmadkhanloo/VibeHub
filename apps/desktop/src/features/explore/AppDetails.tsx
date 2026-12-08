@@ -115,7 +115,7 @@ export function AppDetailsPage() {
       <Badge tone={installed ? 'success' : 'muted'}>{ctx.loading ? t('ux:checking') : t(installed ? 'ux:installed' : 'ux:notInstalled')}</Badge>
       {installed?.version && <bdi className="text-muted">{installed.version}</bdi>}
       {installed && <AppSummary key={appId} appId={appId} />}
-      <Button size="sm" variant="ghost" className="ms-auto" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('apps:refreshInstalled')} title={t('apps:refreshInstalled')}><RefreshCw size={16} aria-hidden="true" /></Button>
+      <Button size="sm" variant="ghost" className="ms-auto" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t(installed ? 'ux:refresh' : 'apps:refreshInstalled')} title={t(installed ? 'ux:refresh' : 'apps:refreshInstalled')}><RefreshCw size={16} aria-hidden="true" /></Button>
     </div>
     {!installed && !ctx.loading && <div className="space-y-2">
       <AppPath key={appId + '-quick-path'} appId={appId} />

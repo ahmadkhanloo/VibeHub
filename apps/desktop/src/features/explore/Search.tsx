@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { normalizeSearch } from '@core';
 import { articleBody, useCatalog } from '@/lib/catalog';
 import { Input, PageHeader } from '@/components/ui';
-import { SearchScope } from './SearchScope';
+import { SearchScope, type SearchScopeValue } from './SearchScope';
 import { isReference } from '@/features/learning/sections';
 import { contentLanguage, contentText } from '@/lib/content-language';
 
@@ -43,7 +43,7 @@ function loadBodies(articles: Articles) {
   return pending;
 }
 
-export function SearchResults({ query, learning = false, onSelect }: { query: string; learning?: boolean; onSelect?: () => void }) {
+export function SearchResults({ query, scope = 'all', onSelect }: { query: string; scope?: SearchScopeValue; onSelect?: () => void }) {
   const { t, i18n } = useTranslation(['ux', 'nav', 'learning', 'common', 'workshop']);
   const catalog = useCatalog();
   const lang = contentLanguage(i18n.language);
@@ -60,21 +60,21 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
   }, [catalog.articles, querying]);
   const indexed = useMemo(() => {
     const entries: Entry[] = [
-      ...catalog.articles.map(item => ({
+      ...catalog.articles.filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
         group: isReference(item) ? 'learning:referenceView' : 'searchLessons',
         id: item.id, title: item.title, summary: item.summary, category: catalog.categories.find(category => category.id === item.category)?.title,
         to: '/learning/' + encodeURIComponent(item.id),
       })),
-      ...catalog.news.map(item => ({
+      ...(scope === 'all' ? catalog.news : []).map(item => ({
         group: 'searchNews', id: item.id, title: item.title, summary: item.summary, body: item.body,
         to: '/learning?view=news&news=' + encodeURIComponent(item.id),
       })),
-      ...catalog.offers.map(item => ({
+      ...(scope === 'all' ? catalog.offers : []).map(item => ({
         group: 'searchOffers', id: item.offerId, title: item.title, summary: item.summary,
         to: '/learning?view=news&offer=' + encodeURIComponent(item.offerId),
       })),
     ];
-    if (!learning) {
+    if (scope === 'all') {
       entries.push(
         ...catalog.apps.map(app => ({ group: 'searchApps', id: app.id, title: both(app.name), summary: app.summary, to: '/app/' + app.id })),
         ...catalog.providers.map(provider => ({ group: 'services', id: provider.id, title: both(provider.name), summary: provider.notes, to: '/connections/api?provider=' + provider.id })),
@@ -90,7 +90,7 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
       );
     }
     return entries.map(entry => ({ ...entry, name: words(entry.id) + ' ' + flatten(entry.title), summaryText: flatten(entry.summary) + ' ' + flatten(entry.category), bodyText: flatten(entry.body) }));
-  }, [catalog, learning, t]);
+  }, [catalog, scope, t]);
   const articleBodies = loaded?.articles === catalog.articles ? loaded.values : undefined;
   if (!needle) return <p className="text-sm text-muted">{t('searchHint')}</p>;
   const terms = [...new Set(needle.split(/\s+/))];
@@ -132,7 +132,7 @@ export function SearchPage() {
   const { t } = useTranslation('ux');
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
-  const scope = params.get('scope') === 'learning' ? 'learning' : 'all';
+  const scope: SearchScopeValue = params.get('scope') === 'learning' ? 'learning' : params.get('scope') === 'reference' ? 'reference' : 'all';
   return <div className="vh-search-page space-y-4">
     <PageHeader title={t('searchResults')} />
     <div className="vh-search-form max-w-xl">
@@ -150,11 +150,11 @@ export function SearchPage() {
       />
       <SearchScope value={scope} onChange={value => {
         const next = new URLSearchParams(params);
-        if (value === 'learning') next.set('scope', value);
+        if (value !== 'all') next.set('scope', value);
         else next.delete('scope');
         setParams(next, { replace: true });
       }} />
     </div>
-    <SearchResults query={query} learning={scope === 'learning'} />
+    <SearchResults query={query} scope={scope} />
   </div>;
 }

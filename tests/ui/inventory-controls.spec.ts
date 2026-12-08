@@ -8,10 +8,17 @@ test('filters, reorders and opens the Windows uninstall flow', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Installed', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(rows).toHaveCount(2);
   const before = await rows.evaluateAll(nodes => nodes.map(node => node.id));
-  await rows.nth(1).getByRole('button', { name: /^Move .* up$/ }).click();
+  const firstBox = (await rows.first().boundingBox())!;
+  const secondBox = (await rows.nth(1).boundingBox())!;
+  await page.mouse.move(secondBox.x + 5, secondBox.y + 5);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  await page.mouse.move(firstBox.x + 5, firstBox.y + 5, { steps: 8 });
+  await page.mouse.up();
   await expect.poll(() => rows.evaluateAll(nodes => nodes.map(node => node.id))).toEqual([...before].reverse());
   await page.reload();
   await expect.poll(() => rows.evaluateAll(nodes => nodes.map(node => node.id))).toEqual([...before].reverse());
+  await rows.first().locator('.vh-inventory-more summary').click();
   await rows.first().getByRole('button', { name: /^Uninstall / }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/Find .* and uninstall it there/)).toBeVisible();
