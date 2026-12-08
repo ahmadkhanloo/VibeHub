@@ -17,11 +17,11 @@ for (const language of ['en', 'fa']) {
   test('workspace views keep their own history entry in ' + language, async ({page}) => {
     await mockNative(page, 'ready', language);
     await page.goto('/');
-    const nav = page.getByRole('navigation', { name: language === 'en' ? 'Installation status' : 'وضعیت نصب' });
+    const nav = page.getByRole('group', { name: language === 'en' ? 'Installation status' : 'وضعیت نصب' });
     await expect(nav.locator('button').first()).toHaveAttribute('aria-pressed', 'true');
-    await nav.locator('button').nth(2).click();
+    await nav.locator('button').nth(1).click();
     await expect(page).toHaveURL(/view=available/);
-    await expect(nav.locator('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(nav.locator('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     await expect(nav.locator('button').first()).toHaveAttribute('aria-pressed', 'true');
