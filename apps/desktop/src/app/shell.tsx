@@ -8,7 +8,6 @@ import {
   House,
   BookOpen,
   Newspaper,
-  Wrench,
   Languages,
   GraduationCap,
   Hammer,
@@ -17,7 +16,9 @@ import {
   PanelLeftOpen,
   Settings,
   Shield,
+  Terminal,
   UsersRound,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { useSettings } from './settings';
@@ -26,6 +27,8 @@ import { learningView } from '@/features/learning/sections';
 import { Button, Spinner } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { WindowControls, useNativeWindow } from './WindowTitlebar';
+import type { TerminalRequest } from '@/components/RunTerminalButton';
+import { TerminalDrawer } from '@/features/terminal/TerminalDrawer';
 import vibeHubMark from '@/assets/vibehub-mark.svg';
 
 interface NavItem {
@@ -63,7 +66,7 @@ function RouteView({ main }: { main: RefObject<HTMLElement | null> }) {
 }
 
 export function AppShell() {
-  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning']);
+  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools']);
   const { settings, update } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
@@ -71,10 +74,22 @@ export function AppShell() {
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width:1099px)').matches);
   const [railOnly, setRailOnly] = useState(() => matchMedia('(max-width:700px)').matches);
   const [sidebarChoice, setSidebarChoice] = useState<boolean>();
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [terminalRequest, setTerminalRequest] = useState<TerminalRequest>();
   const collapsed = railOnly || (sidebarChoice ?? narrow);
   const logo = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const terminalToggle = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const open = (event: Event) => {
+      const request = (event as CustomEvent<TerminalRequest>).detail;
+      if (request) setTerminalRequest(request);
+      setTerminalOpen(true);
+    };
+    window.addEventListener('vibehub:open-terminal', open);
+    return () => window.removeEventListener('vibehub:open-terminal', open);
+  }, []);
   useEffect(() => {
     const compact = matchMedia('(max-width:1099px)');
     const iconsOnly = matchMedia('(max-width:700px)');
@@ -131,7 +146,8 @@ export function AppShell() {
           id: 'workspace',
           items: [
             { to: '/', icon: House, label: t('ux:workspace'), hint: t('ux:workspace') },
-            { to: '/tools', icon: Wrench, label: t('nav:helpers') },
+            { to: '/tools', icon: Terminal, label: t('nav:helpers'), hint: t('nav:helpersHint') },
+            { to: '/helpers', icon: Wrench, label: t('tools:inventory.helpers') },
           ],
         },
         {
@@ -194,16 +210,19 @@ export function AppShell() {
       </a>
       <header className="vh-topbar" data-native={native || undefined}>
         <SearchButton />
+        <Button ref={terminalToggle} size="sm" variant={terminalOpen ? 'primary' : 'ghost'} className="vh-terminal-topbar-button" onClick={() => setTerminalOpen(value => !value)} aria-pressed={terminalOpen} aria-label={t('nav:terminal')} title={t('nav:terminal')}>
+          <Terminal size={16} aria-hidden="true" />{t('nav:terminal')}
+        </Button>
         <span className="vh-topbar-drag" data-tauri-drag-region aria-hidden="true" />
         <Button
           variant="ghost"
           className="vh-language-toggle"
-          aria-label={t(settings.language === 'fa' ? 'common:switchLanguageToEnglish' : 'common:switchLanguageToPersian')}
-          title={t(settings.language === 'fa' ? 'common:switchLanguageToEnglish' : 'common:switchLanguageToPersian')}
-          onClick={() => update({ language: settings.language === 'fa' ? 'en' : 'fa' })}
+          aria-label={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
+          title={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
+          onClick={() => update({ language: settings.language === 'fa' ? 'en' : settings.language === 'en' ? 'zh' : 'fa' })}
         >
           <Languages aria-hidden="true" size={16} />
-          {settings.language === 'fa' ? 'English' : 'فارسی'}
+          {settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
         </Button>
         <ThemeToggle />
         <WindowControls />
@@ -271,6 +290,7 @@ export function AppShell() {
               </Suspense>
             </div>
           </main>
+          <TerminalDrawer open={terminalOpen} request={terminalRequest} onClose={() => { setTerminalOpen(false); terminalToggle.current?.focus(); }} />
         </div>
       </div>
     </div>

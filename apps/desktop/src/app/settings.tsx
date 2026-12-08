@@ -21,6 +21,8 @@ export interface AppSettings {
   launchModeByApp: Record<string, "normal" | "rtl">;
   rtlSetupByApp: Record<string, boolean>;
   recentProjects: string[];
+  terminalProject: string;
+  terminalTheme: boolean;
   apiConnectionByApp: Record<string, string>;
   previousApiByApp: Record<string, string>;
   previousProxyByApp: Record<string, string>;
@@ -42,6 +44,8 @@ const DEFAULTS: AppSettings = {
   launchModeByApp: {},
   rtlSetupByApp: {},
   recentProjects: [],
+  terminalProject: "",
+  terminalTheme: false,
   apiConnectionByApp: {},
   previousApiByApp: {},
   previousProxyByApp: {},
@@ -62,7 +66,8 @@ const DEFAULTS: AppSettings = {
 const STORAGE_KEY = "vibehub.settings.v1";
 
 function detectDefaultLanguage(): AppLanguage {
-  return navigator.language?.toLowerCase().startsWith("fa") ? "fa" : "en";
+  const language = navigator.language?.toLowerCase();
+  return language?.startsWith("fa") ? "fa" : language?.startsWith("zh") ? "zh" : "en";
 }
 
 function load(): AppSettings {
@@ -84,8 +89,10 @@ function load(): AppSettings {
       themeFamily: ["graphite", "nord", "catppuccin", "solarized"].includes(parsed.themeFamily) ? parsed.themeFamily : "graphite",
       accent: ["auto", "indigo", "emerald", "violet", "amber"].includes(parsed.accent) ? parsed.accent : "auto",
       recentProjects: Array.isArray(parsed.recentProjects) ? parsed.recentProjects.filter((p: unknown) => typeof p === "string" && p.length > 0).slice(0, 6) : [],
+      terminalProject: typeof parsed.terminalProject === "string" ? parsed.terminalProject : "",
+      terminalTheme: parsed.terminalTheme === true,
       apiConnectionByApp: parsed.apiConnectionByApp && typeof parsed.apiConnectionByApp === "object" && !Array.isArray(parsed.apiConnectionByApp) ? parsed.apiConnectionByApp : {},
-      language: ["fa", "en"].includes(parsed.language)
+      language: ["fa", "en", "zh"].includes(parsed.language)
         ? parsed.language
         : detectDefaultLanguage(),
       themeMode: ["system", "light", "dark"].includes(parsed.themeMode)

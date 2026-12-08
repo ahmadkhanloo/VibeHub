@@ -53,7 +53,7 @@
 | DeepSeek Harness | اجرا، اجراگر RTL، راهنما |
 | Antigravity | اجرا، اجراگر RTL (چت Antigravity آزمایشی)، راهنما |
 | ChatGPT / Codex | اجرا به‌همراه مدیریت حساب Codex CLI (در حال حاضر Codex CLI 0.148.0) |
-| OpenCode، Claude Code، Claude Desktop، MiMo Code، Freebuff، Freebuff Desktop | ورودی کاتالوگ، مرجع راه‌اندازی دستی و راهنما |
+| OpenCode، Cursor، Claude Code، Claude Desktop، MiMo Code، Freebuff، Freebuff Desktop | ورودی کاتالوگ، مرجع راه‌اندازی دستی و راهنما |
 
 سوییچ خودکار حساب Codex به‌طور پیش‌فرض **خاموش** است، برای اپ‌های دسکتاپ باز تأیید صریح می‌خواهد و روی ویندوز همچنان آزمایشی و راستی‌آزمایی‌نشده است.
 

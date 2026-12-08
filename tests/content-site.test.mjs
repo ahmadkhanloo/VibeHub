@@ -22,7 +22,9 @@ test('the Pages artifact contains the validated feed and bilingual guides withou
     const articles = JSON.parse(await readFile(join(destination, 'feed', 'learning', 'index.json'), 'utf8'));
     assert.ok(articles.articles.some(item => item.id === 'qoder' && item.body.fa.includes('Qoder')));
     const news = JSON.parse(await readFile(join(destination, 'feed', 'news', 'index.json'), 'utf8'));
-    assert.deepEqual(news, { schemaVersion: 1, news: [] });
+    const bundledNews = JSON.parse(await readFile(new URL('../content/news/index.json', import.meta.url), 'utf8'));
+    assert.deepEqual(news, bundledNews);
+    assert.ok(news.news.some(item => item.appId === 'minimax-code' && item.title.fa && item.title.en));
     await assert.rejects(readFile(join(destination, 'src', 'main.tsx')));
   } finally {
     await rm(tempRoot, { recursive: true, force: true });

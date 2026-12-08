@@ -7,6 +7,9 @@ $passed = 0
 function Assert($condition, [string]$message) { if (-not $condition) { throw $message }; $script:passed++ }
 try {
     $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'apps/desktop/src-tauri/src/windows.ps1'), [ref]$null, [ref]$null)
+    $targetHelper = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-HubRtlShortcutTarget' }, $true)
+    Assert ($null -ne $targetHelper) 'Native RTL shortcut target helper must exist'
+    . ([scriptblock]::Create($targetHelper.Extent.Text))
     $helper = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Install-HubRtlShortcut' }, $true)
     Assert ($null -ne $helper) 'Native RTL setup helper must exist'
     . ([scriptblock]::Create($helper.Extent.Text))

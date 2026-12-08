@@ -18,6 +18,6 @@
   },
   "accounts": "حساب‌ها",
   "accountsHint": "حساب‌های ChatGPT، Claude، ZCode و Qoder",
-  "helpers": "ابزارهای کمکی",
-  "helpersHint": "ابزارهای کمکی، اسکیل‌ها و پیشنهادی‌ها"
+  "helpers": "ابزارهای ترمینال",
+  "helpersHint": "عامل‌های خط فرمان و دستورهای ترمینال"
 }

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// fa/en translation-key parity check (plan §3.2). Compares every namespace
-// JSON under apps/desktop/src/i18n/{fa,en} key-by-key and fails on drift.
+// Translation-key parity check. Compare every locale against English.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +18,7 @@ function flatten(obj, prefix = '') {
 }
 
 const langs = {};
-for (const lang of ['fa', 'en']) {
+for (const lang of ['fa', 'en', 'zh']) {
   const dir = join(base, lang);
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
   const merged = {};
@@ -39,6 +38,20 @@ for (const ns of nsFa) if (!nsEn.has(ns)) { console.error(`FAIL namespace '${ns}
 for (const ns of nsEn) if (!nsFa.has(ns)) { console.error(`FAIL namespace '${ns}' missing in fa`); failures++; }
 for (const k of faKeys) if (!enKeys.has(k)) { console.error(`FAIL key '${k}' missing in en`); failures++; }
 for (const k of enKeys) if (!faKeys.has(k)) { console.error(`FAIL key '${k}' missing in fa`); failures++; }
+const zhKeys = new Set(flatten(langs.zh.merged));
+const nsZh = new Set(Object.keys(langs.zh.merged));
+for (const ns of nsEn) if (!nsZh.has(ns)) { console.error(`FAIL namespace '${ns}' missing in zh`); failures++; }
+for (const ns of nsZh) if (!nsEn.has(ns)) { console.error(`FAIL namespace '${ns}' missing in en`); failures++; }
+for (const k of enKeys) if (!zhKeys.has(k)) { console.error(`FAIL key '${k}' missing in zh`); failures++; }
+for (const k of zhKeys) if (!enKeys.has(k)) { console.error(`FAIL key '${k}' missing in en`); failures++; }
+for (const k of enKeys) {
+  const en = k.split('.').reduce((o, p) => o?.[p], langs.en.merged);
+  const zh = k.split('.').reduce((o, p) => o?.[p], langs.zh.merged);
+  if (typeof en === 'string' && typeof zh === 'string') {
+    const placeholders = value => (value.match(/\{\{[^{}]+\}\}/g) ?? []).sort().join('|');
+    if (placeholders(en) !== placeholders(zh)) { console.error(`FAIL placeholders differ in zh: '${k}'`); failures++; }
+  }
+}
 for (const k of faKeys) {
   const fa = k.split('.').reduce((o, p) => o?.[p], langs.fa.merged);
   const en = k.split('.').reduce((o, p) => o?.[p], langs.en.merged);

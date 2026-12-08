@@ -59,3 +59,7 @@ Create a fresh folder with README.md and hello.txt, then use Open Folder. Check 
 ![Folder trust prompt in Antigravity IDE on Windows; Explorer contains only demo files. No trust or permission choice was approved during this capture.](../../../apps/desktop/public/tutorials/screenshots/antigravity-folder-trust.webp)
 
 Make your own trust decision based on the folder contents; granting trust to the entire parent folder is unnecessary for this exercise. This image demonstrates opening the folder and displaying the prompt, not successful account, model or agent access. The agent panel failed to initialize during this local run; distinguish that failure from the editor opening.
+
+## Antigravity command line
+
+For terminal use, install Antigravity CLI separately using the [official guide](https://antigravity.google/docs/cli-getting-started) and check `agy --version`. The CLI is not required by the IDE; service access from Iran has not been tested.

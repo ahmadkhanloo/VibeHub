@@ -40,7 +40,7 @@ test('new tutorials arrive from the feed, survive offline reload and reject malf
   await expect(page.getByRole('heading', { name: 'Fixture Extension', exact: true })).toBeVisible();
   await page.evaluate(() => { sessionStorage.removeItem('offline'); (window as any).__mock.emptyLearning = true; });
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
-  await expect(page.getByText('No guides in this list', { exact: true })).toBeVisible();
+  await expect(page.getByText('No lessons in this list', { exact: true })).toBeVisible();
   await page.evaluate(async () => { const data = await import('/src/lib/catalog.ts'); data.clearContentCache(); });
   await page.evaluate(() => sessionStorage.setItem('offline', '1'));
   await page.reload();

@@ -72,13 +72,14 @@ export function installMockNative({ scenario, language, onboardingDone, version 
           )
             throw Error("Simulated native failure");
           switch (cmd) {
+            case "open_installed_apps": return;
             case "codex_accounts":
               if (scenario === 'codex-expired-account') {
                 if (args.action === 'login') state.loginPending = true;
                 if (args.action === 'cancel') state.loginPending = false;
                 return {
                   cliReady: true, loginPending: !!state.loginPending, settings: { enabled: false, threshold: 1 },
-                  accounts: [{ id: 'account-expired', name: 'Work', email: 'work@example.invalid', errorCode: 'loginRequired', windows: [] }],
+                  accounts: [{ id: 'account-expired', name: 'Work', email: 'work@example.invalid', errorCode: 'loginRequired', errorAt: 1795676207, windows: [] }],
                 };
               }
               if (scenario === 'codex-login-pending') {

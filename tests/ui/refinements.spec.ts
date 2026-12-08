@@ -23,7 +23,7 @@ test('global search keeps Ctrl+K and appearance uses the preview gallery and ind
 
 test('Persian brand and tooltip support focus, Escape and touch click', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
-  await page.goto('/');
+  await page.goto('/accounts');
   const help = page.locator('.vh-info-button').first();
   await help.focus();
   await expect(page.getByRole('tooltip')).toBeVisible();

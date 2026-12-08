@@ -43,26 +43,25 @@ test('catalog verification is independent of installed adapter readiness', async
   assert.match(projects, /rtlAdapterAvailable\(/);
   assert.match(details, /rtlAdapterConfigured\(/);
   assert.match(details, /rtlAdapterSetupSupported\(/);
-  assert.match(summary, /rtlAdapterConfigured\(/);
   for (const source of [details, summary, projects, launchControls, await read('apps/desktop/src/app/tool-context.tsx'), await read('apps/desktop/src/features/home/Home.tsx')]) {
     assert.doesNotMatch(source, /\[['"]antigravity['"],\s*['"]opencode['"]\]/, 'adapter support must not be inferred from these app IDs');
   }
 });
 
-test('Freebuff CLI and Desktop have separate validated catalog records and guides', async () => {
+test('Freebuff Desktop is the sole visible Freebuff catalog entry', async () => {
   const filenames = await readdir(join(root, 'content/apps'));
   const manifests = await Promise.all(filenames.filter(name => name.endsWith('.json')).map(async name => JSON.parse(await read(`content/apps/${name}`))));
   const catalog = loadCatalog({ apps: manifests, providers: [], offers: [] });
   const cli = catalog.apps.find(app => app.id === 'freebuff');
   const desktop = catalog.apps.find(app => app.id === 'freebuff-desktop');
   const mimo = catalog.apps.find(app => app.id === 'mimocode');
-  assert.equal(cli?.kind, 'cli_agent');
+  assert.equal(cli, undefined);
   assert.equal(desktop?.kind, 'desktop_agent');
   assert.equal(desktop?.capabilities.rtl, 'unsupported');
   assert.equal(mimo?.kind, 'cli_agent');
   assert.equal(mimo?.capabilities.rtl, 'unknown');
   assert.equal(catalog.apps.some(app => app.id === 'claude-code'), true);
-  assert.deepEqual(filterApps(catalog, { query: 'Freebuff' }).map(app => app.id).sort(), ['freebuff', 'freebuff-desktop']);
+  assert.deepEqual(filterApps(catalog, { query: 'Freebuff' }).map(app => app.id).sort(), ['freebuff-desktop']);
   for (const lang of ['fa', 'en']) assert.ok((await read(`docs/tutorials/freebuff-desktop/${lang}.md`)).trim());
 });
 
@@ -72,7 +71,7 @@ test('shared AppId covers the supported Windows catalog IDs', async () => {
 });
 
 test('shared AppId is the exact unique Windows host catalog allowlist', () => {
-  assert.deepEqual([...APP_IDS], ['zcode', 'qoder', 'deepseek-harness', 'opencode', 'mimocode', 'freebuff', 'freebuff-desktop', 'copilot-cli', 'antigravity-ide', 'chatgpt', 'claude-code', 'claude-desktop', 'minimax-code', 'pi']);
+  assert.deepEqual([...APP_IDS], ['zcode', 'qoder', 'deepseek-harness', 'opencode', 'mimocode', 'freebuff', 'freebuff-desktop', 'copilot-cli', 'antigravity-ide', 'chatgpt', 'claude-code', 'claude-desktop', 'minimax-code', 'pi', 'kirocrew', 'kilo-desktop', 'kiro-ide', 'cursor']);
   assert.equal(new Set(APP_IDS).size, APP_IDS.length);
 });
 

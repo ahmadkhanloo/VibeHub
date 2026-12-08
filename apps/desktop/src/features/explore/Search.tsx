@@ -4,16 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { normalizeSearch } from '@core';
 import { articleBody, useCatalog } from '@/lib/catalog';
 import { Input, PageHeader } from '@/components/ui';
-import { SearchScope } from './SearchScope';
+import { SearchScope, type SearchScopeValue } from './SearchScope';
 import { isReference } from '@/features/learning/sections';
+import { contentLanguage, contentText } from '@/lib/content-language';
 
-type Text = { fa: string; en: string };
+type Text = { fa: string; en: string; zh?: string };
 type Entry = { group: string; id: string; title: Text; category?: Text; summary?: Text; body?: Text; to: string };
 const both = (value: string): Text => ({ fa: value, en: value });
 const words = (value: string) => normalizeSearch(value)
   .normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[\u200c\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
-const flatten = (value?: Text) => value ? words(value.fa + ' ' + value.en) : '';
+const flatten = (value?: Text) => value ? words(value.fa + ' ' + value.en + ' ' + contentText(value, 'zh')) : '';
 type Articles = ReturnType<typeof useCatalog>['articles'];
 type BodyIndex = { values: Map<string, { text: Text; normalized: string }>; incomplete: boolean };
 const bodies = new WeakMap<Articles, Promise<BodyIndex>>();
@@ -25,11 +26,11 @@ function loadBodies(articles: Articles) {
   let next = 0;
   const load = async () => {
     for (let article = articles[next++]; article; article = articles[next++]) {
-      const [fa, en] = await Promise.allSettled([articleBody(article, 'fa'), articleBody(article, 'en')]);
+      const [fa, en, zh] = await Promise.allSettled([articleBody(article, 'fa'), articleBody(article, 'en'), articleBody(article, 'zh')]);
       items.push({
         id: article.id,
-        text: { fa: fa.status === 'fulfilled' ? fa.value : '', en: en.status === 'fulfilled' ? en.value : '' },
-        incomplete: fa.status === 'rejected' || en.status === 'rejected',
+        text: { fa: fa.status === 'fulfilled' ? fa.value : '', en: en.status === 'fulfilled' ? en.value : '', zh: zh.status === 'fulfilled' ? zh.value : '' },
+        incomplete: fa.status === 'rejected' || en.status === 'rejected' || zh.status === 'rejected',
       });
     }
   };
@@ -42,10 +43,10 @@ function loadBodies(articles: Articles) {
   return pending;
 }
 
-export function SearchResults({ query, learning = false, onSelect }: { query: string; learning?: boolean; onSelect?: () => void }) {
+export function SearchResults({ query, scope = 'all', onSelect }: { query: string; scope?: SearchScopeValue; onSelect?: () => void }) {
   const { t, i18n } = useTranslation(['ux', 'nav', 'learning', 'common', 'workshop']);
   const catalog = useCatalog();
-  const lang = i18n.language.startsWith('fa') ? 'fa' : 'en';
+  const lang = contentLanguage(i18n.language);
   const [loaded, setLoaded] = useState<BodyIndex & { articles: Articles }>();
   const needle = words(query);
   const querying = !!needle;
@@ -59,21 +60,21 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
   }, [catalog.articles, querying]);
   const indexed = useMemo(() => {
     const entries: Entry[] = [
-      ...catalog.articles.map(item => ({
+      ...catalog.articles.filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
         group: isReference(item) ? 'learning:referenceView' : 'searchLessons',
         id: item.id, title: item.title, summary: item.summary, category: catalog.categories.find(category => category.id === item.category)?.title,
         to: '/learning/' + encodeURIComponent(item.id),
       })),
-      ...catalog.news.map(item => ({
+      ...(scope === 'all' ? catalog.news : []).map(item => ({
         group: 'searchNews', id: item.id, title: item.title, summary: item.summary, body: item.body,
         to: '/learning?view=news&news=' + encodeURIComponent(item.id),
       })),
-      ...catalog.offers.map(item => ({
+      ...(scope === 'all' ? catalog.offers : []).map(item => ({
         group: 'searchOffers', id: item.offerId, title: item.title, summary: item.summary,
         to: '/learning?view=news&offer=' + encodeURIComponent(item.offerId),
       })),
     ];
-    if (!learning) {
+    if (scope === 'all') {
       entries.push(
         ...catalog.apps.map(app => ({ group: 'searchApps', id: app.id, title: both(app.name), summary: app.summary, to: '/app/' + app.id })),
         ...catalog.providers.map(provider => ({ group: 'services', id: provider.id, title: both(provider.name), summary: provider.notes, to: '/connections/api?provider=' + provider.id })),
@@ -84,12 +85,12 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
           ['settings', 'nav:settings', '/settings'], ['updates', 'ux:updatesTab', '/settings?section=updates'],
           ['support', 'ux:supportTab', '/settings?section=support'], ['workshop', 'workshop:title', '/workshop'],
         ] as const).map(([id, key, to]) => ({
-          group: 'searchPages', id, title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }) }, to,
+          group: 'searchPages', id, title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }), zh: t(key, { lng: 'zh' }) }, to,
         })),
       );
     }
     return entries.map(entry => ({ ...entry, name: words(entry.id) + ' ' + flatten(entry.title), summaryText: flatten(entry.summary) + ' ' + flatten(entry.category), bodyText: flatten(entry.body) }));
-  }, [catalog, learning, t]);
+  }, [catalog, scope, t]);
   const articleBodies = loaded?.articles === catalog.articles ? loaded.values : undefined;
   if (!needle) return <p className="text-sm text-muted">{t('searchHint')}</p>;
   const terms = [...new Set(needle.split(/\s+/))];
@@ -114,13 +115,13 @@ export function SearchResults({ query, learning = false, onSelect }: { query: st
     {[...groups].map(([group, results]) => <section key={group} aria-label={t(group)}>
       <h3 className="vh-section-title">{t(group)}</h3>
       <ul>{results.map(({ entry, body }) => {
-        const matchingLine = body?.[lang].split(/\n+/).find(line => terms.some(term => words(line).includes(term)));
+        const matchingLine = body && contentText(body, lang).split(/\n+/).find(line => terms.some(term => words(line).includes(term)));
         const excerpt = matchingLine?.trim().replace(/^[#>\s-]+/, '')
           .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').slice(0, 180);
         return <li key={entry.id}><Link className="vh-search-result" to={entry.to} onClick={onSelect}>
-          <strong><bdi>{entry.title[lang]}</bdi></strong>
-          {entry.category && <small>{entry.category[lang]}</small>}
-          {(excerpt || entry.summary?.[lang]) && <span><bdi>{excerpt || entry.summary?.[lang]}</bdi></span>}
+          <strong><bdi>{contentText(entry.title, lang)}</bdi></strong>
+          {entry.category && <small>{contentText(entry.category, lang)}</small>}
+          {(excerpt || entry.summary) && <span><bdi>{excerpt || (entry.summary && contentText(entry.summary, lang))}</bdi></span>}
         </Link></li>;
       })}</ul>
     </section>)}
@@ -131,7 +132,7 @@ export function SearchPage() {
   const { t } = useTranslation('ux');
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
-  const scope = params.get('scope') === 'learning' ? 'learning' : 'all';
+  const scope: SearchScopeValue = params.get('scope') === 'learning' ? 'learning' : params.get('scope') === 'reference' ? 'reference' : 'all';
   return <div className="vh-search-page space-y-4">
     <PageHeader title={t('searchResults')} />
     <div className="vh-search-form max-w-xl">
@@ -149,11 +150,11 @@ export function SearchPage() {
       />
       <SearchScope value={scope} onChange={value => {
         const next = new URLSearchParams(params);
-        if (value === 'learning') next.set('scope', value);
+        if (value !== 'all') next.set('scope', value);
         else next.delete('scope');
         setParams(next, { replace: true });
       }} />
     </div>
-    <SearchResults query={query} learning={scope === 'learning'} />
+    <SearchResults query={query} scope={scope} />
   </div>;
 }

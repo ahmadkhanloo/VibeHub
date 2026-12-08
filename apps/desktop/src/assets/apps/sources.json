@@ -1,7 +1,12 @@
 {
-  "reviewedOn": "2026-11-04",
+  "reviewedOn": "2026-11-25",
   "notice": "Brand marks belong to their respective owners and identify the listed third-party applications.",
   "assets": [
+    {
+      "file": "codex.png",
+      "source": "https://openai.com/index/introducing-the-codex-app/",
+      "note": "Original Codex logomark from the signed OpenAI.Codex Windows package (webview asset)."
+    },
     {
       "file": "zcode.png",
       "source": "https://zcode.z.ai/",
@@ -51,6 +56,31 @@
       "file": "chatgpt.svg",
       "source": "https://github.com/openai/openai-realtime-console/blob/main/client/assets/openai-logomark.svg",
       "note": "Unmodified official OpenAI logomark, retrieved using the GitHub contents API; brand guidance https://openai.com/brand/."
+    },
+    {
+      "file": "kilo.png",
+      "source": "https://raw.githubusercontent.com/Kilo-Org/kilo-desktop/main/apps/desktop/assets/icon.png",
+      "note": "Official project asset."
+    },
+    {
+      "file": "kirocrew.png",
+      "source": "https://raw.githubusercontent.com/kirodotdev/KiroCrew/main/src/kiro_crew/static/kirocrew-logo.png",
+      "note": "Official project asset."
+    },
+    {
+      "file": "pi.svg",
+      "source": "https://raw.githubusercontent.com/earendil-works/pi-website/main/src/favicon.svg",
+      "note": "Official project asset."
+    },
+    {
+      "file": "copilot.svg",
+      "source": "https://raw.githubusercontent.com/primer/octicons/main/icons/copilot-24.svg",
+      "note": "Official project asset."
+    },
+    {
+      "file": "kiro.png",
+      "source": "https://kiro.dev/downloads/",
+      "note": "Unmodified asset from installed official Kiro IDE resources/app/resources/win32/code_150x150.png."
     }
   ]
 }

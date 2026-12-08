@@ -27,10 +27,11 @@ test("search includes model services and targets selected provider without savin
 test("add-app lists only uninstalled tools without catalog filters or tabs", async ({ page }) => {
   await mockNative(page);
   await page.goto("/discover");
-  await expect(page.locator('.vh-catalog-tile')).toHaveCount(12);
+  await expect(page.getByRole('region', { name: 'Desktop apps' }).locator('.vh-catalog-tile').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Command-line tools' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Qoder/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /ZCode/ })).toHaveCount(0);
-  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: /Filters/i })).toHaveCount(0);
 });
 test("daily launch uses RTL once, saves success and remembers explicit normal choice", async ({

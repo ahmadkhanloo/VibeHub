@@ -74,3 +74,24 @@ test('missing bundled RTL offers the full installer without claiming setup succe
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'plugin:opener|open_url').map((call: any) => call.args.url))).toContain('https://github.com/ahmadkhanloo/VibeHub/releases');
   expect(await page.evaluate(() => (window as any).__mock.calls.some((call: any) => call.cmd === 'rtl_setup'))).toBe(false);
 });
+
+
+test('a bundled RTL control can recover from an inventory IPC error', async ({ page }) => {
+  await mockNative(page);
+  await page.addInitScript(() => {
+    const host = window as any;
+    const original = host.__TAURI_INTERNALS__.invoke;
+    host.__rtlUnavailable = true;
+    host.__TAURI_INTERNALS__.invoke = async (command: string, args: unknown) => {
+      if (command === 'rtl_components' && host.__rtlUnavailable) throw new Error('test inventory failure');
+      return original(command, args);
+    };
+  });
+  await page.goto('/');
+  const card = page.getByTestId('app-tile-zcode');
+  await card.getByRole('button', { name: 'Check RTL for ZCode' }).click();
+  await expect(page.getByRole('dialog')).toContainText('RTL status for ZCode is unavailable');
+  await page.evaluate(() => { (window as any).__rtlUnavailable = false; });
+  await page.getByRole('dialog').getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(card.getByRole('button', { name: 'Run RTL ZCode' })).toBeVisible();
+});

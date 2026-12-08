@@ -11,6 +11,7 @@ import { ipc } from '@/services/ipc';
 import { useSettings } from '@/app/settings';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { OfferView } from '@catalog';
+import { contentLanguage, contentText } from '@/lib/content-language';
 
 type Tab = 'news' | 'offers';
 type OfferState = 'active' | 'upcoming' | 'expired';
@@ -24,7 +25,7 @@ function readIds(key: string): string[] {
 
 function formatDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(value);
-  return Number.isNaN(+date) ? value : date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US');
+  return Number.isNaN(+date) ? value : date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US', /^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: 'UTC' } : undefined);
 }
 
 function freshSource(offer: OfferView) {
@@ -35,9 +36,16 @@ function freshSource(offer: OfferView) {
 export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
   const { t, i18n } = useTranslation(['offers', 'common']);
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
+  const displayLanguage = contentLanguage(i18n.resolvedLanguage);
+  const text = (value: { fa: string; en: string }) => contentText(value, displayLanguage);
   const { settings, update } = useSettings();
   const catalog = useCatalog();
-  const offers = useMemo(() => classifyOffers(catalog.offers), [catalog.offers]);
+  const [offerClock, setOfferClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setOfferClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const offers = useMemo(() => classifyOffers(catalog.offers, new Date(offerClock)), [catalog.offers, offerClock]);
   const [params, setParams] = useSearchParams();
   const chosenNews = params.get('news');
   const chosenOffer = params.get('offer');
@@ -148,9 +156,9 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
         const key = `${item.id}:${item.checkedAt}`;
         const unread = !readNews.includes(key);
         const appName = item.appId ? catalog.apps.find(app => app.id === item.appId)?.name ?? item.appId : t('appNews');
-        return <Disclosure id={'news-' + item.id} key={item.id + (item.id === chosenNews ? "-selected" : "")} defaultOpen={item.id === chosenNews} title={<span className="vh-news-summary"><span><h2>{item.title[lang]}</h2><span className="vh-news-teaser">{item.summary[lang]}</span><span>{t('publishedAt')}: {formatDate(item.publishedAt, lang)}</span></span><span className="flex items-center gap-2"><span>{appName}</span>{unread && <Badge tone="primary">{t('unread')}</Badge>}</span></span>}>
+        return <Disclosure id={'news-' + item.id} key={item.id + (item.id === chosenNews ? "-selected" : "")} defaultOpen={item.id === chosenNews} title={<span className="vh-news-summary"><span><h2>{text(item.title)}</h2><span className="vh-news-teaser">{text(item.summary)}</span><span>{t('publishedAt')}: {formatDate(item.publishedAt, lang)}</span></span><span className="flex items-center gap-2"><span>{appName}</span>{unread && <Badge tone="primary">{t('unread')}</Badge>}</span></span>}>
           <div className="vh-news-reader">
-            <MarkdownContent source={item.body[lang]} onError={setError} />
+            <MarkdownContent source={text(item.body)} onError={setError} />
             <div><span>{t('sourceChecked')}: {formatDate(item.checkedAt, lang)}</span><button type="button" className="text-primary hover:underline" onClick={() => void openUrl(item.sourceUrl).catch(setError)}>{t('sourceUrl')}</button>{unread && <Button size="sm" variant="ghost" onClick={() => setRead('vibehub.readNews.v1', [...readNews, key], setReadNews)}>{t('markRead')}</Button>}</div>
           </div>
         </Disclosure>;
@@ -163,12 +171,12 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
       {filteredOffers.length ? <div className="vh-news-list">{filteredOffers.map(offer => {
         const unread = !readOffers.includes(offer.offerId);
         const fresh = freshSource(offer);
-        return <Disclosure id={'offer-' + offer.offerId} key={offer.offerId + (offer.offerId === chosenOffer ? "-selected" : "")} defaultOpen={offer.offerId === chosenOffer} title={<span className="vh-news-summary"><span><h2>{offer.title[lang]}</h2><span>{t(offer.state)}{offer.endAt ? ` · ${t('expires')}: ${formatDate(offer.endAt, lang)}` : ''}</span>{offer.checkedAt && <span className="vh-news-review-date">{t('sourceChecked')}: {formatDate(offer.checkedAt, lang)}</span>}</span><span className="flex flex-wrap items-center gap-2"><Badge tone={fresh ? 'success' : 'warning'}>{fresh ? t('verified') : t('reportedNeedsCheck')}</Badge>{unread && <Badge tone="primary">{t('unread')}</Badge>}</span></span>}>
+        return <Disclosure id={'offer-' + offer.offerId} key={offer.offerId + (offer.offerId === chosenOffer ? "-selected" : "")} defaultOpen={offer.offerId === chosenOffer} title={<span className="vh-news-summary"><span><h2>{text(offer.title)}</h2><span>{t(offer.state)}{offer.endAt ? ` · ${t('expires')}: ${formatDate(offer.endAt, lang)}` : ''}</span>{offer.checkedAt && <span className="vh-news-review-date">{t('sourceChecked')}: {formatDate(offer.checkedAt, lang)}</span>}</span><span className="flex flex-wrap items-center gap-2"><Badge tone={fresh ? 'success' : 'warning'}>{fresh ? t('verified') : t('reportedNeedsCheck')}</Badge>{unread && <Badge tone="primary">{t('unread')}</Badge>}</span></span>}>
           <div className="vh-news-reader">
-            <p>{offer.summary[lang]}</p>
+            <p>{text(offer.summary)}</p>
             {offer.benefit && <p><bdi>{offer.benefit.quantity ?? ''} {offer.benefit.model ?? ''}</bdi> {t('benefitUnits.' + offer.benefit.unit)}</p>}
             {offer.eligibility && <p dir="auto">{offer.eligibility}</p>}
-            {offer.regionNotes && <p>{offer.regionNotes[lang]}</p>}
+            {offer.regionNotes && <p>{text(offer.regionNotes)}</p>}
             {offer.claim?.required && <p>{t('manualClaim')} {offer.claim.dailyAt && <bdi>{offer.claim.dailyAt} ({offer.claim.timeZone})</bdi>}</p>}
             <p className={fresh ? 'text-success' : 'text-warning'}>{fresh ? t('sourceFresh') : t('sourceStale')}{offer.checkedAt && ` · ${formatDate(offer.checkedAt, lang)}`}</p>
             <div className="flex flex-wrap items-center gap-3"><Button size="sm" onClick={() => void openUrl(offer.claim?.url ?? offer.sourceUrl).catch(setError)}>{offer.claim ? t('claimPage') : t('sourceUrl')}<span className="ltr-tech text-xs">{new URL(offer.sourceUrl).host}</span></Button>{unread && <Button size="sm" variant="ghost" onClick={() => setRead('vibehub.readOffers', [...readOffers, offer.offerId], setReadOffers)}>{t('markRead')}</Button>}</div>

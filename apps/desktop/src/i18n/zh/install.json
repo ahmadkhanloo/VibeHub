@@ -1,0 +1,31 @@
+{
+  "wizard": {
+    "title": "引导式安装",
+    "checking": "检查先决条件",
+    "choosing": "选择值得信赖的来源",
+    "installing": "下载并安装",
+    "verifying": "检测与验证"
+  },
+  "vendor": "供应商",
+  "method": "安装方法",
+  "winget": "winget（官方Windows包）",
+  "npm": "npm（官方 Node 包）",
+  "official": "来自供应商网站的官方安装程序",
+  "guideOnly": "手动引导",
+  "permissions": "所需权限",
+  "destination": "目的地",
+  "recovery": "恢复：失败时，重新运行相同的步骤；没有删除任何内容。",
+  "abort": "中止",
+  "openLogs": "打开日志",
+  "manualGuide": "手动引导",
+  "runWinget": "跑卫",
+  "runNpm": "运行 npm",
+  "alreadyInstalled": "已安装 — 启动而不是重新安装。",
+  "wingetMissing": "winget 不可用；使用官方安装程序或手册指南。",
+  "npmMissing": "npm 不可用；使用另一种官方方法。",
+  "opencodeConflict": "OpenCode 1/2 冲突：`opencode` 命令已存在。没有任何内容会自动覆盖；需要您做出决定。",
+  "installStarted": "安装开始...",
+  "installDone": "安装并检测到。",
+  "installFailed": "安装失败",
+  "verifyingAfter": "检测全新安装..."
+}

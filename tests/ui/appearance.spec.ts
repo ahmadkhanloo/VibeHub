@@ -25,7 +25,7 @@ test('the shell is one command bar with a grouped sidebar', async ({ page }) => 
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(page.locator('.vh-nav .sr-only')).toHaveCount(2);
   await expect(page.locator('.vh-nav-sep')).toHaveCount(2);
-  for (const label of ['Apps', 'Helper tools', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides', 'News']) {
+  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides', 'News']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
   // Every rail row stays on one line, so the group rhythm is predictable.
@@ -39,17 +39,13 @@ test('each app tile carries one primary action and unclipped metadata', async ({
   await page.goto('/');
   await settle(page);
 
-  const tiles = page.locator('.vh-app-tile');
+  const tiles = page.locator('#inventory-desktop').getByTestId(/^app-tile-/);
   expect(await tiles.count()).toBeGreaterThan(0);
   for (const tile of await tiles.all()) {
-    await expect(tile.locator('.vh-button-primary')).toHaveCount(1);
+    await expect(tile.locator('.vh-launch-actions .vh-button-primary')).toHaveCount(1);
     const run = tile.locator('.vh-launch-actions > button').first();
     await expect(run).toBeVisible();
-    // A settled install shows no status at all; when a state is shown it is a quiet
-    // dot + word, never a filled pill competing with the launch button.
-    for (const status of await tile.locator('.vh-app-status').all()) {
-      expect(await status.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-    }
+    await expect(tile.getByText('نصب‌شده', { exact: true })).toHaveCount(0);
   }
 
   for (const width of [1280, 960]) {

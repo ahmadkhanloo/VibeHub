@@ -105,7 +105,7 @@ export function QuotaPanel({ apps }: { apps?: QuotaAppId[] }) {
       <h2 className="text-lg font-bold">{t('quota.title')}</h2>
       {busy && <Spinner />}
       <div className="ms-auto flex flex-wrap gap-2">
-        <Button disabled={!!busy} onClick={() => void act('refresh')}>{t('quota.refresh')}</Button>
+        {shown.length > 1 && <Button disabled={!!busy} onClick={() => void act('refresh')}>{t('refreshAll')}</Button>}
       </div>
     </div>
     <p className="text-sm leading-7 text-muted">{t('quota.intro')}</p>

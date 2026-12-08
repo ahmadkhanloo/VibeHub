@@ -135,7 +135,7 @@ export function SettingsPage() {
           <div className="space-y-2 text-sm">
             <span className="block font-medium">{t('settings:appearance.language')}</span>
             <div className="vh-choice-group" role="group" aria-label={t('settings:appearance.language')}>
-              {(['fa', 'en'] as const).map(language => <button key={language} type="button" aria-pressed={settings.language === language} onClick={() => update({ language })}>{t(language === 'fa' ? 'common:languagePersian' : 'common:languageEnglish')}</button>)}
+              {(['fa', 'en', 'zh'] as const).map(language => <button key={language} type="button" aria-pressed={settings.language === language} onClick={() => update({ language })}>{language === 'zh' ? '简体中文' : t(language === 'fa' ? 'common:languagePersian' : 'common:languageEnglish')}</button>)}
             </div>
           </div>
           <div className="space-y-2 text-sm">

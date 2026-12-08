@@ -39,7 +39,7 @@
   "tcp": "1) TCP connect to the local port",
   "handshake": "2) Protocol handshake (HTTP CONNECT / SOCKS5)",
   "request": "3) Actual request through the selected route (optional, consent-based)",
-  "testAll": "Run all three tests",
+  "testAll": "Test proxy",
   "notTestable": "Tests are unavailable for this profile type",
   "testConsent": "This test sends a real request to example.com. The connection and DNS may appear in the request path. Continue?",
   "testRunning": "Testing…",

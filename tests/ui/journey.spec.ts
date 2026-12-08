@@ -26,7 +26,7 @@ test('first run opens apps and automatically scans without an onboarding wizard'
   await fixture(page, 'error', false); await page.goto('/');
   await expect(page).toHaveURL(/\/$/); await expect(page.getByRole('alert')).toBeVisible();
   await page.evaluate(() => { (window as any).journeyScenario = 'ready'; });
-  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await page.getByRole('alert').getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ZCode', exact: true })).toBeVisible();
 });
 

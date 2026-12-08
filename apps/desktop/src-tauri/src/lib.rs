@@ -2,6 +2,7 @@ mod accounts;
 mod app_accounts;
 mod claude_accounts;
 mod domain;
+mod embedded_terminal;
 mod network;
 mod quota;
 mod storage;
@@ -439,6 +440,19 @@ async fn doctor_run(app: tauri::AppHandle) -> Result<Value> {
     system::run(app, json!({"operation":"doctor"})).await
 }
 #[tauri::command]
+async fn open_installed_apps() -> Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg("ms-settings:appsfeatures")
+            .spawn()
+            .map_err(|error| format!("Could not open Windows installed apps: {error}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    Err("Windows installed apps is only available on Windows".into())
+}
+#[tauri::command]
 async fn install_winget(app: tauri::AppHandle, app_id: String) -> Result<Value> {
     system::install(app, app_id, "winget", None).await
 }
@@ -776,7 +790,12 @@ pub fn run() {
     let builder = builder;
 
     builder
+        .manage(embedded_terminal::TerminalState::default())
         .invoke_handler(tauri::generate_handler![
+            embedded_terminal::embedded_terminal_start,
+            embedded_terminal::embedded_terminal_write,
+            embedded_terminal::embedded_terminal_resize,
+            embedded_terminal::embedded_terminal_stop,
             app_version,
             codex_accounts,
             claude_accounts,
@@ -795,6 +814,7 @@ pub fn run() {
             launch_states,
             stop_rtl,
             tray_update,
+            open_installed_apps,
             install_winget,
             install_npm,
             proxy_list,

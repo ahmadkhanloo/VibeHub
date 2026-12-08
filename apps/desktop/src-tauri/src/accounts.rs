@@ -52,7 +52,7 @@ fn error_code(reason: &str) -> String {
             "loginRequired" | "network" | "timeout" | "requestFailed" | "protocol" |
             "externalChanged" | "unsupportedVersion" | "configuration" | "storage" |
             "vault" | "busy" | "desktopAmbiguous" | "rateLimited" | "accessDenied" |
-            "quotaBatchSkipped" | "quotaAuthRejected"
+            "quotaAuthRejected"
         ) => code.to_owned(),
         _ => "requestFailed".to_owned(),
     }
@@ -129,17 +129,6 @@ fn read_account_and_quota(
         quota = Err(err("quotaAuthRejected"));
     }
     Ok((account, quota))
-}
-
-fn batch_token_is_fresh(auth: &Value, timestamp: i64) -> bool {
-    auth["tokens"]["access_token"]
-        .as_str()
-        .and_then(|token| token.split('.').nth(1))
-        .and_then(|payload| URL_SAFE_NO_PAD.decode(payload.trim_end_matches('=')).ok())
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .and_then(|claims| claims["exp"].as_i64())
-        // Codex 0.148 can proactively renew at five minutes before expiry.
-        .is_some_and(|expires| expires > timestamp + 600)
 }
 
 struct Rpc {
@@ -311,7 +300,35 @@ fn probe(binary: &Path) -> Option<(u64, u64, u64)> {
     }
     parse_cli_version(&out).filter(|version| *version >= min_version())
 }
+/// A CLI that exists but cannot report a supported version is a broken install, not
+/// a missing one: the user needs a repair step, so the two cases stay distinguishable.
+struct CliProbe {
+    cli: Option<Cli>,
+    broken: bool,
+}
+fn probe_cli() -> CliProbe {
+    probe_candidates(cli_candidates())
+}
+fn probe_candidates(candidates: Vec<PathBuf>) -> CliProbe {
+    let mut broken = false;
+    for path in candidates {
+        if !path.is_file() {
+            continue;
+        }
+        if let Some(version) = probe(&path) {
+            return CliProbe {
+                cli: Some(Cli { path, version }),
+                broken: false,
+            };
+        }
+        broken = true;
+    }
+    CliProbe { cli: None, broken }
+}
 fn find_cli() -> Option<Cli> {
+    probe_cli().cli
+}
+fn cli_candidates() -> Vec<PathBuf> {
     let mut paths = Vec::new();
     for directory in std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()) {
         paths.push(directory.join("codex.exe"));
@@ -328,12 +345,7 @@ fn find_cli() -> Option<Cli> {
             paths.push(package.join(format!("vendor/{arch}/codex/codex.exe")));
         }
     }
-    paths.into_iter().find_map(|p| {
-        if !p.is_file() {
-            return None;
-        }
-        probe(&p).map(|version| Cli { path: p, version })
-    })
+    paths
 }
 fn global_home() -> Result<PathBuf> {
     if let Some(home) = std::env::var_os("CODEX_HOME").filter(|s| !s.is_empty()) {
@@ -548,6 +560,39 @@ fn migrate_threshold(state: &mut Value) -> bool {
     true
 }
 
+fn cleanup_login_home(root: &Path, home: &Path) -> Result<()> {
+    let is_login_dir = home.parent() == Some(root)
+        && home
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("login-"));
+    if !is_login_dir {
+        return Ok(());
+    }
+    let vault = delete_vault(home);
+    if home.exists() {
+        let _ = fs::remove_dir_all(home);
+    }
+    vault
+}
+
+fn cleanup_orphaned_login_homes(root: &Path) {
+    let Ok(entries) = fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir()
+            && entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with("login-"))
+        {
+            let _ = cleanup_login_home(root, &path);
+        }
+    }
+}
+
 struct Login {
     name: String,
     target_id: Option<String>,
@@ -561,10 +606,12 @@ struct Broker {
     root: PathBuf,
     global: PathBuf,
     cli: Option<Cli>,
+    cli_broken: bool,
     state: Value,
     login: Option<Login>,
     proxy: Value,
     desktop: Value,
+    cleaned_orphans: bool,
 }
 impl Broker {
     fn lease(&self) -> Result<fs::File> {
@@ -605,16 +652,18 @@ impl Broker {
         if !state["accounts"].is_array() || !state["settings"]["enabled"].is_boolean() {
             return Err(err("storage"));
         }
-        let cli = find_cli();
+        let found = probe_cli();
         Ok(Self {
             path,
             root,
             global: global_home()?,
-            cli,
+            cli: found.cli,
+            cli_broken: found.broken,
             state,
             login: None,
             proxy: json!({}),
             desktop: json!({}),
+            cleaned_orphans: false,
         })
     }
     fn save(&self) -> Result<()> {
@@ -717,7 +766,7 @@ impl Broker {
                 .unwrap()
                 .push(json!({"id":id,"name":name,
                 "email":email,"plan":null,"windows":[],"checkedAt":null,"accountCheckedAt":null,
-                "error":null,"errorCode":null,"quotaErrorCode":null}));
+                "error":null,"errorCode":null,"errorAt":null,"quotaErrorCode":null}));
         } else {
             let i = self.index(&id)?;
             if target_id.is_some() && self.state["activeId"] == id {
@@ -728,6 +777,7 @@ impl Broker {
             self.state["accounts"][i]["checkedAt"] = Value::Null;
             self.state["accounts"][i]["error"] = Value::Null;
             self.state["accounts"][i]["errorCode"] = Value::Null;
+            self.state["accounts"][i]["errorAt"] = Value::Null;
             self.state["accounts"][i]["quotaErrorCode"] = Value::Null;
         }
         self.save()?;
@@ -788,20 +838,24 @@ impl Broker {
             if success && !result.as_ref().is_err_and(|e| e == "accounts:reauthMismatch") {
                 result.as_ref().map_err(Clone::clone)?;
             }
-            let cleanup = delete_vault(&login.home);
-            fs::remove_dir(&login.home).ok(); // Codex may leave non-secret runtime files; never recursively delete them.
+            let cleanup = cleanup_login_home(&self.root, &login.home);
             result?;
             cleanup?;
         }
         Ok(())
     }
     fn refresh(&mut self, id: &str) -> Result<()> {
-        self.refresh_quota(id, true).map(|_| ())
+        self.refresh_quota(id).map(|_| ())
     }
     fn batch_ready(&self) -> bool {
-        self.cli.as_ref().is_some_and(|cli| cli.version == (0, 148, 0))
+        // The batch path needs a CLI that renews tokens proactively before expiry,
+        // which is the capability SUPPORTED introduced; a newer CLI keeps it. Pinning
+        // one patch release silently disabled batched quota refresh on every upgrade.
+        self.cli
+            .as_ref()
+            .is_some_and(|cli| cli.version >= min_version())
     }
-    fn refresh_quota(&mut self, id: &str, renew: bool) -> Result<Option<String>> {
+    fn refresh_quota(&mut self, id: &str) -> Result<Option<String>> {
         let i = self.index(id)?;
         let active =
             self.state["activeId"] == id && self.state["accounts"][i]["recoveredLogin"] != true;
@@ -826,15 +880,9 @@ impl Broker {
                 }
                 Ok(auth)
             };
-            let initial = read_auth()?;
-            if !renew && !batch_token_is_fresh(&initial, now()) {
-                return Err(err("quotaBatchSkipped"));
-            }
+            read_auth()?;
             let mut rpc = self.rpc(&home, !active)?;
-            if !renew && read_auth()? != initial {
-                return Err(err("quotaBatchSkipped"));
-            }
-            let (account, quota) = read_account_and_quota(|method, params| rpc.call(method, params), renew)?;
+            let (account, quota) = read_account_and_quota(|method, params| rpc.call(method, params), true)?;
             let auth = read_auth()?;
             self.state["accounts"][i]["plan"] = account["account"]["planType"].clone();
             self.state["accounts"][i]["accountCheckedAt"] = json!(now());
@@ -854,19 +902,18 @@ impl Broker {
             }
             Ok(())
         })();
-        if result.as_ref().is_err_and(|reason| reason == "accounts:quotaBatchSkipped") {
-            return result.map(|_| None);
-        }
         match &result {
             Err(reason) => {
                 let code = error_code(reason);
                 self.state["accounts"][i]["error"] = json!(code);
                 self.state["accounts"][i]["errorCode"] = json!(code);
+                self.state["accounts"][i]["errorAt"] = json!(now());
                 self.state["accounts"][i]["quotaErrorCode"] = Value::Null;
             }
             Ok(()) => {
                 self.state["accounts"][i]["error"] = Value::Null;
                 self.state["accounts"][i]["errorCode"] = Value::Null;
+                self.state["accounts"][i]["errorAt"] = Value::Null;
                 self.state["accounts"][i]["quotaErrorCode"] = match &quota_error {
                     Some(code) => json!(code),
                     None => Value::Null,
@@ -981,6 +1028,7 @@ impl Broker {
                 if applied_profile["errorCode"] == "loginRequired" || applied_profile["error"] == "loginRequired" {
                     applied_profile["error"] = Value::Null;
                     applied_profile["errorCode"] = Value::Null;
+                    applied_profile["errorAt"] = Value::Null;
                     applied_profile["quotaErrorCode"] = json!("quotaReadFailed");
                 }
                 committed["fingerprint"] = json!(fingerprint(&applied));
@@ -1104,7 +1152,7 @@ impl Broker {
             "id":a["id"],"name":a["name"],"email":a["email"],"plan":a["plan"],
             "windows":a["windows"],"checkedAt":a["checkedAt"],"accountCheckedAt":a["accountCheckedAt"],
             "subscriptionDate":a["subscriptionDate"],
-            "error":a["error"],"errorCode":a["errorCode"],"quotaErrorCode":a["quotaErrorCode"],
+            "error":a["error"],"errorCode":a["errorCode"],"errorAt":a["errorAt"],"quotaErrorCode":a["quotaErrorCode"],
             "recoveredLogin":a["recoveredLogin"] == true})
             })
             .collect();
@@ -1112,6 +1160,7 @@ impl Broker {
             "previousId":self.state["previousId"],"settings":self.state["settings"],"lastSwitch":self.state["lastSwitch"],"notice":self.state["notice"],"noticeAt":self.state["noticeAt"]});
         value["errorCode"] = self.state["summaryErrorCode"].clone();
         value["cliReady"] = json!(self.cli.is_some());
+        value["cliBroken"] = json!(self.cli.is_none() && self.cli_broken);
         value["quotaBatchReady"] = json!(self.batch_ready());
         value["cliVersion"] = self
             .cli
@@ -1209,18 +1258,20 @@ fn atomic_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
     result
 }
 fn notify(app: &tauri::AppHandle, reason: &str, language: &str) {
-    let fa = language == "fa";
-    let body = match (fa, reason) {
-        (true, "restartRequired") => {
+    let body = match (language, reason) {
+        ("fa", "restartRequired") => {
             "تعویض حساب Codex آماده است؛ برای راه‌اندازی مجدد، وایب‌هاب را باز کنید."
         }
-        (true, "switched") => "حساب فعال Codex تغییر کرد.",
-        (true, _) => "حساب Codex دیگری با سهمیه کافی پیدا نشد.",
-        (false, "restartRequired") => {
+        ("fa", "switched") => "حساب فعال Codex تغییر کرد.",
+        ("fa", _) => "حساب Codex دیگری با سهمیه کافی پیدا نشد.",
+        ("zh", "restartRequired") => "Codex 账户切换正在等待您在 VibeHub 中确认重新启动。",
+        ("zh", "switched") => "当前 Codex 账户已更改。",
+        ("zh", _) => "没有找到其他具有足够可用额度的 Codex 账户。",
+        (_, "restartRequired") => {
             "Codex account switch is waiting for your restart confirmation in VibeHub."
         }
-        (false, "switched") => "The active Codex account changed.",
-        (false, _) => "No other Codex account has sufficient available quota.",
+        (_, "switched") => "The active Codex account changed.",
+        (_, _) => "No other Codex account has sufficient available quota.",
     };
     let _ = app
         .notification()
@@ -1327,10 +1378,14 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
     let broker = guard.as_mut().unwrap();
     let _lease = broker.lease()?;
     broker.reload()?;
+    if !broker.cleaned_orphans && broker.login.is_none() {
+        broker.cleaned_orphans = true;
+        cleanup_orphaned_login_homes(&broker.root);
+    }
     let initial = broker.state.clone();
     if let Some(language) = payload["language"]
         .as_str()
-        .filter(|v| ["fa", "en"].contains(v))
+        .filter(|v| ["fa", "en", "zh"].contains(v))
     {
         if broker.state["language"] != language {
             broker.state["language"] = json!(language);
@@ -1351,7 +1406,11 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
     }
     match action {
         "list" => {
-            broker.cli = broker.cli.take().or_else(find_cli);
+            if broker.cli.is_none() {
+                let found = probe_cli();
+                broker.cli = found.cli;
+                broker.cli_broken = found.broken;
+            }
             broker.desktop = desktop_probe(app)?;
             if let Err(error) = broker
                 .read_initial_account()
@@ -1423,7 +1482,7 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
                     .rpc
                     .call("account/login/cancel", json!({"loginId":login.login_id}));
                 drop(login.rpc);
-                delete_vault(&login.home)?;
+                cleanup_login_home(&broker.root, &login.home)?;
             }
         }
         "import" => {
@@ -1462,15 +1521,11 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
         }
         "refreshQuota" => {
             if !broker.batch_ready() || broker.login.is_some() {
-                return Err(err("quotaBatchSkipped"));
+                return Err(err("busy"));
             }
             broker.reconcile()?;
             let id = payload["id"].as_str().ok_or_else(|| err("unknownAccount"))?;
-            let index = broker.index(id)?;
-            if broker.state["accounts"][index]["errorCode"] == "loginRequired" {
-                return Err(err("quotaBatchSkipped"));
-            }
-            let code = match broker.refresh_quota(id, false) {
+            let code = match broker.refresh_quota(id) {
                 Ok(code) => code,
                 Err(reason) => Some(error_code(&reason)),
             };
@@ -1680,10 +1735,12 @@ mod tests {
             root: profiles.0.clone(),
             global: global.0.clone(),
             cli: None,
+            cli_broken: false,
             state: json!({"accounts":[],"settings":{"enabled":false,"threshold":1}}),
             login: None,
             proxy: json!({}),
             desktop: json!({}),
+            cleaned_orphans: true,
         };
         broker.read_initial_account().unwrap();
         let id = identity(&auth).unwrap().0;
@@ -1894,10 +1951,10 @@ mod tests {
     }
     #[test]
     #[ignore = "Opt-in compatibility check with the installed CLI, synthetic credentials and loopback only"]
-    fn installed_cli_batch_quota_does_not_contact_oauth() {
+    fn installed_cli_quota_read_without_renewal_does_not_contact_oauth() {
         use std::net::TcpListener;
         let cli = find_cli().expect("Codex CLI must be installed");
-        assert_eq!(cli.version, (0, 148, 0));
+        assert!(cli.version >= min_version());
         let home = Sandbox::new();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
@@ -1908,8 +1965,6 @@ mod tests {
         let mut auth = synthetic_auth("fixture");
         let claims = URL_SAFE_NO_PAD.encode(json!({"exp":now() + 3600}).to_string());
         auth["tokens"]["access_token"] = json!(format!("e30.{claims}.e30"));
-        assert!(batch_token_is_fresh(&auth, now()));
-        assert!(!batch_token_is_fresh(&auth, now() + 3500));
         write_vault(&home.0, &auth).unwrap();
         let (sent, received) = mpsc::channel::<()>();
         let worker = std::thread::spawn(move || {
@@ -2031,10 +2086,12 @@ mod tests {
             root: profiles.0.clone(),
             global: global.0.clone(),
             cli: None,
+            cli_broken: false,
             state: json!({"accounts":[],"settings":{"enabled":false,"threshold":1}}),
             login: None,
             proxy: json!({}),
             desktop: json!({}),
+            cleaned_orphans: true,
         };
         broker.add(auth.clone(), "").unwrap();
         broker.reconcile().unwrap();
@@ -2064,10 +2121,12 @@ mod tests {
             root: profiles.0.clone(),
             global: global.0.clone(),
             cli: None,
+            cli_broken: false,
             state: json!({"accounts":[]}),
             login: None,
             proxy: json!({}),
             desktop: json!({}),
+            cleaned_orphans: true,
         };
         let id = broker.add(expired.clone(), "Primary").unwrap();
         broker.reconcile().unwrap();
@@ -2111,14 +2170,116 @@ mod tests {
             root: root.0.clone(),
             global: root.0.clone(),
             cli: None,
+            cli_broken: false,
             state: json!({"accounts":[{"id":"account-test","name":"Test","email":"test@example.invalid","tokens":{"access_token":"synthetic-secret"},"windows":[]}],"settings":{"enabled":false,"threshold":10},"fingerprint":"synthetic-fingerprint","tokens":"synthetic-secret"}),
             login: None,
             proxy: json!({}),
             desktop: json!({"running":false}),
+            cleaned_orphans: true,
         };
         let projection = broker.snapshot().to_string();
         assert!(!projection.contains("synthetic-secret"));
         assert!(!projection.contains("synthetic-fingerprint"));
         assert!(!projection.contains("tokens"));
+    }
+    #[test]
+    fn batch_quota_accepts_a_newer_cli_and_rejects_an_older_one() {
+        let profiles = Sandbox::new();
+        let mut broker = Broker {
+            path: profiles.0.join("accounts.json"),
+            root: profiles.0.clone(),
+            global: profiles.0.clone(),
+            cli: None,
+            cli_broken: false,
+            state: json!({"accounts":[]}),
+            login: None,
+            proxy: json!({}),
+            desktop: json!({}),
+            cleaned_orphans: true,
+        };
+        assert!(!broker.batch_ready());
+        broker.cli_broken = true;
+        assert!(!broker.snapshot()["cliReady"].as_bool().unwrap());
+        assert!(broker.snapshot()["cliBroken"].as_bool().unwrap());
+        for (version, expected) in [
+            ((0, 148, 0), true),
+            ((0, 173, 0), true),
+            ((0, 147, 9), false),
+        ] {
+            broker.cli = Some(Cli {
+                path: PathBuf::from("codex.exe"),
+                version,
+            });
+            broker.cli_broken = false;
+            assert_eq!(broker.batch_ready(), expected, "{version:?}");
+            assert!(!broker.snapshot()["cliBroken"].as_bool().unwrap());
+        }
+    }
+    #[test]
+    fn a_present_but_unrunnable_cli_is_reported_as_broken_not_missing() {
+        let root = Sandbox::new();
+        let missing = probe_candidates(vec![root.0.join("absent.exe")]);
+        assert!(missing.cli.is_none());
+        assert!(!missing.broken, "an absent binary is missing, not broken");
+        let binary = root.0.join("codex.exe");
+        fs::write(&binary, b"MZ").unwrap();
+        let broken = probe_candidates(vec![binary]);
+        assert!(broken.cli.is_none(), "a stub image must never count as a CLI");
+        assert!(
+            broken.broken,
+            "a present but unrunnable CLI must be reported as broken"
+        );
+    }
+    #[test]
+    fn failed_refresh_records_error_at_and_recovery_clears_it() {
+        let global = Sandbox::new();
+        let profiles = Sandbox::new();
+        let auth = synthetic_auth("stale");
+        let mut broker = Broker {
+            path: profiles.0.join("accounts.json"),
+            root: profiles.0.clone(),
+            global: global.0.clone(),
+            cli: None,
+            cli_broken: false,
+            state: json!({"accounts":[]}),
+            login: None,
+            proxy: json!({}),
+            desktop: json!({}),
+            cleaned_orphans: true,
+        };
+        let id = broker.add(auth.clone(), "Stale").unwrap();
+        let home = broker.home(&id).unwrap();
+        delete_vault(&home).unwrap();
+        assert_eq!(broker.refresh(&id), Err(err("loginRequired")));
+        assert_eq!(broker.state["accounts"][0]["errorCode"], "loginRequired");
+        assert!(broker.state["accounts"][0]["errorAt"].as_i64().is_some());
+        assert!(broker.snapshot()["accounts"][0]["errorAt"].as_i64().is_some());
+
+        broker.save_login(auth, "", Some(&id)).unwrap();
+        assert!(broker.state["accounts"][0]["errorCode"].is_null());
+        assert!(broker.state["accounts"][0]["errorAt"].is_null());
+        delete_vault(&home).unwrap();
+    }
+    #[test]
+    fn login_cleanup_removes_nested_login_dirs_and_preserves_profiles() {
+        let root = Sandbox::new();
+        let profile = root.0.join("account-1234567890abcdef12345678");
+        let login_one = root.0.join("login-one");
+        let login_two = root.0.join("login-two");
+        fs::create_dir_all(profile.join("secrets")).unwrap();
+        fs::write(profile.join("marker.txt"), b"keep").unwrap();
+        fs::create_dir_all(login_one.join(".tmp/plugins")).unwrap();
+        fs::write(login_one.join("logs_2.sqlite"), b"temp").unwrap();
+        fs::create_dir_all(login_two.join("skills")).unwrap();
+
+        cleanup_login_home(&root.0, &profile).unwrap();
+        assert!(profile.join("marker.txt").is_file());
+
+        cleanup_login_home(&root.0, &login_one).unwrap();
+        assert!(!login_one.exists());
+
+        cleanup_orphaned_login_homes(&root.0);
+        assert!(!login_two.exists());
+        assert!(profile.join("marker.txt").is_file());
     }
 }

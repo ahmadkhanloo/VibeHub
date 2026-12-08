@@ -1,115 +1,222 @@
-import { AppSummary } from '@/components/AppSummary';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RefreshCw } from 'lucide-react';
 import { useToolContext } from '@/app/tool-context';
 import { useCatalog } from '@/lib/catalog';
 import { AppLogo } from '@/components/AppLogo';
 import { CatalogRow } from '@/components/CatalogRow';
-import { LaunchControls } from '@/components/LaunchControls';
-import { Tooltip } from '@/components/Tooltip';
+import { InstalledAppCard } from '@/components/InstalledAppCard';
+import { RunTerminalButton } from '@/components/RunTerminalButton';
+import { HELPER_CATEGORIES, HelperCatalogGuide, ToolCards, useToolchainStatus } from '@/components/ToolCards';
+import { InventoryList, InventoryRow } from '@/components/Inventory';
 import { Button, EmptyState, ErrorNotice, PageHeader, Spinner } from '@/components/ui';
-import { useSettings } from '@/app/settings';
+import { ipc, type AccountsSnapshot } from '@/services/ipc';
 
-type WorkspaceView = 'installed' | 'available';
+function useCodexInventoryAccounts() {
+  const { t } = useTranslation('accounts');
+  const [data, setData] = useState<AccountsSnapshot | null>(null);
+  useEffect(() => {
+    let active = true;
+    const read = () => { if (document.visibilityState === 'visible') void ipc.codexAccounts('list').then(value => { if (active) setData(value); }).catch(() => { if (active) setData(null); }); };
+    read();
+    const timer = setInterval(read, 15000);
+    document.addEventListener('visibilitychange', read);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', read); };
+  }, []);
+  const control = <Link className="vh-button vh-button-secondary vh-account-button" to="/accounts">{t('manageAccounts')}</Link>;
+  return { cliReady: data?.cliReady, control };
+}
 
-// Launchable agents are grouped by how they are usually run.
-type HomeGroup = 'apps' | 'terminal';
-const HOME_GROUPS = ['apps', 'terminal'] as const;
-const groupOfApp = ({ id, kind }: { id: string; kind: string }): HomeGroup =>
-  kind === 'cli_agent' && id !== 'mimocode' && id !== 'freebuff' ? 'terminal' : 'apps';
-const groupKey = (group: HomeGroup) => group === 'apps' ? 'ux:groupApps' : 'ux:groupTerminal';
+const VIEWS = ['installed', 'available'] as const;
+const ORDER_KEY = 'vibehub.app-order.v1';
+function readOrder(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]');
+    return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string'))] : [];
+  } catch { return []; }
+}
 
-export function HomePage() {
-  const { t, i18n } = useTranslation(['ux', 'workbench', 'apps']);
-  const { settings } = useSettings();
+export function HelperToolsPage() {
+  const { t } = useTranslation('tools');
+  const status = useToolchainStatus();
+  const [params, setParams] = useSearchParams();
+  const categories = HELPER_CATEGORIES;
+  const category = categories.find(item => item === params.get('category')) ?? 'testing';
+  const selectedTool = params.get('tool');
+  return <div className="vh-workspace vh-inventory-page">
+    <PageHeader title={t('inventory.helpers')} />
+    {selectedTool ? <><Button size="sm" onClick={() => setParams(category === 'testing' ? {} : { category })}>{t('helperBack')}</Button><HelperCatalogGuide id={selectedTool} /></> : <>
+    <nav className="vh-helper-categories" aria-label={t('helperCategories')}>
+      {categories.map(item => <button key={item} type="button" aria-pressed={category === item} onClick={() => setParams(item === 'testing' ? {} : { category: item })}>{t(`helperCategory.${item}`)}</button>)}
+    </nav>
+    <section aria-label={t('inventory.helpers')}>
+      <ToolCards status={status} category={category} />
+    </section>
+    </>}
+  </div>;
+}
+
+export function HomePage({ terminal = false }: { terminal?: boolean }) {
+  const { t, i18n } = useTranslation(['ux', 'tools']);
   const ctx = useToolContext();
   const catalog = useCatalog();
+  const { cliReady, control } = useCodexInventoryAccounts();
+  const [order, setOrder] = useState(readOrder);
+  const [columns, setColumns] = useState(1);
+  const inventoryRef = useRef<HTMLElement>(null);
+  const drag = useRef<{ id: string; pointer: number; x: number; y: number; timer: ReturnType<typeof setTimeout>; active: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
-  // One page, two views: what is installed and what can still be added. The view lives in
-  // the URL so the browser history and the shell's search link keep working.
-  const view: WorkspaceView = params.get('view') === 'available' ? 'available' : 'installed';
-  const installedIds = new Set(ctx.apps.filter(app => app.installed).map(app => app.id));
-  const tools = ctx.apps.filter(app => app.installed && catalog.apps.some(entry => entry.id === app.id)).map(tool => ({
-      ...tool, name: catalog.apps.find(app => app.id === tool.id)?.name ?? tool.id,
-      app: catalog.apps.find(app => app.id === tool.id), kind: 'app' as const,
-    }));
-  const available = ctx.detectionFailed ? [] : catalog.apps.filter(app => !installedIds.has(app.id));
-  const installedGroups = HOME_GROUPS.map(id => ({ id, items: tools.filter(tool => groupOfApp(tool.app!) === id) })).filter(group => group.items.length > 0);
-  const availableGroups = HOME_GROUPS.map(id => ({ id, items: available.filter(app => groupOfApp(app) === id) })).filter(group => group.items.length > 0);
-
-  const setView = (next: WorkspaceView) => setParams(current => {
-    const params = new URLSearchParams(current);
-    params.delete('q');
-    if (next === 'available') params.set('view', 'available'); else params.delete('view');
-    return params;
+  const view = VIEWS.find(value => value === params.get('view')) ?? 'installed';
+  const installed = new Map(ctx.apps.filter(app => app.installed).map(app => [app.id, app]));
+  const apps = catalog.apps.filter(app => (app.kind === 'cli_agent') === terminal);
+  const ready = apps.filter(app => installed.has(app.id));
+  const available = ctx.detectionFailed ? [] : apps.filter(app => !installed.has(app.id));
+  const displayed = (view === 'installed' ? ready : available).sort((a, b) => {
+    const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
+    return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+  });
+  const showCodex = terminal && (view === 'installed' ? cliReady !== false : cliReady === false);
+  useEffect(() => {
+    const cancelPending = () => {
+      if (!drag.current) return;
+      clearTimeout(drag.current.timer);
+      drag.current = null;
+      setDragging(null);
+      setDropTarget(null);
+      suppressClick.current = false;
+    };
+    window.addEventListener('pointerup', cancelPending);
+    window.addEventListener('pointercancel', cancelPending);
+    return () => { window.removeEventListener('pointerup', cancelPending); window.removeEventListener('pointercancel', cancelPending); if (drag.current) clearTimeout(drag.current.timer); };
+  }, []);
+  useEffect(() => {
+    const section = inventoryRef.current;
+    const grid = section?.querySelector<HTMLElement>('.vh-inventory-cards');
+    if (!grid) { setColumns(1); return; }
+    const updateColumns = () => {
+      const tracks = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(track => Number.parseFloat(track) > 0);
+      setColumns(Math.max(1, tracks.length));
+    };
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(grid);
+    updateColumns();
+    return () => observer.disconnect();
+  }, [terminal, view, displayed.length]);
+  const move = (id: string, delta: number) => {
+    const from = displayed.findIndex(app => app.id === id);
+    const other = displayed[from + delta];
+    if (!other) return;
+    const all = [...order, ...apps.map(app => app.id).filter(key => !order.includes(key))];
+    const a = all.indexOf(id), b = all.indexOf(other.id);
+    all[a] = other.id;
+    all[b] = id;
+    setOrder(all);
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(all)); } catch { /* order remains available this session */ }
+  };
+  const setView = (next: string) => setParams(current => {
+    const query = new URLSearchParams(current);
+    if (next === 'installed') query.delete('view'); else query.set('view', next);
+    return query;
   });
 
-  const formatCount = new Intl.NumberFormat(i18n.language);
-  const groupHeading = (group: { id: HomeGroup; items: unknown[] }) => {
-    const count = formatCount.format(group.items.length);
-    return <div className="vh-workspace-section-heading">
-      <h2 className="vh-section-title">
-        {view === 'installed' && group.id === 'apps'
-          ? t('workbench:installedCount', { count: group.items.length, formattedCount: count })
-          : <>{t(groupKey(group.id))} <span className="vh-section-count">({count})</span></>}
-      </h2>
-      {view === 'installed' && group.id === installedGroups[0]?.id && <Tooltip text={t('launchNote')} />}
-    </div>;
-  };
-
-  return <div className={`vh-workspace ${settings.density === 'compact' ? 'space-y-1' : 'space-y-6'}`}>
-    <PageHeader
-      title={t('ux:workspace')}
-      center={<nav className="vh-choice-group" data-view={view} aria-label={t('ux:workspace')}>
-        {(['installed', 'available'] as const).map(value => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{t(value === 'installed' ? 'ux:installed' : 'ux:available')}</button>)}
-      </nav>}
-      actions={<>
-        <Button variant="ghost" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={18} aria-hidden="true" /></Button>
-      </>}
-    />
-    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} onRetry={() => void ctx.refresh()} />}
-    {ctx.loading && !tools.length && view === 'installed' ? <Spinner /> : view === 'available' ? (
-      ctx.detectionFailed
-        ? <EmptyState title={t('apps:installedUnknown')} sub={t('apps:installedUnknownHint')} action={<Button onClick={() => void ctx.refresh()}>{t('refresh')}</Button>} />
-        : <>
-            {available.length
-              ? availableGroups.map(group => <section key={group.id} aria-label={t(groupKey(group.id))}>
-                  {groupHeading(group)}
-                  <div className="vh-app-grid">{group.items.map(app => <CatalogRow key={app.id} app={app} />)}</div>
-                </section>)
-              : <EmptyState title={t('ux:noResults')} sub={t('ux:trySearch')} action={<Button onClick={() => setView('installed')}>{t('ux:installed')}</Button>} />}
-          </>
-    ) : !tools.length && !ctx.detectionFailed ? <EmptyState title={t('noInstalled')} sub={t('noInstalledSub')} action={<Button variant="primary" onClick={() => setView('available')}>{t('ux:available')}</Button>} /> : <>
-      {installedGroups.map(group => <section key={group.id} aria-label={t(groupKey(group.id))}>
-      {groupHeading(group)}
-      <div className="vh-app-grid vh-installed-grid">
-        {group.items.map(tool => {
-          const name = tool.name;
-          const phase = ctx.busy[tool.kind + ':' + tool.id] ? 'starting' : ctx.states[tool.id]?.phase ?? 'unknown';
-          const status = ({ running: 'running', starting: 'checking', failed: 'launchError', idle: null, unknown: null } as const)[phase];
-          const identity = <>
-            <AppLogo appId={tool.id} name={name} size={36} />
-            <div className="vh-app-name">
-              <h2><bdi>{name}</bdi></h2>
-              {tool.version && <span className="vh-app-version"><bdi>{tool.version}</bdi></span>}
-            </div>
-          </>;
-          return <article key={tool.id} id={`tool-${tool.id}`} className="vh-app-tile" data-phase={phase} data-testid={`app-tile-${tool.id}`}>
-            <div className="vh-app-tile-heading">
-              {tool.kind === 'app' ? <Link className="vh-app-identity" to={`/app/${tool.id}`} aria-label={t('prepare') + ' ' + name} title={tool.version ? name + ' · ' + tool.version : name}>
-                {identity}
-              </Link> : <div className="vh-app-identity">{identity}</div>}
-              {status && <span className="vh-app-status"><i aria-hidden="true" />{t('ux:' + status)}</span>}
-            </div>
-            {tool.app ? <p className="vh-app-description"><bdi>{new URL(tool.app.websiteUrl).hostname.replace(/^www\./, '')}</bdi><span aria-hidden="true"> · </span>{t('ux:' + (tool.app.freeAccess === 'unknown' ? 'unknownAccess' : tool.app.freeAccess))}</p>
-              : null}
-            <AppSummary appId={tool.id} />
-            <LaunchControls id={tool.id} name={name} kind={tool.kind} compact />
-          </article>;
-        })}
+  return <div className="vh-workspace vh-inventory-page">
+    <PageHeader title={t(terminal ? 'tools:libraryTitle' : 'workspace')} actions={<>
+      <div className="vh-choice-group" role="group" aria-label={t('tools:installationFilter')}>
+        {VIEWS.map(value => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{t(value)}</button>)}
       </div>
-    </section>)}
-    </>}
+      <Button size="sm" variant="ghost" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={16} aria-hidden="true" /></Button>
+    </>} />
+    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} onRetry={() => void ctx.refresh()} />}
+    {!terminal && displayed.length > 1 && <p className="vh-reorder-hint">{t('tools:reorderShort')}</p>}
+    <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
+      data-dragging={dragging ?? undefined}
+      onDragStart={event => { if (!terminal) event.preventDefault(); }}
+      onPointerDown={event => {
+        if (terminal || event.button !== 0 || !(event.target instanceof Element) || event.target.closest('button, summary, input, select, textarea')) return;
+        const card = event.target.closest<HTMLElement>('[data-app-id]');
+        if (!card?.dataset.appId) return;
+        if (drag.current) clearTimeout(drag.current.timer);
+        const section = event.currentTarget;
+        const state = { id: card.dataset.appId, pointer: event.pointerId, x: event.clientX, y: event.clientY, active: false, timer: setTimeout(() => {
+          state.active = true;
+          suppressClick.current = true;
+          setDragging(state.id);
+          section.setPointerCapture(state.pointer);
+        }, 350) };
+        drag.current = state;
+      }}
+      onPointerMove={event => {
+        const state = drag.current;
+        if (state && !state.active && Math.hypot(event.clientX - state.x, event.clientY - state.y) > 8) { clearTimeout(state.timer); drag.current = null; }
+        else if (state?.active) setDropTarget(document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-app-id]')?.dataset.appId ?? null);
+      }}
+      onPointerUp={event => {
+        const state = drag.current;
+        if (!state || state.pointer !== event.pointerId) return;
+        clearTimeout(state.timer);
+        if (state.active) {
+          const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-app-id]')?.dataset.appId;
+          const from = displayed.findIndex(app => app.id === state.id);
+          const to = displayed.findIndex(app => app.id === target);
+          if (to >= 0) move(state.id, to - from);
+          setDragging(null);
+          setDropTarget(null);
+          setTimeout(() => { suppressClick.current = false; }, 0);
+        }
+        drag.current = null;
+      }}
+      onPointerCancel={() => { if (drag.current) clearTimeout(drag.current.timer); drag.current = null; setDragging(null); setDropTarget(null); suppressClick.current = false; }}
+      onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}
+      onKeyDown={event => {
+        if (!event.altKey || !(event.target instanceof HTMLElement) || !event.target.dataset.appId) return;
+        const id = event.target.dataset.appId;
+        const index = displayed.findIndex(app => app.id === id);
+        const horizontal = i18n.dir() === 'rtl' ? -1 : 1;
+        const delta = event.key === 'ArrowUp' ? -columns : event.key === 'ArrowDown' ? columns : event.key === 'ArrowLeft' ? -horizontal : event.key === 'ArrowRight' ? horizontal : 0;
+        if (!delta) return;
+        event.preventDefault();
+        const target = index + delta;
+        if (target < 0 || target >= displayed.length || ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && Math.floor(index / columns) !== Math.floor(target / columns))) return;
+        move(id, delta);
+      }}>
+      {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards>
+        {showCodex && <InventoryRow data-testid="tool-codex-cli" actions={<>
+          {cliReady === false
+            ? <Link className="vh-button vh-button-secondary" to="/guides/chatgpt">{t('tools:installationGuide')}</Link>
+            : <RunTerminalButton command="codex" projectTitle="Codex" />}
+          {control}
+        </>}>
+          <Link className="vh-app-identity" to="/guides/chatgpt"><AppLogo appId="codex" name="Codex" size={32} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>
+          {cliReady === false && <p className="vh-app-summary">{t('tools:codexCliDescription')}</p>}
+        </InventoryRow>}
+        {displayed.map((app, index) => {
+          const tool = installed.get(app.id);
+          const account = app.id === 'chatgpt' ? control : undefined;
+          const horizontal = i18n.dir() === 'rtl' ? -1 : 1;
+          const directions = [
+            { key: 'moveUp', delta: -columns, Icon: ChevronUp },
+            { key: 'moveLeft', delta: -horizontal, Icon: ChevronLeft },
+            { key: 'moveRight', delta: horizontal, Icon: ChevronRight },
+            { key: 'moveDown', delta: columns, Icon: ChevronDown },
+          ] as const;
+          const orderControls = !terminal && <div className="vh-inventory-order" aria-label={t('tools:reorderApp', { name: app.name })}>
+            {directions.map(({ key, delta, Icon }) => {
+              const target = index + delta;
+              const sameRow = key === 'moveLeft' || key === 'moveRight';
+              return <Button key={key} size="sm" variant="ghost" disabled={target < 0 || target >= displayed.length || (sameRow && Math.floor(index / columns) !== Math.floor(target / columns))} aria-label={t(`tools:${key}`, { name: app.name })} title={t(`tools:${key}`, { name: app.name })} onClick={event => { const card = event.currentTarget.closest<HTMLElement>('[data-app-id]'); move(app.id, delta); event.currentTarget.closest('details')!.open = false; requestAnimationFrame(() => card?.focus()); }}><Icon size={16} aria-hidden="true" /></Button>;
+            })}
+          </div>;
+          const sortState = dragging === app.id ? 'dragging' : dropTarget === app.id ? 'target' : undefined;
+          return tool
+            ? <InstalledAppCard key={app.id} app={app} tool={tool} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />
+            : <CatalogRow key={app.id} app={app} unknown={ctx.loading} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />;
+        })}
+      </InventoryList> : <EmptyState title={t(ctx.detectionFailed ? 'apps:installedUnknown' : view === 'installed' ? 'noInstalled' : 'noResults')}
+        action={<Button onClick={() => ctx.detectionFailed ? void ctx.refresh() : setView(view === 'installed' ? 'available' : 'installed')}>{t(ctx.detectionFailed ? 'retry' : view === 'installed' ? 'tools:viewAvailable' : 'tools:viewInstalled')}</Button>} />}
+    </section>
   </div>;
 }

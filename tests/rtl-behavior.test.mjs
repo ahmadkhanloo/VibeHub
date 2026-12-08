@@ -31,7 +31,9 @@ test('each injector sets automatic direction on new headings', () => {
 test('launch controls and shared context apply the shared fail-closed policy', async () => {
   const controls = await readFile(new URL('../apps/desktop/src/components/LaunchControls.tsx', import.meta.url), 'utf8');
   const context = await readFile(new URL('../apps/desktop/src/app/tool-context.tsx', import.meta.url), 'utf8');
-  assert.match(home, /LaunchControls/);
+  const card = await readFile(new URL('../apps/desktop/src/components/InstalledAppCard.tsx', import.meta.url), 'utf8');
+  assert.match(home, /<InstalledAppCard\b/);
+  assert.match(card, /<LaunchControls\b/);
   assert.match(controls, /launchBlocked/);
   assert.match(controls, /disabled=\{focusRunning \? busy \|\| focusing : normalBlocked\}/);
   assert.match(controls, /const focusRunning = state\?\.phase === 'running' && !repeatCli/);

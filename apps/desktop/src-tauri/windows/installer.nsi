@@ -98,6 +98,7 @@ Var ModeQoder
 Var ModeAntigravity
 Var ModeDeepSeek
 Var ModeOpenCode
+Var ModeCursor
 Var ModeClaude
 Var ModeMiniMax
 Var ModeCountLabel
@@ -604,20 +605,20 @@ LangString VibeHubModePrompt ${LANG_ENGLISH} "Choose a setup. Then select RTL to
 LangString VibeHubModePrompt ${LANG_FARSI} "روش نصب را انتخاب کن و ابزارهای RTL را پایین تیک بزن."
 LangString VibeHubModeFull ${LANG_ENGLISH} "Full install"
 LangString VibeHubModeFull ${LANG_FARSI} "نصب کامل"
-LangString VibeHubModeFullDetail ${LANG_ENGLISH} "VibeHub + all 7 RTL tools (recommended)"
-LangString VibeHubModeFullDetail ${LANG_FARSI} "VibeHub و هر ۷ ابزار RTL (پیشنهادی)"
+LangString VibeHubModeFullDetail ${LANG_ENGLISH} "VibeHub + all 8 RTL tools (recommended)"
+LangString VibeHubModeFullDetail ${LANG_FARSI} "VibeHub و هر ۸ ابزار RTL (پیشنهادی)"
 LangString VibeHubModeRtl ${LANG_ENGLISH} "RTL tools only"
 LangString VibeHubModeRtl ${LANG_FARSI} "فقط ابزارهای RTL"
-LangString VibeHubModeRtlDetail ${LANG_ENGLISH} "Choose 1–7 tools; no VibeHub app"
-LangString VibeHubModeRtlDetail ${LANG_FARSI} "۱ تا ۷ ابزار؛ بدون نصب خود VibeHub"
-LangString VibeHubRtlSectionTitle ${LANG_ENGLISH} "Choose RTL tools (7 available)"
-LangString VibeHubRtlSectionTitle ${LANG_FARSI} "انتخاب ابزارهای RTL (۷ مورد)"
-LangString VibeHubFullCount ${LANG_ENGLISH} "All 7 RTL tools are included in Full install."
-LangString VibeHubFullCount ${LANG_FARSI} "در نصب کامل هر ۷ ابزار RTL نصب می‌شوند."
+LangString VibeHubModeRtlDetail ${LANG_ENGLISH} "Choose 1–8 tools; no VibeHub app"
+LangString VibeHubModeRtlDetail ${LANG_FARSI} "۱ تا ۸ ابزار؛ بدون نصب خود VibeHub"
+LangString VibeHubRtlSectionTitle ${LANG_ENGLISH} "Choose RTL tools (8 available)"
+LangString VibeHubRtlSectionTitle ${LANG_FARSI} "انتخاب ابزارهای RTL (۸ مورد)"
+LangString VibeHubFullCount ${LANG_ENGLISH} "All 8 RTL tools are included in Full install."
+LangString VibeHubFullCount ${LANG_FARSI} "در نصب کامل هر ۸ ابزار RTL نصب می‌شوند."
 LangString VibeHubCountSelected ${LANG_ENGLISH} "Selected:"
 LangString VibeHubCountSelected ${LANG_FARSI} "انتخاب:"
-LangString VibeHubCountTotal ${LANG_ENGLISH} "of 7"
-LangString VibeHubCountTotal ${LANG_FARSI} "از ۷"
+LangString VibeHubCountTotal ${LANG_ENGLISH} "of 8"
+LangString VibeHubCountTotal ${LANG_FARSI} "از ۸"
 LangString VibeHubZCode ${LANG_ENGLISH} "ZCode RTL"
 LangString VibeHubZCode ${LANG_FARSI} "RTL زِدکد"
 LangString VibeHubQoder ${LANG_ENGLISH} "Qoder RTL"
@@ -628,6 +629,8 @@ LangString VibeHubAntigravity ${LANG_ENGLISH} "Antigravity chat RTL (experimenta
 LangString VibeHubAntigravity ${LANG_FARSI} "RTL چت Antigravity (آزمایشی)"
 LangString VibeHubOpenCode ${LANG_ENGLISH} "OpenCode RTL"
 LangString VibeHubOpenCode ${LANG_FARSI} "RTL اوپن‌کد"
+LangString VibeHubCursor ${LANG_ENGLISH} "Cursor RTL"
+LangString VibeHubCursor ${LANG_FARSI} "RTL Cursor"
 LangString VibeHubClaude ${LANG_ENGLISH} "Claude Desktop RTL"
 LangString VibeHubClaude ${LANG_FARSI} "RTL کلاد دسکتاپ"
 LangString VibeHubMiniMax ${LANG_ENGLISH} "MiniMax Code RTL"
@@ -671,7 +674,7 @@ Function .onInit
     StrCpy $InstallMode "full"
   ${EndIf}
   ${If} $SelectedComponents == ""
-    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,claude-desktop,minimax-code"
+    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,cursor,claude-desktop,minimax-code"
   ${EndIf}
   ${If} $UpdateMode = 1
     StrCpy $InstallMode "full"
@@ -996,6 +999,11 @@ Section /o "OpenCode RTL" SEC_OPENCODE
   File /r "${VIBEHUB_PAYLOAD_DIR}\OpenCode\*"
 SectionEnd
 
+Section /o "Cursor RTL" SEC_CURSOR
+  SetOutPath "$INSTDIR\apps\Cursor"
+  File /r "${VIBEHUB_PAYLOAD_DIR}\Cursor\*"
+SectionEnd
+
 Section /o "Claude Desktop RTL" SEC_CLAUDE
   SetOutPath "$INSTDIR\apps\Claude"
   File /r "${VIBEHUB_PAYLOAD_DIR}\Claude\*"
@@ -1020,7 +1028,7 @@ Section "-VibeHub installation state" SEC_INSTALL_STATE
     WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" "1"
     Call CreateRtlShortcuts
   ${Else}
-    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,claude-desktop,minimax-code"
+    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,cursor,claude-desktop,minimax-code"
     Call RemoveBrokenFullRtlShortcuts
   ${EndIf}
   ${If} $LegacyAgentRTL != ""
@@ -1040,6 +1048,7 @@ Function InitSelection
   SectionSetFlags ${SEC_DEEPSEEK} 0
   SectionSetFlags ${SEC_ANTIGRAVITY} 0
   SectionSetFlags ${SEC_OPENCODE} 0
+  SectionSetFlags ${SEC_CURSOR} 0
   SectionSetFlags ${SEC_CLAUDE} 0
   SectionSetFlags ${SEC_MINIMAX} 0
   ${If} $InstallMode == "full"
@@ -1074,6 +1083,10 @@ Function InitSelection
     ${StrLoc} $R1 $SelectedComponents "opencode" ">"
     ${If} $R1 != "-1"
       SectionSetFlags ${SEC_OPENCODE} ${SF_SELECTED}
+    ${EndIf}
+    ${StrLoc} $R1 $SelectedComponents "cursor" ">"
+    ${If} $R1 != "-1"
+      SectionSetFlags ${SEC_CURSOR} ${SF_SELECTED}
     ${EndIf}
   ${EndIf}
 FunctionEnd
@@ -1123,11 +1136,13 @@ Function PageSetupChoice
   Pop $ModeAntigravity
   ${NSD_CreateCheckBox} 12u 145u 92% 15u "$(VibeHubOpenCode)"
   Pop $ModeOpenCode
-  ${NSD_CreateCheckBox} 12u 161u 92% 15u "$(VibeHubClaude)"
+  ${NSD_CreateCheckBox} 12u 161u 92% 15u "$(VibeHubCursor)"
+  Pop $ModeCursor
+  ${NSD_CreateCheckBox} 12u 177u 92% 15u "$(VibeHubClaude)"
   Pop $ModeClaude
-  ${NSD_CreateCheckBox} 12u 177u 92% 15u "$(VibeHubMiniMax)"
+  ${NSD_CreateCheckBox} 12u 193u 92% 15u "$(VibeHubMiniMax)"
   Pop $ModeMiniMax
-  ${NSD_CreateLabel} 12u 197u 92% 18u ""
+  ${NSD_CreateLabel} 12u 213u 92% 18u ""
   Pop $ModeCountLabel
   ${If} $InstallMode == "rtl"
     ${NSD_Check} $ModeRtlRadio
@@ -1151,6 +1166,10 @@ Function PageSetupChoice
     ${If} $R1 != "-1"
       ${NSD_Check} $ModeOpenCode
     ${EndIf}
+    ${StrLoc} $R1 $SelectedComponents "cursor" ">"
+    ${If} $R1 != "-1"
+      ${NSD_Check} $ModeCursor
+    ${EndIf}
     ${StrLoc} $R1 $SelectedComponents "claude-desktop" ">"
     ${If} $R1 != "-1"
       ${NSD_Check} $ModeClaude
@@ -1166,6 +1185,7 @@ Function PageSetupChoice
     ${NSD_Check} $ModeDeepSeek
     ${NSD_Check} $ModeAntigravity
     ${NSD_Check} $ModeOpenCode
+    ${NSD_Check} $ModeCursor
     ${NSD_Check} $ModeClaude
     ${NSD_Check} $ModeMiniMax
   ${EndIf}
@@ -1178,6 +1198,7 @@ Function PageSetupChoice
   ${NSD_OnClick} $ModeDeepSeek UpdateModeCount
   ${NSD_OnClick} $ModeAntigravity UpdateModeCount
   ${NSD_OnClick} $ModeOpenCode UpdateModeCount
+  ${NSD_OnClick} $ModeCursor UpdateModeCount
   ${NSD_OnClick} $ModeClaude UpdateModeCount
   ${NSD_OnClick} $ModeMiniMax UpdateModeCount
   Call UpdateModeControls
@@ -1209,6 +1230,8 @@ Function UpdateModeControls
     ${NSD_Check} $ModeDeepSeek
     ${NSD_Check} $ModeAntigravity
     ${NSD_Check} $ModeOpenCode
+    ${NSD_Check} $ModeCursor
+    EnableWindow $ModeCursor 0
     ${NSD_Check} $ModeClaude
     ${NSD_Check} $ModeMiniMax
     EnableWindow $ModeZCode 0
@@ -1230,6 +1253,7 @@ Function UpdateModeControls
     EnableWindow $ModeDeepSeek 1
     EnableWindow $ModeAntigravity 1
     EnableWindow $ModeOpenCode 1
+    EnableWindow $ModeCursor 1
     EnableWindow $ModeClaude 1
     EnableWindow $ModeMiniMax 1
   ${EndIf}
@@ -1250,10 +1274,12 @@ Function UpdateModeCount
     IntOp $R0 $R0 + $3
     ${NSD_GetState} $ModeOpenCode $4
     IntOp $R0 $R0 + $4
-    ${NSD_GetState} $ModeClaude $5
+    ${NSD_GetState} $ModeCursor $5
     IntOp $R0 $R0 + $5
-    ${NSD_GetState} $ModeMiniMax $6
+    ${NSD_GetState} $ModeClaude $6
     IntOp $R0 $R0 + $6
+    ${NSD_GetState} $ModeMiniMax $7
+    IntOp $R0 $R0 + $7
     StrCpy $R3 "$(VibeHubCountSelected) $R0 $(VibeHubCountTotal)"
   ${EndIf}
   ${NSD_SetText} $ModeCountLabel $R3
@@ -1265,6 +1291,7 @@ Function SeedLegacySelection
   ${NSD_Uncheck} $ModeQoder
   ${NSD_Uncheck} $ModeDeepSeek
   ${NSD_Uncheck} $ModeOpenCode
+  ${NSD_Uncheck} $ModeCursor
   ${NSD_Uncheck} $ModeClaude
   ${NSD_Uncheck} $ModeMiniMax
   ${If} $LegacyComponents == ""
@@ -1291,7 +1318,7 @@ Function LeaveSetupChoice
   ${NSD_GetState} $ModeFullRadio $0
   ${If} $0 = ${BST_CHECKED}
     StrCpy $InstallMode "full"
-    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,claude-desktop,minimax-code"
+    StrCpy $SelectedComponents "zcode,qoder,deepseek-harness,antigravity,opencode,cursor,claude-desktop,minimax-code"
     Call InitSelection
     Return
   ${EndIf}
@@ -1300,8 +1327,9 @@ Function LeaveSetupChoice
   ${NSD_GetState} $ModeDeepSeek $2
   ${NSD_GetState} $ModeAntigravity $3
   ${NSD_GetState} $ModeOpenCode $4
-  ${NSD_GetState} $ModeClaude $5
-  ${NSD_GetState} $ModeMiniMax $6
+  ${NSD_GetState} $ModeCursor $5
+  ${NSD_GetState} $ModeClaude $6
+  ${NSD_GetState} $ModeMiniMax $7
   ${If} $0 != ${BST_CHECKED}
   ${AndIf} $1 != ${BST_CHECKED}
   ${AndIf} $2 != ${BST_CHECKED}
@@ -1309,6 +1337,7 @@ Function LeaveSetupChoice
   ${AndIf} $4 != ${BST_CHECKED}
   ${AndIf} $5 != ${BST_CHECKED}
   ${AndIf} $6 != ${BST_CHECKED}
+  ${AndIf} $7 != ${BST_CHECKED}
     MessageBox MB_ICONSTOP "$(VibeHubNoRtl)"
     Abort
   ${EndIf}
@@ -1362,6 +1391,16 @@ Function LeaveSetupChoice
   ${EndIf}
   ${If} $5 = ${BST_CHECKED}
     ${If} $SelectedComponents != ""
+      StrCpy $SelectedComponents "$SelectedComponents,cursor"
+    ${Else}
+      StrCpy $SelectedComponents "cursor"
+    ${EndIf}
+    SectionSetFlags ${SEC_CURSOR} ${SF_SELECTED}
+  ${Else}
+    SectionSetFlags ${SEC_CURSOR} 0
+  ${EndIf}
+  ${If} $6 = ${BST_CHECKED}
+    ${If} $SelectedComponents != ""
       StrCpy $SelectedComponents "$SelectedComponents,claude-desktop"
     ${Else}
       StrCpy $SelectedComponents "claude-desktop"
@@ -1370,7 +1409,7 @@ Function LeaveSetupChoice
   ${Else}
     SectionSetFlags ${SEC_CLAUDE} 0
   ${EndIf}
-  ${If} $6 = ${BST_CHECKED}
+  ${If} $7 = ${BST_CHECKED}
     ${If} $SelectedComponents != ""
       StrCpy $SelectedComponents "$SelectedComponents,minimax-code"
     ${Else}
@@ -1439,8 +1478,9 @@ Function CreateRtlShortcuts
   SectionGetFlags ${SEC_DEEPSEEK} $R3
   SectionGetFlags ${SEC_ANTIGRAVITY} $R5
   SectionGetFlags ${SEC_OPENCODE} $R6
-  SectionGetFlags ${SEC_CLAUDE} $R7
-  SectionGetFlags ${SEC_MINIMAX} $R8
+  SectionGetFlags ${SEC_CURSOR} $R7
+  SectionGetFlags ${SEC_CLAUDE} $R8
+  SectionGetFlags ${SEC_MINIMAX} $R9
   ${If} $R1 & ${SF_SELECTED}
     !insertmacro CreateOwnedRtlShortcut "$R4\ZCode RTL.lnk" "$R0\ZCode\launch.vbs" "$R0\ZCode\rtl-shortcut.ico"
     !insertmacro CreateOwnedRtlShortcut "$DESKTOP\ZCode RTL.lnk" "$R0\ZCode\launch.vbs" "$R0\ZCode\rtl-shortcut.ico"
@@ -1462,10 +1502,14 @@ Function CreateRtlShortcuts
     !insertmacro CreateOwnedRtlShortcut "$DESKTOP\OpenCode RTL.lnk" "$R0\OpenCode\launch.vbs" "$R0\OpenCode\rtl-shortcut.ico"
   ${EndIf}
   ${If} $R7 & ${SF_SELECTED}
+    !insertmacro CreateOwnedRtlShortcut "$R4\Cursor RTL.lnk" "$R0\Cursor\launch.vbs" "$R0\Cursor\rtl-shortcut.ico"
+    !insertmacro CreateOwnedRtlShortcut "$DESKTOP\Cursor RTL.lnk" "$R0\Cursor\launch.vbs" "$R0\Cursor\rtl-shortcut.ico"
+  ${EndIf}
+  ${If} $R8 & ${SF_SELECTED}
     !insertmacro CreateOwnedRtlShortcut "$R4\Claude Desktop RTL.lnk" "$R0\Claude\launch.vbs" "$R0\Claude\rtl-shortcut.ico"
     !insertmacro CreateOwnedRtlShortcut "$DESKTOP\Claude Desktop RTL.lnk" "$R0\Claude\launch.vbs" "$R0\Claude\rtl-shortcut.ico"
   ${EndIf}
-  ${If} $R8 & ${SF_SELECTED}
+  ${If} $R9 & ${SF_SELECTED}
     !insertmacro CreateOwnedRtlShortcut "$R4\MiniMax Code RTL.lnk" "$R0\MiniMax\launch.vbs" "$R0\MiniMax\rtl-shortcut.ico"
     !insertmacro CreateOwnedRtlShortcut "$DESKTOP\MiniMax Code RTL.lnk" "$R0\MiniMax\launch.vbs" "$R0\MiniMax\rtl-shortcut.ico"
   ${EndIf}
@@ -1590,6 +1634,16 @@ Section Uninstall
   Delete "$INSTDIR\apps\OpenCode\assets\OFL.txt"
   Delete "$INSTDIR\apps\OpenCode\assets\Vazirmatn-Bold.woff2"
   Delete "$INSTDIR\apps\OpenCode\assets\Vazirmatn-Regular.woff2"
+  Delete "$INSTDIR\apps\Cursor\start.ps1"
+  Delete "$INSTDIR\apps\Cursor\launch.vbs"
+  Delete "$INSTDIR\apps\Cursor\rtl.ico"
+  Delete "$INSTDIR\apps\Cursor\rtl-shortcut.ico"
+  Delete "$INSTDIR\apps\Cursor\injector.mjs"
+  Delete "$INSTDIR\apps\Cursor\style.mjs"
+  Delete "$INSTDIR\apps\Cursor\cdp-targets.mjs"
+  Delete "$INSTDIR\apps\Cursor\assets\OFL.txt"
+  Delete "$INSTDIR\apps\Cursor\assets\Vazirmatn-Bold.woff2"
+  Delete "$INSTDIR\apps\Cursor\assets\Vazirmatn-Regular.woff2"
   Delete "$INSTDIR\apps\Claude\start.ps1"
   Delete "$INSTDIR\apps\Claude\launch.vbs"
   Delete "$INSTDIR\apps\Claude\rtl.ico"
@@ -1620,6 +1674,8 @@ Section Uninstall
   RMDir "$INSTDIR\apps\Antigravity"
   RMDir "$INSTDIR\apps\OpenCode\assets"
   RMDir "$INSTDIR\apps\OpenCode"
+  RMDir "$INSTDIR\apps\Cursor\assets"
+  RMDir "$INSTDIR\apps\Cursor"
   RMDir "$INSTDIR\apps\Claude\assets"
   RMDir "$INSTDIR\apps\Claude"
   RMDir "$INSTDIR\apps"
@@ -1661,6 +1717,8 @@ Section Uninstall
     !insertmacro RemoveBrokenFullRtlShortcut "$DESKTOP\Antigravity RTL.lnk" "Antigravity"
     !insertmacro RemoveBrokenFullRtlShortcut "$R4\OpenCode RTL.lnk" "OpenCode"
     !insertmacro RemoveBrokenFullRtlShortcut "$DESKTOP\OpenCode RTL.lnk" "OpenCode"
+    !insertmacro RemoveBrokenFullRtlShortcut "$R4\Cursor RTL.lnk" "Cursor"
+    !insertmacro RemoveBrokenFullRtlShortcut "$DESKTOP\Cursor RTL.lnk" "Cursor"
     !insertmacro RemoveBrokenFullRtlShortcut "$R4\Claude Desktop RTL.lnk" "Claude"
     !insertmacro RemoveBrokenFullRtlShortcut "$DESKTOP\Claude Desktop RTL.lnk" "Claude"
     !insertmacro RemoveBrokenFullRtlShortcut "$R4\MiniMax Code RTL.lnk" "MiniMax"
@@ -1715,6 +1773,16 @@ Section Uninstall
   Pop $0
   ${If} $0 = 1
     Delete "$DESKTOP\OpenCode RTL.lnk"
+  ${EndIf}
+  !insertmacro IsShortcutTarget "$R4\Cursor RTL.lnk" "$R0\Cursor\launch.vbs"
+  Pop $0
+  ${If} $0 = 1
+    Delete "$R4\Cursor RTL.lnk"
+  ${EndIf}
+  !insertmacro IsShortcutTarget "$DESKTOP\Cursor RTL.lnk" "$R0\Cursor\launch.vbs"
+  Pop $0
+  ${If} $0 = 1
+    Delete "$DESKTOP\Cursor RTL.lnk"
   ${EndIf}
   !insertmacro IsShortcutTarget "$R4\Claude Desktop RTL.lnk" "$R0\Claude\launch.vbs"
   Pop $0
