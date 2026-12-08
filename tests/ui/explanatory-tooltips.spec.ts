@@ -14,17 +14,18 @@ for (const language of ['fa', 'en']) {
     }
     await page.screenshot({ path: `output/explanatory-tooltips/data-reviewed-${language}.png`, fullPage: true });
   });
-  test(`launch explanations remain accessible on demand (${language})`, async ({ page }) => {
+  test(`account explanations remain accessible on demand (${language})`, async ({ page }) => {
     const copy = JSON.parse(readFileSync(`apps/desktop/src/i18n/${language}/ux.json`, 'utf8'));
+    const accounts = JSON.parse(readFileSync(`apps/desktop/src/i18n/${language}/accounts.json`, 'utf8'));
     await mockNative(page, 'ready', language);
     await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto('/');
+    await page.goto('/accounts');
     const help = page.locator('main .vh-info-button').first();
     await expect(help).toHaveAccessibleName(copy.help);
     await expect(page.getByRole('tooltip')).toHaveCount(0);
     await help.focus();
-    await expect(page.getByRole('tooltip')).toHaveText(copy.launchNote);
-    await expect(help).toHaveAccessibleDescription(copy.launchNote);
+    await expect(page.getByRole('tooltip')).toHaveText(accounts.initialRead);
+    await expect(help).toHaveAccessibleDescription(accounts.initialRead);
     const rect = await page.getByRole('tooltip').boundingBox();
     expect(rect!.x).toBeGreaterThanOrEqual(0);
     expect(rect!.x + rect!.width).toBeLessThanOrEqual(320);

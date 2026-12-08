@@ -16,7 +16,7 @@ test('failed app discovery remains unknown and offers retry', async ({ page }) =
   await mockNative(page, 'failed');
   await page.goto('/');
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert').getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.goto('/?view=available');
   await expect(page.getByRole('button', { name: 'Not installed', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.locator('.vh-catalog-tile').count()).toBe(0);

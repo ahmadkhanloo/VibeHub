@@ -18,10 +18,10 @@ test('downloaded Git lessons remain readable after a failed refresh and reload',
     };
   }, { schemaVersion: 1, categories: index.categories.filter((item: any) => item.id === 'git'), articles });
   await page.goto('/learning?category=git');
-  await page.getByRole('button', { name: 'بروزرسانی محتوا', exact: true }).click();
+  await page.getByRole('button', { name: 'به‌روزرسانی محتوا', exact: true }).click();
   await page.evaluate(() => localStorage.setItem('git.offline', '1'));
   await page.reload();
-  await page.getByRole('button', { name: 'بروزرسانی محتوا', exact: true }).click();
+  await page.getByRole('button', { name: 'به‌روزرسانی محتوا', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Git feed unavailable');
   await page.locator('.vh-learning-row').first().click();
   await expect(page.locator('article')).toContainText('دو نسخهٔ فایل');
