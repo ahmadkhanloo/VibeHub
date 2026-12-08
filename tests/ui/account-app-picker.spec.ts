@@ -5,7 +5,7 @@ test('other account apps are added explicitly and remain available', async ({ pa
   await mockNative(page, 'ready', 'en');
   await page.goto('/accounts');
   await expect(page.getByRole('tab', { name: 'Qoder' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add app' }).click();
+  await page.getByRole('button', { name: 'Choose another app' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Qoder' }).click();
   await expect(page.getByRole('tab', { name: 'Qoder' })).toHaveAttribute('aria-selected', 'true');
   await page.reload();
@@ -18,9 +18,10 @@ test('helper installation commands and detection boundaries are visible', async 
   const tiles = page.locator('.vh-tool-tiles');
   await expect(tiles.locator('.vh-tool-tile').first()).toBeVisible();
   expect(await tiles.evaluate(element => getComputedStyle(element).display)).toBe('grid');
-  await page.locator('.vh-tool-tile').filter({ hasText: 'RepoWise' }).locator('summary').click();
+  await page.getByRole('button', { name: 'Project understanding' }).click();
+  await tiles.getByRole('link', { name: 'RepoWise', exact: true }).click();
   await expect(page.getByText('uv tool install repowise')).toBeVisible();
-  await page.locator('.vh-tool-tile').filter({ has: page.getByRole('link', { name: 'Playwright', exact: true }) }).locator('summary').click();
-  await expect(page.getByText('npm i -D @playwright/test')).toBeVisible();
-  await expect(page.getByText('The plugin itself is not checked; only the DSH environment is detected.')).toBeVisible();
+  await page.goto('/helpers');
+  await tiles.getByRole('link', { name: 'Playwright', exact: true }).click();
+  await expect(page.getByText('npm i -D @playwright/test', { exact: true })).toBeVisible();
 });

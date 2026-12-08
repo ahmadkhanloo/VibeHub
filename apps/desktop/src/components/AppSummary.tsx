@@ -55,6 +55,8 @@ export function AppSummary({ appId }: { appId: string }) {
   // "No API reference" is the default, so printing it on every tile only adds noise and
   // pushes the strip onto a second line. It stays in the accessibility tree either way.
   const apiNotable = !!apiConnection || apiConnectionInvalid || !!ctx.connectionsError;
+  const proxyNotable = proxyState !== 'direct' || !inherits || !!config?.requireProxy;
+  if (!proxyNotable && !apiNotable) return null;
 
   const tooltip = [
     `${t('connectionsUx:nextLaunchProxy')}: ${proxyLabel}. ${t('ux:proxyRouteHelp')}`,
@@ -62,11 +64,11 @@ export function AppSummary({ appId }: { appId: string }) {
   ].filter(Boolean).join('\n');
 
   return <Tooltip text={tooltip}><Link className="vh-app-meta" to={detailsPath}>
-    <span className="vh-meta-item" data-status={proxyState} data-testid={`proxy-summary-${appId}`}>
+    {proxyNotable && <span className="vh-meta-item" data-status={proxyState} data-testid={`proxy-summary-${appId}`}>
       <Network size={14} aria-hidden="true" />
       <span className="vh-meta-topic">{t('ux:proxy')}</span>
       <bdi className="vh-meta-value">{proxyShort}</bdi>
-    </span>
+    </span>}
     {apiNotable
       ? <span className="vh-meta-item" data-testid={`api-reference-${appId}`}>
           <Plug size={13} aria-hidden="true" />

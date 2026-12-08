@@ -92,16 +92,11 @@ test('batch quota shows the current check and stops at rate-limiting without a p
     .filter((call: any) => call.cmd === 'codex_accounts' && call.args.action === 'refreshQuota')
     .map((call: any) => call.args.payload.id))).toEqual(['one', 'two', 'three', 'four', 'five']);
   const columns = (await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ');
-  expect(columns).toHaveLength(1);
+  expect(columns).toHaveLength(2);
   await expect(page.locator('.vh-account-grid > section').first()).toHaveAttribute('data-testid', 'account-four');
-  const accountColumns = await page.getByTestId('account-four').evaluate(card => {
-    const profile = card.querySelector('.vh-account-profile')!.getBoundingClientRect();
-    const actions = card.querySelector('.vh-account-actions')!.getBoundingClientRect();
-    return { sideBySide: profile.right <= actions.left, sameRow: actions.top < profile.bottom && actions.bottom > profile.top };
-  });
-  expect(accountColumns).toEqual({ sideBySide: true, sameRow: true });
+  await expect(page.getByTestId('account-four').getByRole('button', { name: 'Apply account' })).toBeVisible();
   await page.setViewportSize({ width: 960, height: 860 });
-  expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
+  expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(2);
   await page.setViewportSize({ width: 390, height: 860 });
   expect((await page.locator('.vh-account-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns)).split(' ')).toHaveLength(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

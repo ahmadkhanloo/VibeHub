@@ -123,11 +123,11 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           <strong>{text(item.title)}</strong>
         </Link>)}
       </nav>}
-      {!!article.relatedIds?.length && <section className="space-y-2" aria-label={t('related')}>
-        <h2 className="font-bold">{t('related')}</h2>
+      {!!article.relatedIds?.some(id => articles.some(item => item.id === id && isReference(item) === referenceArticle)) && <section className="space-y-2" aria-label={t(referenceArticle ? 'relatedReferences' : 'related')}>
+        <h2 className="font-bold">{t(referenceArticle ? 'relatedReferences' : 'related')}</h2>
         <div className="flex flex-wrap gap-2">{article.relatedIds.map(id => {
           const related = articles.find(item => item.id === id);
-          return related ? <Link key={id} to={articleLink(related)} className="vh-learning-filter">{text(related.title)}</Link> : null;
+          return related && isReference(related) === referenceArticle ? <Link key={id} to={articleLink(related)} className="vh-learning-filter">{text(related.title)}</Link> : null;
         })}</div>
       </section>}
     </div>;
@@ -155,9 +155,9 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
     <div className="vh-learning-controls">
-      <label className="vh-learning-level"><span>{t('categories')}</span>
+      <label className="vh-learning-level"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
-          <option value="all">{t('all')}</option>
+          <option value="all">{t(view === 'reference' ? 'allReferences' : 'all')}</option>
           {categories.filter(item => listed.some(article => article.category === item.id)).map(item => <option key={item.id} value={item.id}>{text(item.title)}</option>)}
         </select>
       </label>

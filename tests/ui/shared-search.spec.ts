@@ -43,7 +43,7 @@ test('learning finds Persian text in a lesson outside the selected category', as
   await page.goto('/learning?category=applications');
   await expect(page.locator('.vh-page-title-row button[aria-haspopup="dialog"]')).toHaveCount(0);
   await page.locator('.vh-search-trigger').click();
-  await page.getByRole('dialog').getByRole('combobox').selectOption('learning');
+  await page.getByRole('dialog').getByRole('combobox').selectOption('reference');
   const search = page.getByRole('searchbox');
   await search.fill('كتابخانه استاندارد');
   const result = page.getByRole('dialog').locator('a[href="/learning/ponytail"]');
@@ -58,7 +58,7 @@ test('warm search responds within the budget and opens an exact offer', async ({
   await mockNative(page);
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Search…', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
+  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
   await page.getByRole('searchbox').fill('Playwright');
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
@@ -81,4 +81,22 @@ test('warm search responds within the budget and opens an exact offer', async ({
   expect(responseMs).toBeLessThan(150);
   await dialog.locator('a[href="/learning?view=news&offer=qoder-qwen-flash"]').click();
   await expect(page.locator('details#offer-qoder-qwen-flash')).toHaveAttribute('open', '');
+});
+
+test('terminal search opens the terminal and learning and guides have separate results', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search…', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByRole('searchbox');
+  await search.fill('Terminal');
+  await dialog.getByRole('link', { name: 'Terminal', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Search…', exact: true }).click();
+  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
+  await search.fill('Playwright');
+  await expect(dialog.locator('a[href="/learning/playwright"]')).toHaveCount(0);
+  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('reference');
+  await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
+  await expect(dialog.locator('a[href^="/learning?view=news"]')).toHaveCount(0);
 });

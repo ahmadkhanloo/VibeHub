@@ -81,6 +81,8 @@
   "openProvider": "رفتن به سایت سرویس‌دهنده",
   "refreshModels": "تازه‌سازی مدل‌ها",
   "optionalModelId": "شناسهٔ مدل (اختیاری)",
+  "modelSaveTestHint": "برای ذخیره اختیاری است؛ برای آزمون لازم است.",
+  "keyStorageDetails": "نگهداری کلید و تغییر سرویس",
   "noModelSelected": "مدلی انتخاب نشده است",
   "openOfficialModels": "باز کردن فهرست رسمی مدل‌ها",
   "searchModels": "جست‌وجوی شناسهٔ مدل",

@@ -12,7 +12,7 @@ Open VibeHub when the install finishes. The first run picks a language and goes 
 
 ## 2. Install and detect a coding app
 
-If you have no app yet, pick one from the catalog and install it from its official source; free-tier apps with daily credit are enough to start. Then press **Refresh** in VibeHub.
+If you don't have an app yet, choose one from the catalog and install it from its official source. Then press **Refresh** in VibeHub.
 
 Detected apps appear in the Installed list. If yours is missing, select its executable on the app's page.
 

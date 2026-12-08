@@ -80,7 +80,7 @@ export function ClaudeAccountsPage() {
       <section className="space-y-4" aria-label={t('saved')}>
         <h3 className="text-base font-bold">{t('saved')}</h3>
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
-        {data.accounts.map(account => <Card key={account.id} className="space-y-3" as="section">
+        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-base font-bold" dir="auto">{account.name}</h4>
             {account.active && <Badge tone="primary">{t('active')}</Badge>}
@@ -91,7 +91,7 @@ export function ClaudeAccountsPage() {
             <Button variant="ghost" disabled={busy} onClick={() => { setName(account.name); setDialog({ kind: 'rename', account }); }}>{t('rename')}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => setDialog({ kind: 'delete', account })}>{t('delete')}</Button>
           </div>
-        </Card>)}
+        </Card>)}</div>
       </section>
       <p className="text-sm leading-7 text-muted">{t('restartHint')}</p>
     </>}

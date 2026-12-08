@@ -81,6 +81,8 @@
   "openProvider": "Open provider site",
   "refreshModels": "Refresh models",
   "optionalModelId": "Model ID (optional)",
+  "modelSaveTestHint": "Optional to save; required to test.",
+  "keyStorageDetails": "Key storage and changing services",
   "noModelSelected": "No model selected",
   "openOfficialModels": "Open official model list",
   "searchModels": "Search model IDs",

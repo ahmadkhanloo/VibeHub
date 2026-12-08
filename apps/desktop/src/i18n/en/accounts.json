@@ -37,7 +37,7 @@
   "checked": "Last checked: {{date}}",
   "errorChecked": "Last error: {{date}}",
   "refresh": "Refresh quota",
-  "addAccountApp": "Add app",
+  "addAccountApp": "Choose another app",
   "addAccountAppHint": "Choose an app to manage its accounts or view its quota.",
   "quotaOnly": "quota only",
   "switch": "Switch account",

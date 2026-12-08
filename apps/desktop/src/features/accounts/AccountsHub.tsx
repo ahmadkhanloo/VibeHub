@@ -41,7 +41,7 @@ export function AccountsHubPage() {
   return <div className="space-y-5">
     {/* The first-read note belongs to the ChatGPT tab, so its tooltip only sits beside
         the title while that tab is active. */}
-    <PageHeader title={t('ux:accountsHub')} titleAside={app === 'chatgpt' && <Tooltip text={t('accounts:initialRead')} />} actions={<Button onClick={() => setAdding(true)}>{t('accounts:addAccountApp')}</Button>} />
+    <PageHeader title={t('ux:accountsHub')} titleAside={app === 'chatgpt' && <Tooltip text={t('accounts:initialRead')} />} actions={<Button disabled={added.length >= HUB_APPS.length - 1} onClick={() => setAdding(true)}>{t('accounts:addAccountApp')}</Button>} />
     <Modal open={adding} title={t('accounts:addAccountApp')} onClose={() => setAdding(false)}>
       <p className="text-sm text-muted">{t('accounts:addAccountAppHint')}</p>
       <div className="flex flex-wrap gap-2">{HUB_APPS.filter(id => id !== 'chatgpt' && !added.includes(id)).map(id => <Button key={id} onClick={() => addApp(id)}>{name(id)}{id === 'minimax-code' ? ` (${t('accounts:quotaOnly')})` : ''}</Button>)}</div>

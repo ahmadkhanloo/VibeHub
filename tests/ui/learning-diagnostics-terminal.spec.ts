@@ -21,7 +21,7 @@ test('one compact learning destination keeps legacy guide links active and only 
   await expect(page.getByRole('searchbox', { name: 'Search…' })).toBeFocused();
   await page.keyboard.press('Escape');
   await learn.click();
-  await expect(page.getByLabel('Learning categories').locator('option', { hasText: 'App guides' })).toHaveCount(1);
+  await expect(page.getByLabel('Guide categories').locator('option', { hasText: 'App guides' })).toHaveCount(1);
   await expect(page.getByRole('link', { name: /Qoder/ }).first()).toBeVisible();
 });
 

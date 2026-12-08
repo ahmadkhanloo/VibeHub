@@ -37,7 +37,7 @@
   "checked": "最后检查：{{date}}",
   "errorChecked": "最后错误：{{date}}",
   "refresh": "刷新配额",
-  "addAccountApp": "添加应用程序",
+  "addAccountApp": "选择其他应用",
   "addAccountAppHint": "选择一个应用程序来管理其帐户或查看其配额。",
   "quotaOnly": "仅限配额",
   "switch": "切换账户",

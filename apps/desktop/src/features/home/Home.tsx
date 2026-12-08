@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Grip, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RefreshCw } from 'lucide-react';
 import { useToolContext } from '@/app/tool-context';
 import { useCatalog } from '@/lib/catalog';
 import { AppLogo } from '@/components/AppLogo';
@@ -65,6 +65,10 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
   const [order, setOrder] = useState(readOrder);
   const [columns, setColumns] = useState(1);
   const inventoryRef = useRef<HTMLElement>(null);
+  const drag = useRef<{ id: string; pointer: number; x: number; y: number; timer: ReturnType<typeof setTimeout>; active: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const view = VIEWS.find(value => value === params.get('view')) ?? 'installed';
   const installed = new Map(ctx.apps.filter(app => app.installed).map(app => [app.id, app]));
@@ -76,6 +80,19 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
     return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
   });
   const showCodex = terminal && (view === 'installed' ? cliReady !== false : cliReady === false);
+  useEffect(() => {
+    const cancelPending = () => {
+      if (!drag.current) return;
+      clearTimeout(drag.current.timer);
+      drag.current = null;
+      setDragging(null);
+      setDropTarget(null);
+      suppressClick.current = false;
+    };
+    window.addEventListener('pointerup', cancelPending);
+    window.addEventListener('pointercancel', cancelPending);
+    return () => { window.removeEventListener('pointerup', cancelPending); window.removeEventListener('pointercancel', cancelPending); if (drag.current) clearTimeout(drag.current.timer); };
+  }, []);
   useEffect(() => {
     const section = inventoryRef.current;
     const grid = section?.querySelector<HTMLElement>('.vh-inventory-cards');
@@ -93,7 +110,7 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
     const from = displayed.findIndex(app => app.id === id);
     const other = displayed[from + delta];
     if (!other) return;
-    const all = [...order.filter(key => apps.some(app => app.id === key)), ...apps.map(app => app.id).filter(key => !order.includes(key))];
+    const all = [...order, ...apps.map(app => app.id).filter(key => !order.includes(key))];
     const a = all.indexOf(id), b = all.indexOf(other.id);
     all[a] = other.id;
     all[b] = id;
@@ -114,8 +131,59 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
       <Button size="sm" variant="ghost" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={16} aria-hidden="true" /></Button>
     </>} />
     {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} onRetry={() => void ctx.refresh()} />}
-    <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}>
-      {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards={!terminal}>
+    {!terminal && displayed.length > 1 && <p className="vh-reorder-hint">{t('tools:reorderShort')}</p>}
+    <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
+      data-dragging={dragging ?? undefined}
+      onDragStart={event => { if (!terminal) event.preventDefault(); }}
+      onPointerDown={event => {
+        if (terminal || event.button !== 0 || !(event.target instanceof Element) || event.target.closest('button, summary, input, select, textarea')) return;
+        const card = event.target.closest<HTMLElement>('[data-app-id]');
+        if (!card?.dataset.appId) return;
+        if (drag.current) clearTimeout(drag.current.timer);
+        const section = event.currentTarget;
+        const state = { id: card.dataset.appId, pointer: event.pointerId, x: event.clientX, y: event.clientY, active: false, timer: setTimeout(() => {
+          state.active = true;
+          suppressClick.current = true;
+          setDragging(state.id);
+          section.setPointerCapture(state.pointer);
+        }, 350) };
+        drag.current = state;
+      }}
+      onPointerMove={event => {
+        const state = drag.current;
+        if (state && !state.active && Math.hypot(event.clientX - state.x, event.clientY - state.y) > 8) { clearTimeout(state.timer); drag.current = null; }
+        else if (state?.active) setDropTarget(document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-app-id]')?.dataset.appId ?? null);
+      }}
+      onPointerUp={event => {
+        const state = drag.current;
+        if (!state || state.pointer !== event.pointerId) return;
+        clearTimeout(state.timer);
+        if (state.active) {
+          const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-app-id]')?.dataset.appId;
+          const from = displayed.findIndex(app => app.id === state.id);
+          const to = displayed.findIndex(app => app.id === target);
+          if (to >= 0) move(state.id, to - from);
+          setDragging(null);
+          setDropTarget(null);
+          setTimeout(() => { suppressClick.current = false; }, 0);
+        }
+        drag.current = null;
+      }}
+      onPointerCancel={() => { if (drag.current) clearTimeout(drag.current.timer); drag.current = null; setDragging(null); setDropTarget(null); suppressClick.current = false; }}
+      onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}
+      onKeyDown={event => {
+        if (!event.altKey || !(event.target instanceof HTMLElement) || !event.target.dataset.appId) return;
+        const id = event.target.dataset.appId;
+        const index = displayed.findIndex(app => app.id === id);
+        const horizontal = i18n.dir() === 'rtl' ? -1 : 1;
+        const delta = event.key === 'ArrowUp' ? -columns : event.key === 'ArrowDown' ? columns : event.key === 'ArrowLeft' ? -horizontal : event.key === 'ArrowRight' ? horizontal : 0;
+        if (!delta) return;
+        event.preventDefault();
+        const target = index + delta;
+        if (target < 0 || target >= displayed.length || ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && Math.floor(index / columns) !== Math.floor(target / columns))) return;
+        move(id, delta);
+      }}>
+      {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards>
         {showCodex && <InventoryRow data-testid="tool-codex-cli" actions={<>
           {cliReady === false
             ? <Link className="vh-button vh-button-secondary" to="/guides/chatgpt">{t('tools:installationGuide')}</Link>
@@ -128,27 +196,27 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
         {displayed.map((app, index) => {
           const tool = installed.get(app.id);
           const account = app.id === 'chatgpt' ? control : undefined;
-          const rtl = i18n.dir() === 'rtl';
-          const horizontal = (direction: 'left' | 'right') => (direction === 'left' ? (rtl ? 1 : -1) : (rtl ? -1 : 1));
-          const canMove = (delta: number, sameRow = false) => {
-            const target = index + delta;
-            return target >= 0 && target < displayed.length && (!sameRow || Math.floor(target / columns) === Math.floor(index / columns));
-          };
-          const orderControls = !terminal && <details className="vh-inventory-menu vh-inventory-order-control" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-            <summary title={t('tools:reorderApp', { name: app.name })} aria-label={t('tools:reorderApp', { name: app.name })}><Grip size={17} aria-hidden="true" /></summary>
-            <div className="vh-inventory-menu-panel vh-inventory-order" onClick={event => { event.currentTarget.closest('details')!.open = false; }}>
-            <Button className="vh-order-up" variant="ghost" disabled={!canMove(-columns)} onClick={() => move(app.id, -columns)} aria-label={t('tools:moveUp', { name: app.name })} title={t('tools:moveUp', { name: app.name })}><ChevronUp size={14} aria-hidden="true" /></Button>
-            <Button className="vh-order-left" variant="ghost" disabled={!canMove(horizontal('left'), true)} onClick={() => move(app.id, horizontal('left'))} aria-label={t('tools:moveLeft', { name: app.name })} title={t('tools:moveLeft', { name: app.name })}><ChevronLeft size={14} aria-hidden="true" /></Button>
-            <Button className="vh-order-right" variant="ghost" disabled={!canMove(horizontal('right'), true)} onClick={() => move(app.id, horizontal('right'))} aria-label={t('tools:moveRight', { name: app.name })} title={t('tools:moveRight', { name: app.name })}><ChevronRight size={14} aria-hidden="true" /></Button>
-            <Button className="vh-order-down" variant="ghost" disabled={!canMove(columns)} onClick={() => move(app.id, columns)} aria-label={t('tools:moveDown', { name: app.name })} title={t('tools:moveDown', { name: app.name })}><ChevronDown size={14} aria-hidden="true" /></Button>
-            </div>
-          </details>;
+          const horizontal = i18n.dir() === 'rtl' ? -1 : 1;
+          const directions = [
+            { key: 'moveUp', delta: -columns, Icon: ChevronUp },
+            { key: 'moveLeft', delta: -horizontal, Icon: ChevronLeft },
+            { key: 'moveRight', delta: horizontal, Icon: ChevronRight },
+            { key: 'moveDown', delta: columns, Icon: ChevronDown },
+          ] as const;
+          const orderControls = !terminal && <div className="vh-inventory-order" aria-label={t('tools:reorderApp', { name: app.name })}>
+            {directions.map(({ key, delta, Icon }) => {
+              const target = index + delta;
+              const sameRow = key === 'moveLeft' || key === 'moveRight';
+              return <Button key={key} size="sm" variant="ghost" disabled={target < 0 || target >= displayed.length || (sameRow && Math.floor(index / columns) !== Math.floor(target / columns))} aria-label={t(`tools:${key}`, { name: app.name })} title={t(`tools:${key}`, { name: app.name })} onClick={event => { const card = event.currentTarget.closest<HTMLElement>('[data-app-id]'); move(app.id, delta); event.currentTarget.closest('details')!.open = false; requestAnimationFrame(() => card?.focus()); }}><Icon size={16} aria-hidden="true" /></Button>;
+            })}
+          </div>;
+          const sortState = dragging === app.id ? 'dragging' : dropTarget === app.id ? 'target' : undefined;
           return tool
-            ? <InstalledAppCard key={app.id} app={app} tool={tool} account={account} orderControls={orderControls} />
-            : <CatalogRow key={app.id} app={app} unknown={ctx.loading} account={account} orderControls={orderControls} />;
+            ? <InstalledAppCard key={app.id} app={app} tool={tool} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />
+            : <CatalogRow key={app.id} app={app} unknown={ctx.loading} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />;
         })}
       </InventoryList> : <EmptyState title={t(ctx.detectionFailed ? 'apps:installedUnknown' : view === 'installed' ? 'noInstalled' : 'noResults')}
-        action={<Button onClick={() => setView(view === 'installed' ? 'available' : 'installed')}>{t(view === 'installed' ? 'available' : 'installed')}</Button>} />}
+        action={<Button onClick={() => ctx.detectionFailed ? void ctx.refresh() : setView(view === 'installed' ? 'available' : 'installed')}>{t(ctx.detectionFailed ? 'retry' : view === 'installed' ? 'tools:viewAvailable' : 'tools:viewInstalled')}</Button>} />}
     </section>
   </div>;
 }

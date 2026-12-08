@@ -37,7 +37,7 @@
   "checked": "آخرین بررسی: {{date}}",
   "errorChecked": "آخرین خطا: {{date}}",
   "refresh": "تازه‌سازی سهمیه",
-  "addAccountApp": "افزودن برنامه",
+  "addAccountApp": "انتخاب برنامهٔ دیگر",
   "addAccountAppHint": "برنامه‌ای را برای مدیریت حساب یا مشاهدهٔ سهمیه انتخاب کنید.",
   "quotaOnly": "فقط سهمیه",
   "switch": "تعویض حساب",

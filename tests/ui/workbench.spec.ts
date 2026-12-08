@@ -36,3 +36,16 @@ test('optional setup can be reopened and exited without blocking the workspace',
   await page.getByRole('button', { name: 'Set up later', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible();
 });
+
+test('setup prioritizes scanning and the direct terminal link opens its panel', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/onboarding');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Check this computer' })).toHaveClass(/vh-button-primary/);
+  await expect(page.getByRole('button', { name: 'Continue without checking' })).not.toHaveClass(/vh-button-primary/);
+  await page.getByRole('button', { name: 'Check this computer' }).click();
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toHaveClass(/vh-button-primary/);
+  await page.goto('/terminal');
+  await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});

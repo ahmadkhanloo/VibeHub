@@ -1,6 +1,28 @@
 import { expect, test } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('tool lists use two columns when space permits and one in a narrow window', async ({ page }) => {
+  await mockNative(page);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  for (const path of ['/tools?view=available', '/helpers']) {
+    await page.goto(path);
+    const cards = page.locator(path.startsWith('/tools') ? '#inventory-cli article' : '.vh-helper-list > article');
+    await expect(cards.nth(1)).toBeVisible();
+    const first = (await cards.nth(0).boundingBox())!;
+    const second = (await cards.nth(1).boundingBox())!;
+    expect(first.y).toBe(second.y);
+    expect(first.x).not.toBe(second.x);
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect.poll(async () => {
+      const narrowFirst = (await cards.nth(0).boundingBox())!;
+      const narrowSecond = (await cards.nth(1).boundingBox())!;
+      return narrowSecond.y > narrowFirst.y;
+    }).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 1600, height: 900 });
+  }
+});
+
 test('Terminal and helper tools have separate sidebar destinations and contextual commands', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
