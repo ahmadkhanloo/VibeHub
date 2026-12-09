@@ -28,6 +28,10 @@ The owner requested stable `v0.2.7` after reviewing the accounts hub changes (pi
 
 The owner explicitly authorized a stable release exception for `v0.3.0` after disclosure of the open Gate 18 scenarios. The exception applies to this tag. The verification status of each Gate 18 row remains as recorded below.
 
+## Owner authorization for 0.4.0 stable — 2026-12-09
+
+The owner explicitly authorized a stable release exception for `v0.4.0` after disclosure of the unverified clean Windows and real-vendor scenarios. This exception applies only to that tag; no Gate 18 result is promoted to PASS. The public release body discloses the remaining acceptance limitations.
+
 ## Status meanings
 
 - `PASS` — the stated scenario ran in its recorded environment and its evidence is linked.
