@@ -4,7 +4,7 @@
 
 ## نصب
 
-دستورهای عمومی در [افزونه‌های DeepSeek Harness](/learning/dsh-plugins-basics). برای این افزونه:
+برای نصب این افزونه:
 
 ```bash
 dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene

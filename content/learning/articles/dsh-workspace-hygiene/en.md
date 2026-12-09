@@ -4,7 +4,7 @@ Long agent tasks pile up intermediate files; a cluttered workspace means more se
 
 ## Install
 
-Shared commands live in [DeepSeek Harness plugins](/learning/dsh-plugins-basics). For this plugin:
+To install this plugin:
 
 ```bash
 dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene

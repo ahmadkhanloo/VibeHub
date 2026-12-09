@@ -4,7 +4,7 @@
 
 ## 安装
 
-共享命令位于 [DeepSeek Harness plugins](/learning/dsh-plugins-basics) 中。对于这个插件：
+安装此插件：
 
 ```bash
 dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene

@@ -3,16 +3,9 @@
 ## What this entry launches
 Claude Code runs in a terminal and works on a project. This entry is not Claude Desktop. Use an eligible Claude account or credentials for a compatible API. Connecting another model does not turn it into a Claude model; capabilities, quality and billing depend on that provider.
 
-## Feature learning path
-- [Work on a project](/learning/claude-workflow)
-- [Planning and permissions](/learning/claude-permissions)
-- [Project instructions with CLAUDE.md](/learning/claude-memory)
-- [Create and use skills](/learning/claude-skills)
-- [Connect tools with MCP](/learning/claude-mcp)
-- [Delegate to subagents](/learning/claude-agents)
-- [Resume sessions and manage context](/learning/claude-sessions)
-- [Reference code and review edits in VS Code](/learning/claude-vscode)
-- [Install and manage plugins](/learning/claude-plugins)
+## Learn Claude Code
+
+For project work, permissions, skills, MCP and agents, see the [Claude Code handbook](/learning/claude-code-handbook).
 
 ## Install and start
 Follow the [official Windows setup](https://code.claude.com/docs/en/setup). The official PowerShell installer is:
@@ -95,6 +88,6 @@ Claude launches without PowerShell profiles or Oh My Posh initialization. Persia
 
 ## Command approval
 
-Claude may ask permission before running tools. This official example shows npm test; approving once differs from allowing future matching commands. See the [permissions lesson](/learning/claude-permissions).
+Claude may ask permission before running tools. This official example shows npm test; approving once differs from allowing future matching commands. See the [permissions lesson](/learning/claude-code-handbook).
 
 ![CLI permission prompt for npm test; inspect the command and approval choices before proceeding.](../../../apps/desktop/public/tutorials/screenshots/claude-permissions.webp)

@@ -3,16 +3,9 @@
 ## این ابزار چیست؟
 Claude Code در ترمینال روی پروژه کار می‌کند؛ این ورودی، Claude Desktop نیست. می‌توانید با حساب واجد شرایط Claude وارد شوید یا کلید یک API سازگار بدهید. استفاده از مدل دیگر به معنی استفاده از مدل Claude نیست. ابزارها، کیفیت و هزینه به مدل و سرویس مقصد بستگی دارد.
 
-## مسیر آموزش قابلیت‌ها
-- [کار عملی روی پروژه](/learning/claude-workflow)
-- [برنامه‌ریزی و مجوزها](/learning/claude-permissions)
-- [دستورهای پروژه با CLAUDE.md](/learning/claude-memory)
-- [ساخت و استفاده از Skills](/learning/claude-skills)
-- [اتصال ابزار با MCP](/learning/claude-mcp)
-- [واگذاری کار به Subagents](/learning/claude-agents)
-- [ادامهٔ گفتگو و مدیریت زمینه](/learning/claude-sessions)
-- [ارجاع به کد و بررسی تغییر در VS Code](/learning/claude-vscode)
-- [نصب و مدیریت افزونه‌ها](/learning/claude-plugins)
+## آموزش کار با Claude Code
+
+برای کار روی پروژه، مجوزها، اسکیل‌ها، MCP و ایجنت‌ها، [راهنمای جامع Claude Code](/learning/claude-code-handbook) را ببینید.
 
 ## نصب و اجرای اول
 از [راهنمای رسمی نصب](https://code.claude.com/docs/en/setup) نسخهٔ ویندوز را نصب کنید. فرمان رسمی PowerShell:
@@ -95,6 +88,6 @@ claude --model 'DeepSeek-V4.1-Flash'
 
 ## اجازهٔ اجرای فرمان
 
-پیش از اجرای ابزارها ممکن است Claude اجازه بخواهد. در نمونهٔ رسمی زیر فرمان npm test نمایش داده شده است؛ گزینهٔ تأیید یک‌باره با اجازهٔ اجرای بعدی تفاوت دارد. برای شناخت حالت‌ها، [درس مجوزها](/learning/claude-permissions) را بخوانید.
+پیش از اجرای ابزارها ممکن است Claude اجازه بخواهد. در نمونهٔ رسمی زیر فرمان npm test نمایش داده شده است؛ گزینهٔ تأیید یک‌باره با اجازهٔ اجرای بعدی تفاوت دارد. برای شناخت حالت‌ها، [درس مجوزها](/learning/claude-code-handbook) را بخوانید.
 
 ![درخواست مجوز npm test در CLI؛ فرمان، گزینه‌های تأیید و لغو را پیش از ادامه بررسی کنید.](../../../apps/desktop/public/tutorials/screenshots/claude-permissions.webp)

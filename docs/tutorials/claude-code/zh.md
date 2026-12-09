@@ -3,16 +3,9 @@
 ## 此条目推出的内容
 Claude 代码在终端中运行并在项目上运行。此条目不是 Claude 桌面版。使用符合条件的 Claude 帐户或兼容 API 的凭据。连接其他型号不会将其变成 Claude 型号；功能、质量和计费取决于该提供商。
 
-## 特征学习路径
-- [Work on a project](/learning/claude-workflow)
-- [Planning and permissions](/learning/claude-permissions)
-- [Project instructions with CLAUDE.md](/learning/claude-memory)
-- [Create and use skills](/learning/claude-skills)
-- [Connect tools with MCP](/learning/claude-mcp)
-- [Delegate to subagents](/learning/claude-agents)
-- [Resume sessions and manage context](/learning/claude-sessions)
-- [Reference code and review edits in VS Code](/learning/claude-vscode)
-- [Install and manage plugins](/learning/claude-plugins)
+## 学习 Claude Code
+
+有关项目、权限、技能、MCP 和子代理，请参阅 [Claude Code 手册](/learning/claude-code-handbook)。
 
 ## 安装并启动
 遵循 [official Windows setup](https://code.claude.com/docs/en/setup)。官方的 PowerShell 安装程序是：
@@ -95,6 +88,6 @@ Claude 启动时无需 PowerShell 配置文件或 Oh My Posh 初始化。在 cur
 
 ## 指挥批准
 
-Claude 在运行工具之前可能会请求许可。这个官方示例显示了 npm test；批准一次与允许未来匹配命令不同。请参阅 [permissions lesson](/learning/claude-permissions)。
+Claude 在运行工具之前可能会请求许可。这个官方示例显示了 npm test；批准一次与允许未来匹配命令不同。请参阅 [permissions lesson](/learning/claude-code-handbook)。
 
 ![CLI permission prompt for npm test; inspect the command and approval choices before proceeding.](../../../apps/desktop/public/tutorials/screenshots/claude-permissions.webp)
