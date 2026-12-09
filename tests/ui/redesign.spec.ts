@@ -14,7 +14,7 @@ test("search includes model services and targets selected provider without savin
   await expect(page).toHaveURL(/search\?q=NVIDIA/);
   await page.getByRole("link", { name: /NVIDIA API Catalog/ }).click();
   await expect(page).toHaveURL(/connections\/api\?provider=nvidia-build/);
-  await expect(page.getByTestId('provider-nvidia-build')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.model-workspace-detail')).toContainText('NVIDIA API Catalog');
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(
     await page.evaluate(() =>
@@ -179,6 +179,7 @@ test("model editor retains Persian draft when changing locale", async ({
 }) => {
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
+  await page.getByRole("button", { name: "Add connection", exact: true }).click();
   await page
     .getByRole("button", { name: "Try a custom URL", exact: true })
     .click();
@@ -206,6 +207,7 @@ for (const scenario of ["ready", "empty", "failed", "partial"])
 test("dialogs cancel without writes and restore focus", async ({ page }) => {
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
+  await page.getByRole("button", { name: "Add connection", exact: true }).click();
   const button = page.getByRole("button", {
     name: "Try a custom URL",
     exact: true,
