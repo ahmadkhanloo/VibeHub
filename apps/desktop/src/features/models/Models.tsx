@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { contentLanguage, contentText } from '@/lib/content-language';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ExternalLink, Eye, EyeOff, KeyRound, Plus, Save, Trash2, Zap } from 'lucide-react';
+import { Copy, ExternalLink, Eye, EyeOff, KeyRound, Plus, Save, Trash2, Zap } from 'lucide-react';
 import { Badge, Button, Card, CopyButton, ErrorNotice, Input, Modal, PageHeader } from '@/components/ui';
 import { useCatalog, providers as bundledProviders } from '@/lib/catalog';
 import { ProviderLogo } from '@/components/ProviderLogo';
@@ -180,6 +180,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
     if ((forClaude && !draft.modelId.trim()) || /[\u0000-\u001f\u007f]/.test(draft.modelId)) validation.model = t('connectionsUx:modelInvalid');
     const url = urlError();
     if (url) validation.url = url;
+    if (!forClaude && !usingSavedKey && preset?.requiresKey !== false && !key.trim()) validation.key = t('models:keyRequired');
     if (!validate(validation)) return;
     saving.current = true; setBusy(true); setError(null);
     try {
@@ -248,6 +249,7 @@ export function ModelsPage() {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<ProviderConnection | null>(null);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ProviderConnection | null>(null);
   const [testing, setTesting] = useState<ProviderConnection | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, ModelList>>({});
@@ -312,40 +314,36 @@ export function ModelsPage() {
 
   const startNew = (providerId?: string) => { setEditing(false); setError(null); setDraft({ ...makeConnection(PRESETS.find((p) => p.providerId === providerId) ?? PRESETS.find((p) => p.providerId === 'custom')!), modelId: '' }); };
   const act = async (fn: () => Promise<void>) => { if (operation.current) return; operation.current = true; setBusy(true); setError(null); setMessage(''); try { await fn(); } catch (cause) { setError(cause); } finally { operation.current = false; setBusy(false); } };
-  const savedRows = rows.filter(item => item.connections.length > 0 || Boolean(notes[item.id]));
+  const savedRows = rows.filter(item => item.connections.length > 0);
   const suggested = rows.filter(item => item.provider && PRESETS.some(preset => catalogId(preset.providerId) === item.id));
   return <div className="mx-auto w-full max-w-[1200px] space-y-8">
     <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:noAutomaticInjection')} />}
-      actions={<Button onClick={() => startNew()}><Plus size={16} aria-hidden="true" />{t('models:tryCustom')}</Button>} />
+      actions={<Button variant="primary" onClick={() => setAdding(value => !value)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
     {error != null && !deleting && !testing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
       <section className="space-y-3" aria-labelledby="saved-connections-title" data-testid="saved-connections">
         <h2 id="saved-connections-title" className="font-bold">{t('models:savedConnections')}</h2>
-        {savedRows.length ? <ul className="model-notebook-grid">
-          {savedRows.flatMap(item => {
-            const entries = item.connections.length ? item.connections : [null];
-            return entries.map(connection => <li key={connection?.id ?? item.id}>
-              <button type="button" className="model-notebook-tile" data-testid={connection ? `connection-tile-${connection.id}` : undefined}
-                onClick={event => selectProvider(item.id, event.currentTarget)}>
-                <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
-                <span className="model-notebook-copy">
-                  <span className="model-notebook-name" dir="auto">{connection?.name ?? item.name}</span>
-                  {connection?.modelId
-                    ? <code dir="ltr" className="model-notebook-model">{connection.modelId}</code>
-                    : <span className="text-xs text-muted">{t(connection ? 'models:noModelSelected' : 'models:note')}</span>}
-                </span>
-              </button>
-            </li>);
-          })}
+        {savedRows.length ? <ul className="space-y-3">
+          {savedRows.flatMap(item => item.connections.map(connection => <li key={connection.id} className="rounded-lg border border-border p-3" data-testid={`connection-row-${connection.id}`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
+              <strong className="min-w-0" dir="auto">{connection.name}</strong>
+              <div className="flex min-w-0 flex-1 items-center gap-2"><code dir="ltr" className="min-w-0 break-all">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={`${t('common:copy')} ${t('models:baseUrl')}`} /></div>
+              {connection.hasKey && <div className="flex items-center gap-2"><code aria-label={t('models:keyStored')}>••••••••••••</code><Button size="sm" variant="ghost" aria-label={`${t('common:copy')} ${t('models:apiKey')}`} onClick={() => void act(async () => { await ipc.providerConnectionCopyKey(connection.id); setMessage(t('common:copied')); })}><Copy size={16} aria-hidden="true" /></Button></div>}
+              <Button size="sm" onClick={event => selectProvider(item.id, event.currentTarget)}>{t('ux:details')}</Button>
+              <Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button>
+              <Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" /></Button>
+            </div>
+          </li>))}
         </ul> : <p className="text-sm text-muted">{t('models:noConnections')}</p>}
       </section>
-      <section className="space-y-3" aria-labelledby="suggested-providers-title">
+      {adding && <section className="space-y-3" aria-labelledby="suggested-providers-title">
         <h2 id="suggested-providers-title" className="font-bold">{t('models:suggestedProviders')}</h2>
         <ul className="model-workspace-list" data-testid="provider-list">
           {suggested.map(item => <li key={item.id}>
             <button type="button" className="model-provider-row" aria-pressed={item.id === selected}
-              data-testid={`provider-${item.id}`} onClick={event => selectProvider(item.id, event.currentTarget)}>
+              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) { setAdding(false); startNew(preset.providerId); } }}>
               <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
               <span className="model-provider-body">
                 <bdi className="model-provider-name">{item.name}</bdi>
@@ -356,7 +354,8 @@ export function ModelsPage() {
             </button>
           </li>)}
         </ul>
-      </section>
+        <Button onClick={() => { setAdding(false); startNew(); }}>{t('models:tryCustom')}</Button>
+      </section>}
       {row && <section className="model-workspace-detail space-y-5" aria-labelledby={detailId}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="model-detail-head">

@@ -97,6 +97,7 @@
   "noMatchingModels": "No models match these filters.",
   "chooseNamedModel": "Choose {{model}}",
   "chooseModel": "Choose",
+  "keyRequired": "Enter an API key.",
   "previewKeyRequired": "Enter an API key to preview models. To use a saved key, refresh the list on the connection card.",
   "previous": "Previous",
   "next": "Next",

@@ -182,6 +182,7 @@ export const ipc = {
   apiTest: (providerId: string, baseUrl: string, modelId: string, keyService: string) =>
     invoke<ApiTestReport>('api_test', { providerId, baseUrl, modelId, keyService }),
   providerConnections: () => invoke<ProviderConnection[]>('provider_connections'),
+  providerConnectionCopyKey: (id: string) => invoke<void>('provider_connection_copy_key', { id }),
   providerConnectionSave: (connection: ProviderConnection, key?: string) =>
     invoke<ProviderConnection[]>('provider_connection_save', { connection, key }).then(result => { connectionsChanged(); return result; }),
   providerConnectionDelete: (id: string) => invoke<ProviderConnection[]>('provider_connection_delete', { id }).then(result => { connectionsChanged(); return result; }),
