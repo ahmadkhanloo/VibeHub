@@ -73,10 +73,27 @@ async fn focus_editor(app: tauri::AppHandle, editor_id: String) -> Result<Value>
 
 #[tauri::command]
 async fn rtl_setup(app: tauri::AppHandle, app_id: String) -> Result<Value> {
-    if !["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code", "cursor"].contains(&app_id.as_str()) {
+    if !rtl_setup_supported(&app_id) {
         return Err("RTL is unavailable for this app".into());
     }
     system::run(app, json!({"operation":"rtl-setup", "appId":app_id})).await
+}
+
+fn rtl_setup_supported(app_id: &str) -> bool {
+    ["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code", "cursor"].contains(&app_id)
+}
+
+#[cfg(test)]
+mod rtl_setup_tests {
+    #[test]
+    fn setup_allows_supported_apps_and_rejects_unverified_ones() {
+        for id in ["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code", "cursor"] {
+            assert!(super::rtl_setup_supported(id), "{id} should support setup");
+        }
+        for id in ["chatgpt", "claude-desktop", "freebuff-desktop", "unknown"] {
+            assert!(!super::rtl_setup_supported(id), "{id} must remain unsupported");
+        }
+    }
 }
 
 #[tauri::command]
