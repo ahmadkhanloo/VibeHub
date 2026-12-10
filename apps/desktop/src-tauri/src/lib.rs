@@ -73,7 +73,7 @@ async fn focus_editor(app: tauri::AppHandle, editor_id: String) -> Result<Value>
 
 #[tauri::command]
 async fn rtl_setup(app: tauri::AppHandle, app_id: String) -> Result<Value> {
-    if !["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code"].contains(&app_id.as_str()) {
+    if !["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code", "cursor"].contains(&app_id.as_str()) {
         return Err("RTL is unavailable for this app".into());
     }
     system::run(app, json!({"operation":"rtl-setup", "appId":app_id})).await

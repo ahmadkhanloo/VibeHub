@@ -8,18 +8,18 @@ function Assert($condition, [string]$message) { if (-not $condition) { throw $me
 try {
     $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'apps/desktop/src-tauri/src/windows.ps1'), [ref]$null, [ref]$null)
     $targetHelper = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-HubRtlShortcutTarget' }, $true)
-    Assert ($null -ne $targetHelper) 'Native RTL shortcut target helper must exist'
+    Assert ($null -ne $targetHelper) 'Native RTL target helper must exist'
     . ([scriptblock]::Create($targetHelper.Extent.Text))
     $helper = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Install-HubRtlShortcut' }, $true)
     Assert ($null -ne $helper) 'Native RTL setup helper must exist'
     . ([scriptblock]::Create($helper.Extent.Text))
     $files = @('apps/rtl-paths.ps1','apps/rtl-direction.mjs','runtime/node.exe')
-    foreach ($folder in @('ZCode','Qoder','DeepSeekHarness','Antigravity')) {
-        $files += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico','style.mjs','assets/Vazirmatn-Regular.woff2','assets/Vazirmatn-Bold.woff2') | ForEach-Object { "apps/$folder/$_" }
+    foreach ($folder in @('ZCode','Qoder','DeepSeekHarness','Antigravity','OpenCode','MiniMax','Cursor')) {
+        $files += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico','style.mjs','cdp-targets.mjs','assets/Vazirmatn-Regular.woff2','assets/Vazirmatn-Bold.woff2') | ForEach-Object { "apps/$folder/$_" }
     }
     foreach ($file in $files) { $path = Join-Path $root $file; $null = [IO.Directory]::CreateDirectory((Split-Path $path)); [IO.File]::WriteAllText($path, 'fixture') }
     $shell = New-Object -ComObject WScript.Shell
-    foreach ($id in @('qoder','zcode','deepseek-harness','antigravity')) {
+    foreach ($id in @('qoder','zcode','deepseek-harness','antigravity','opencode','minimax-code','cursor')) {
         $result = Install-HubRtlShortcut $root $id $programs
         Assert ($result.ok -and (Test-Path -LiteralPath $result.shortcut)) "$id setup must create a real shortcut"
         $shortcut = $shell.CreateShortcut($result.shortcut)
