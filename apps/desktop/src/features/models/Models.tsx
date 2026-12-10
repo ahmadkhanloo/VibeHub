@@ -143,6 +143,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
   const saving = useRef(false);
   const presets = forClaude ? CLAUDE_PRESETS : PRESETS;
   const preset = presets.find((p) => p.providerId === draft.providerId);
+  const providerManifest = bundledProviders.find(p => p.id === catalogId(draft.providerId));
   const needsWorkersAccountId = draft.providerId === WORKERS_AI && draft.baseUrl.includes('/accounts/ACCOUNT_ID/');
   // The saved vault key still applies while the provider and its host are untouched,
   // so previews and tests can reuse it instead of demanding the key again.
@@ -203,6 +204,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
         {draft.providerId === 'custom' && <div className="flex flex-wrap items-center gap-2 sm:col-span-2 text-sm"><span className="text-muted">{t('models:customPresetsHint')}</span>
           {[{ id: 'anthropic', baseUrl: 'https://api.anthropic.com' }, { id: 'openai', baseUrl: 'https://api.openai.com/v1' }].map(fill => <Button key={fill.id} size="sm" variant="ghost" type="button" onClick={() => setDraft(current => ({ ...current, baseUrl: fill.baseUrl }))}>{fill.id === 'anthropic' ? 'Anthropic' : 'OpenAI'}</Button>)}
         </div>}
+        {providerManifest && <Button type="button" size="sm" onClick={() => void openUrl(providerManifest.keyUrl ?? providerManifest.officialUrl).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t(providerManifest.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}</Button>}
         {needsWorkersAccountId && !errors.url && <p className="text-sm text-muted sm:col-span-2">{t('models:workersAccountId')}</p>}
         <label className="block space-y-2 text-sm" htmlFor={`${id}-model`}><span className="block font-medium">{t(forClaude ? 'models:modelId' : 'models:optionalModelId')}</span><Input id={`${id}-model`} dir="ltr" className="ltr-tech" value={draft.modelId} maxLength={256} onChange={(e) => { setPreviewReport(null); setDraft({ ...draft, modelId: e.target.value }); }} {...errorProps('model')} />{fieldError('model')}{!forClaude && <span className="block text-muted">{t('models:modelSaveTestHint')}</span>}</label>
         {preset?.requiresKey !== false && <div className="space-y-2 text-sm"><span className="flex items-center gap-2 font-medium" id={`${id}-key-label`}><KeyRound size={16} aria-hidden="true" />{t(existing ? 'models:replaceApiKey' : 'models:apiKey')}</span><span className="relative block"><Input id={`${id}-key`} aria-labelledby={`${id}-key-label`} type={showKey ? 'text' : 'password'} dir="ltr" className="ltr-tech pe-20" autoComplete="new-password" value={key} onChange={(e) => { resetLookup(); setKey(e.target.value); }} {...errorProps('key')} placeholder={existing && draft.hasKey ? t('models:leaveBlankToKeep') : ''} /><Button size="sm" variant="ghost" type="button" className="absolute top-1/2 -translate-y-1/2" style={{ insetInlineEnd: 6 }} aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</Button></span>{fieldError('key')}</div>}
@@ -342,8 +344,8 @@ export function ModelsPage() {
         <h2 id="suggested-providers-title" className="font-bold">{t('models:suggestedProviders')}</h2>
         <ul className="model-workspace-list" data-testid="provider-list">
           {suggested.map(item => <li key={item.id}>
-            <button type="button" className="model-provider-row" aria-pressed={item.id === selected}
-              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) { setAdding(false); startNew(preset.providerId); } }}>
+            <button type="button" className="model-provider-row"
+              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) startNew(preset.providerId); }}>
               <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
               <span className="model-provider-body">
                 <bdi className="model-provider-name">{item.name}</bdi>
@@ -354,7 +356,7 @@ export function ModelsPage() {
             </button>
           </li>)}
         </ul>
-        <Button onClick={() => { setAdding(false); startNew(); }}>{t('models:tryCustom')}</Button>
+        <Button onClick={() => startNew()}>{t('models:tryCustom')}</Button>
       </section>}
       {row && <section className="model-workspace-detail space-y-5" aria-labelledby={detailId}>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -398,6 +400,7 @@ export function ModelsPage() {
     </>}
     {draft && <ConnectionEditor key={draft.id} connection={draft} existing={editing} otherNames={connections.filter(item => item.id !== draft.id).map(item => item.name.trim())} onClose={() => setDraft(null)} onSaved={(saved, lookupChanged) => {
       setConnections(saved);
+      setAdding(false);
       const savedConnection = saved.find(item => item.id === draft.id);
       if (savedConnection) selectProvider(savedConnection.providerId === 'custom' ? `custom:${savedConnection.baseUrl.replace(/\/$/, '')}` : catalogId(savedConnection.providerId));
       if (lookupChanged) {

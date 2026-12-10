@@ -439,7 +439,7 @@ test("single model deletion cancels without touching any connection", async ({
 }) => {
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
-  await page.getByTestId("provider-ollama").click();
+  await page.getByTestId("connection-row-connection-local").getByRole("button", { name: "Details" }).click();
   await page
     .getByRole("button", { name: "Delete connection Local Ollama" })
     .click();
@@ -468,6 +468,7 @@ test("keyboard tabs follow RTL order and dialog Tab stays inside", async ({
     page.getByRole("tab", { name: "اتصال‌ها", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await page.goto("/connections/api?view=providers");
+  await page.getByRole("button", { name: "افزودن اتصال", exact: true }).click();
   await page.getByRole("button", { name: "آزمایش آدرس دلخواه", exact: true }).click();
   await expect(page.getByLabel("نام دلخواه")).toBeFocused();
   const dialog = page.getByRole("dialog");

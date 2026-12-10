@@ -4,6 +4,7 @@ import { mockNative } from './mock';
 test('priority providers and workspace tabs', async ({page}) => {
   await mockNative(page);
   await page.goto('/connections/api?view=providers');
+  await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   await expect(page.locator('.model-provider-row').first()).toContainText('OpenRouter');
   await expect(page.locator('.model-provider-row').nth(1)).toContainText('Radeon');
   await expect(page.locator('.model-provider-row').nth(2)).toContainText('NVIDIA');
@@ -32,7 +33,6 @@ for (const provider of ['openrouter', 'radeon-cloud', 'nvidia-build']) {
   test('provider direct link opens ' + provider, async ({page}) => {
     await mockNative(page);
     await page.goto('/connections/api?provider=' + provider);
-    await expect(page.getByTestId('provider-' + provider)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.model-workspace-detail')).toContainText(provider === 'radeon-cloud' ? 'Radeon' : provider === 'openrouter' ? 'OpenRouter' : 'NVIDIA');
   });
 }
