@@ -441,6 +441,7 @@ test("single model deletion cancels without touching any connection", async ({
   await page.goto("/connections/api?view=providers");
   await page.getByTestId("connection-row-connection-local").getByRole("button", { name: "Details" }).click();
   await page
+    .getByTestId("connection-connection-local")
     .getByRole("button", { name: "Delete connection Local Ollama" })
     .click();
   await page
