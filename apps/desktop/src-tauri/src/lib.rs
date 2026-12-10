@@ -191,6 +191,23 @@ async fn provider_connections(app: tauri::AppHandle) -> Result<Value> {
 }
 
 #[tauri::command]
+async fn provider_connection_copy_key(app: tauri::AppHandle, id: String) -> Result<()> {
+    system::blocking(move || {
+        use std::io::Write;
+        let _lock = storage::SETTINGS_LOCK.lock().map_err(|_| "Settings lock failed")?;
+        let connections = storage::provider_connections(&storage::provider_connection_file(&app)?)?;
+        if !connections.as_array().is_some_and(|items| items.iter().any(|item| item["id"] == id && item["hasKey"] == true)) {
+            return Err("Connection or key not found".into());
+        }
+        let key = storage::vault_get(&format!("vibehub.provider-key.connection.{id}"))?.ok_or("Key not found")?;
+        let mut child = std::process::Command::new("clip.exe").stdin(std::process::Stdio::piped()).spawn().map_err(|_| "Could not open clipboard")?;
+        child.stdin.take().ok_or("Could not open clipboard input")?.write_all(key.as_bytes()).map_err(|_| "Could not copy key")?;
+        if !child.wait().map_err(|_| "Could not copy key")?.success() { return Err("Could not copy key".into()); }
+        Ok(())
+    }).await
+}
+
+#[tauri::command]
 async fn provider_connection_save(
     app: tauri::AppHandle,
     connection: Value,
@@ -836,6 +853,7 @@ pub fn run() {
             vault_delete,
             provider_connections,
             provider_connection_save,
+            provider_connection_copy_key,
             provider_connection_delete,
             provider_credentials_inventory,
             provider_credentials_clear,

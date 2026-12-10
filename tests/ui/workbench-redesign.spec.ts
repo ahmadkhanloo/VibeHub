@@ -33,13 +33,15 @@ test('the API notebook keeps compact provider cards in its catalogue view and pr
   await mockNative(page);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/connections/api?view=providers');
+  await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   const list = page.locator('.model-workspace-list');
   await expect(list).toBeVisible();
   await expect(list.getByRole('button')).toHaveCount(8);
   await expect(page.getByRole('tab', { name: 'Proxy', exact: true })).toHaveCount(0);
   await page.getByTestId('provider-google').click();
-  await page.locator('.model-workspace-detail').getByRole('button', { name: 'Open API key page', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open API key page', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.some((call: any) => call.cmd === 'plugin:opener|open_url' && call.args.url === 'https://aistudio.google.com/apikey'))).toBe(true);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('link', { name: 'Proxy', exact: true }).click();
   await expect(page).toHaveURL(/\/connections\/proxy$/);
   await expect(page.getByRole('heading', { name: 'Proxy Center', exact: true })).toBeVisible();

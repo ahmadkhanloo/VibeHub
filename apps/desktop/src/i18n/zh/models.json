@@ -97,6 +97,7 @@
   "noMatchingModels": "没有模型与这些过滤器匹配。",
   "chooseNamedModel": "选择{{model}}",
   "chooseModel": "选择",
+  "keyRequired": "请输入 API 密钥。",
   "previewKeyRequired": "输入 API 密钥以预览模型。要使用已保存的密钥，请刷新连接卡上的列表。",
   "previous": "上一页",
   "next": "下一步",

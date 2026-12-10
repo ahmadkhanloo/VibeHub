@@ -90,6 +90,7 @@ test('the terminal dock and model editor fit a narrow window', async ({ page }) 
       && main.getBoundingClientRect().bottom <= dock.getBoundingClientRect().top + 1;
   })).toBe(true);
   await page.goto('/models');
+  await page.getByRole('button', { name: 'افزودن اتصال', exact: true }).click();
   await page.getByRole('button', { name: 'آزمایش آدرس دلخواه', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await page.getByRole('dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1)).toBe(true);

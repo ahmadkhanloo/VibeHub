@@ -32,6 +32,10 @@ The owner explicitly authorized a stable release exception for `v0.3.0` after di
 
 The owner explicitly authorized a stable release exception for `v0.4.0` after disclosure of the unverified clean Windows and real-vendor scenarios. This exception applies only to that tag; no Gate 18 result is promoted to PASS. The public release body discloses the remaining acceptance limitations.
 
+## Owner authorization for 0.4.1 stable — 2026-12-10
+
+The owner explicitly authorized a one-off stable release exception for `v0.4.1` after disclosure of the unverified Gate 18 scenarios. This exception applies only to this tag; no acceptance result is promoted to PASS. The public release body discloses the remaining limitations.
+
 ## Status meanings
 
 - `PASS` — the stated scenario ran in its recorded environment and its evidence is linked.

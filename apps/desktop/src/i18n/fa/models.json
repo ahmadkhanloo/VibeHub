@@ -97,6 +97,7 @@
   "noMatchingModels": "مدلی مطابق این فیلترها پیدا نشد.",
   "chooseNamedModel": "انتخاب {{model}}",
   "chooseModel": "انتخاب",
+  "keyRequired": "کلید API را وارد کنید.",
   "previewKeyRequired": "برای پیش‌نمایش مدل‌ها کلید API را وارد کنید. برای استفاده از کلید ذخیره‌شده، فهرست را از کارت اتصال تازه کنید.",
   "previous": "قبلی",
   "next": "بعدی",
