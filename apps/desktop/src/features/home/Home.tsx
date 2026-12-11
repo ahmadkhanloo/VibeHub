@@ -130,7 +130,7 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
       </div>
       <Button size="sm" variant="ghost" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={16} aria-hidden="true" /></Button>
     </>} />
-    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} onRetry={() => void ctx.refresh()} />}
+    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} showDetails onRetry={() => void ctx.refresh()} />}
     {!terminal && displayed.length > 1 && <p className="vh-reorder-hint">{t('tools:reorderShort')}</p>}
     <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
       data-dragging={dragging ?? undefined}

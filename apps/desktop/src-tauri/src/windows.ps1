@@ -540,6 +540,7 @@ function Get-RtlComponents([string]$resourceRoot) {
     $runtime = (Test-Path -LiteralPath (Join-Path $resourceRoot 'runtime\node.exe') -PathType Leaf) -or
         (Test-Path -LiteralPath (Join-Path $resourceRoot 'apps\desktop\src-tauri\windows\payload\node.exe') -PathType Leaf)
     foreach ($id in @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','cursor')) {
+      try {
         $adapter = Join-Path $resourceRoot ('apps\' + $names[$id])
         $required = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'), (Join-Path $resourceRoot 'apps\rtl-launch-lib.ps1'), (Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
         $required += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico') | ForEach-Object { Join-Path $adapter $_ }
@@ -557,52 +558,14 @@ function Get-RtlComponents([string]$resourceRoot) {
             } catch { $configured = $false }
         }
         @{id=$id;available=$available;configured=$configured;setupSupported=$true}
+      } catch {
+        # A failed probe is unknown, not an unavailable adapter. Omit only this
+        # item so the UI can offer a recheck while other apps remain usable.
+      }
     }
-    $claudeExe = Find-App 'claude-desktop'
-    $claudeVersion = if ($claudeExe) { [string](Get-Item -LiteralPath $claudeExe).VersionInfo.ProductVersion } else { '' }
-    $claudeSignature = if ($claudeExe) { Get-AuthenticodeSignature -FilePath $claudeExe } else { $null }
-    $claudePublisherVerified = $claudeSignature -and $claudeSignature.Status -eq 'Valid' -and $claudeSignature.SignerCertificate.Subject -match 'Anthropic'
-    $claudeAdapter = Join-Path $resourceRoot 'apps\Claude'
-    $compatibilityPath = Join-Path $claudeAdapter 'compatibility.json'
-    $compatibility = $null
-    if (Test-Path -LiteralPath $compatibilityPath -PathType Leaf) {
-        try { $compatibility = Get-Content -LiteralPath $compatibilityPath -Raw | ConvertFrom-Json } catch {}
-    }
-    $claudeRequired = @('start.ps1','launch.vbs','injector.mjs','style.mjs','cdp-targets.mjs','compatibility.json','rtl.ico','rtl-shortcut.ico','assets\OFL.txt','assets\Vazirmatn-Regular.woff2','assets\Vazirmatn-Bold.woff2') |
-        ForEach-Object { Join-Path $claudeAdapter $_ }
-    $claudeRuntimeFiles = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'),(Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
-    $claudeRuntime = $runtime -and @($claudeRuntimeFiles | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0
-    $claudeFilesPresent = @($claudeRequired | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0
-    $testedVersion = if ($compatibility) { [string]$compatibility.testedVersion } else { '' }
-    $versionMatches = $testedVersion -and $claudeVersion -and $claudeVersion -eq $testedVersion
-    $claudeVerified = $compatibility -and $compatibility.adapterVerified -eq $true
-    $claudeAvailable = [bool]($claudeExe -and $claudePublisherVerified -and $claudeRuntime -and $claudeFilesPresent -and $versionMatches -and $claudeVerified)
-    $claudeReason = if (-not $claudeExe) {
-        'Install Claude Desktop from claude.com/download before checking RTL compatibility.'
-    } elseif (-not $claudeRuntime -or -not $claudeFilesPresent) {
-        'Claude Desktop RTL files or the bundled runtime are missing. Repair the VibeHub installation.'
-    } elseif (-not $claudePublisherVerified) {
-        'Claude Desktop RTL requires a valid Anthropic-signed Claude.exe.'
-    } elseif (-not $testedVersion) {
-        if ($compatibility.reason) { [string]$compatibility.reason } else { 'Claude Desktop RTL has not been verified against a live chat renderer.' }
-    } elseif (-not $versionMatches) {
-        "Claude Desktop RTL is verified for version '$testedVersion'; installed version is '$claudeVersion'."
-    } elseif (-not $claudeVerified) {
-        [string]$compatibility.reason
-    } else { '' }
-    $claudeShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'VibeHub\Claude Desktop RTL.lnk'
-    $claudeConfigured = $false
-    if ($claudeAvailable -and (Test-Path -LiteralPath $claudeShortcut -PathType Leaf)) {
-        try {
-            $shell = New-Object -ComObject WScript.Shell
-            $target = $shell.CreateShortcut($claudeShortcut).TargetPath
-            $expected = Join-Path $claudeAdapter 'launch.vbs'
-            $claudeConfigured = $target -ieq $expected -and (Test-Path -LiteralPath $target -PathType Leaf)
-        } catch { $claudeConfigured = $false }
-    }
-    @{id='claude-desktop';available=$claudeAvailable;configured=$claudeConfigured;setupSupported=$claudeAvailable;testedVersion=$testedVersion;installedVersion=$claudeVersion;reason=$claudeReason}
     @{id='freebuff-desktop';available=$false;configured=$false;setupSupported=$false;reason='Freebuff Desktop removes remote debugging switches; its chat RTL is unavailable in VibeHub.'}
-    CodexRtlStatus $resourceRoot
+    # A separate Codex probe must not hide the other adapters on failure.
+    try { CodexRtlStatus $resourceRoot } catch {}
 }
 
 function Get-RtlSessionBinding([string]$appId) {

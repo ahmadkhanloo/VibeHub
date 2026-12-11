@@ -292,12 +292,14 @@ export function ErrorNotice({
   onRetry,
   message,
   recovery,
+  showDetails = false,
   role = "alert",
 }: {
   error: unknown;
   onRetry?: () => void;
   message?: string;
   recovery?: string;
+  showDetails?: boolean;
   /** Pass "status" when the notice renders inside another live region. */
   role?: "alert" | "status";
 }) {
@@ -328,7 +330,7 @@ export function ErrorNotice({
         <div className="min-w-0 flex-1">
           <p className="font-bold">{message ?? t(causeKey)}</p>
           <p className="mt-1 text-sm">{recovery ?? t("recovery")}</p>
-          {!message && (
+          {(!message || showDetails) && (
             <details className="mt-2 text-xs">
               <summary>{t("technicalDetails")}</summary>
               <pre dir="ltr" className="mt-2 whitespace-pre-wrap break-all">
