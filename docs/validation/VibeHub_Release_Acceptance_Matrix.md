@@ -5,12 +5,16 @@
 **Build:** VibeHub `0.2.1` stable release. The installed upgrade check started from public `0.2.0-beta.4`.
 **Release state:** Stable. `v0.2.0` and `v0.2.1` are published, non-prerelease Releases. Their updater manifests and checksum files were repaired in place on 2026-10-31; no archive was rebuilt or re-signed. See the [updater manifest remediation report](20261031_updater_manifest_remediation.md).
 
+## Current policy — 2026-12-11
+
+Gate 18 is optional post-release QA and is not a prerequisite for the normal stable release workflow or Gate 19. Its historical evidence and unverified outcomes remain unchanged; publication does not turn them into PASS. Release preflight, protected-branch ancestry, artifact and updater signature verification remain required.
+
 ## Local 0.2.8 build and upgrade — 2026-11-23
 
 - Built the Windows x64 NSIS Setup from the working checkout. Upgraded the existing local 0.2.7 installation using `/S /UPDATE` on Windows build 28000. Setup returned 0, the registry and executable both report 0.2.8, and the installed window opened. Six files covering account metadata and encrypted profiles matched their pre-upgrade SHA-256 hashes.
 - Installer SHA-256 `E5C7CA10C2069FB4454A0166E83E7855F51C4E1C762C39C02D3C8649C40A36B9`. TypeScript, bilingual key parity, 105 Node tests, 64 Rust tests, and 18 focused Playwright tests passed. Six opt-in Rust tests were skipped.
 - In the installed app, the inactive Codex profile with a saved sign-in warning refreshed successfully without a new sign-in. Both the five-hour and weekly quotas were recorded, both error fields cleared, and the active profile stayed the same. Desktop account switching was not exercised. The installed Persian Updates tab displayed 0.2.8 with a single tab label and no repeated section heading.
-- Gate 18 is the **public stable-release** acceptance group for clean Windows installation and removal, install modes, real vendor-app launch, Persian environments, and signed updater failure handling. The local upgrade above is recorded separately. The historical Gate 18 rows keep their own evidence and statuses.
+- At the time, Gate 18 was the **public stable-release** acceptance group for clean Windows installation and removal, install modes, real vendor-app launch, Persian environments, and signed updater failure handling. The local upgrade above is recorded separately. The historical Gate 18 rows keep their own evidence and statuses.
 
 ## Owner authorization for 0.2.3 stable — 2026-11-02
 

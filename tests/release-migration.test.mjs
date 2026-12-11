@@ -17,7 +17,7 @@ test('release SBOM attachment uses the filename required by artifact verificatio
   assert.match(workflow, /assets\.Name -contains 'VibeHub-SBOM\.cdx\.json'/);
 });
 
-test('the Persian plan and English agent directive require gates 16 through 19', async () => {
+test('the release plans retain gates 16 through 19 with Gate 18 optional', async () => {
   const [plan, directive] = await Promise.all([
     read('../docs/product/VibeHub_Final_Master_Plan_v4_FA.md'),
     read('../docs/product/VibeHub_Final_Agent_Prompt_EN_v4.md'),
@@ -37,6 +37,8 @@ test('the Persian plan and English agent directive require gates 16 through 19',
   assert.match(plan, /مرحله\s*۱۹|گیت\s*۱۹/);
   assert.match(directive, /explicit authorization/i);
   assert.match(plan, /مجوز\s*صریح/);
+  assert.match(directive, /Gate 18 is optional/);
+  assert.match(plan, /Gate 18 اختیاری است/);
 });
 
 test('public product metadata points at the VibeHub repository', async () => {
@@ -161,9 +163,8 @@ test('release publishing is tag-only, least-privilege, and signs updater artifac
   assert.match(workflow, /prerelease: \$\{\{ contains\(github\.ref_name, '-'\) \}\}/);
   assert.match(workflow, /RELEASE_IS_PRERELEASE/);
   assert.match(workflow, /--prerelease/);
-  assert.match(workflow, /\$tag -in @\('v0\.2\.0', 'v0\.2\.1', 'v0\.2\.2', 'v0\.2\.3', 'v0\.2\.4', 'v0\.2\.5', 'v0\.2\.6', 'v0\.2\.7', 'v0\.3\.0', 'v0\.4\.0', 'v0\.4\.1'\)/);
-  assert.match(workflow, /Owner-authorized \$tag release exception; Gate 18 remains unverified/);
-  assert.match(workflow, /Stable release blocked until Gate 18 is PASS for every scenario/);
+  assert.doesNotMatch(workflow, /pendingRows|Stable release blocked until Gate 18/);
+  assert.doesNotMatch(workflow, /VibeHub_Release_Acceptance_Matrix\.md/);
   assert.match(workflow, /Publish Setup as VibeHub-Setup\.exe/);
   assert.match(workflow, /The user-facing Windows Setup must be named VibeHub-Setup\.exe/);
   assert.match(workflow, /Updater URL must point to the signed NSIS updater bundle/);

@@ -24,7 +24,9 @@ The IDE's vendor updater downloaded data during the proxy launch and installed v
 - `tests/native-windows.ps1` — 39 assertions passed; `tests/rtl-setup.ps1` — 25 isolated assertions passed; `tests/qoder-discovery.ps1` — 8 assertions passed; `tests/rtl-paths.ps1` — PASS.
 - Windows PowerShell parse and `git diff --check` — PASS (Git reports CRLF normalization warnings for edited files).
 
-## Release gate
+## Release gate (historical policy, 2026-11-01)
+
+Gate 18 became optional on 2026-12-11; this historical account describes the policy at the time.
 
 The stable release workflow requires every current Gate 18 row in `VibeHub_Release_Acceptance_Matrix.md` to be `PASS` for a new stable tag. Clean Windows 10 and Windows 11 install/upgrade/removal scenarios and live RTL rendering remain unverified, among other scenarios in the matrix. The release workflow therefore blocks a new stable release. No Gate 18 result was changed based on these development-build checks, and no stable artifact was published or installed.
 
