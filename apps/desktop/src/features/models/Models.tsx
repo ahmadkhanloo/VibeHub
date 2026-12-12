@@ -284,43 +284,95 @@ function InstallOnAppModal({ connection, onClose }: { connection: ProviderConnec
   </Modal>;
 }
 
+function OpenCodeEditor({ connection, existing, onClose, onSaved }: { connection: ProviderConnection; existing: boolean; onClose: () => void; onSaved: (items: ProviderConnection[]) => void }) {
+  const { t } = useTranslation(['models', 'common', 'connectionsUx']);
+  const id = useId();
+  const [draft, setDraft] = useState({ ...connection, name: existing ? connection.name : '' });
+  const [key, setKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const hostChanged = origin(draft.baseUrl) !== origin(connection.baseUrl);
+  const hasSavedKey = existing && connection.hasKey && !hostChanged;
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const next: Record<string, string> = {};
+    if (!draft.name.trim()) next.name = t('connectionsUx:required');
+    try {
+      const url = new URL(draft.baseUrl.trim());
+      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) || url.username || url.password || url.search || url.hash) throw new Error();
+    } catch { next.url = t('connectionsUx:urlInvalid'); }
+    if (!hasSavedKey && !key.trim()) next.key = t('models:keyRequired');
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    setBusy(true); setError(null);
+    try {
+      const saved = await ipc.providerConnectionSave({ ...draft, name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), hasKey: hasSavedKey || !!key.trim() }, key.trim() || undefined);
+      setKey(''); onSaved(saved); onClose();
+    } catch (cause) { setError(cause); } finally { setBusy(false); }
+  };
+  return <Modal open title={t(existing ? 'models:openCodeEditProvider' : 'models:openCodeAddProvider')} onClose={onClose} busy={busy} footer={<div className="flex justify-end gap-2"><Button onClick={onClose} disabled={busy}>{t('common:cancel')}</Button><Button form={`${id}-form`} type="submit" variant="primary" loading={busy}>{t('common:save')}</Button></div>}>
+    <form id={`${id}-form`} className="vh-open-provider-form" onSubmit={event => void submit(event)} noValidate>
+      <label htmlFor={`${id}-name`}><span>{t('models:openCodeProviderName')}</span><Input id={`${id}-name`} data-autofocus value={draft.name} maxLength={120} placeholder="Acme AI" onChange={event => setDraft({ ...draft, name: event.target.value })} aria-invalid={!!errors.name} />{errors.name && <span role="alert" className="text-danger">{errors.name}</span>}</label>
+      <label htmlFor={`${id}-url`}><span>{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" value={draft.baseUrl} placeholder="https://api.example.com/v1" onChange={event => { setKey(''); setDraft({ ...draft, baseUrl: event.target.value }); }} aria-invalid={!!errors.url} />{errors.url && <span role="alert" className="text-danger">{errors.url}</span>}</label>
+      <label htmlFor={`${id}-key`}><span>{t('models:apiKey')}</span><span className="vh-open-key"><Input id={`${id}-key`} dir="ltr" type={showKey ? 'text' : 'password'} autoComplete="new-password" value={key} placeholder={hasSavedKey ? t('models:leaveBlankToKeep') : 'sk-...'} onChange={event => setKey(event.target.value)} aria-invalid={!!errors.key} /><Button variant="ghost" size="sm" aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} /> : <Eye size={16} />}</Button></span>{errors.key && <span role="alert" className="text-danger">{errors.key}</span>}</label>
+      {error != null && <ErrorNotice error={error} />}
+    </form>
+  </Modal>;
+}
+
+function OpenCodeProviderRow({ connection, onEdit }: { connection: ProviderConnection; onEdit: () => void }) {
+  const { t } = useTranslation(['models', 'common']);
+  const [result, setResult] = useState<ModelList | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<'fetch' | 'apply' | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [message, setMessage] = useState('');
+  useEffect(() => { setResult(null); setSelected(new Set()); setMessage(''); }, [connection.baseUrl, connection.hasKey]);
+  const fetchModels = async () => {
+    setBusy('fetch'); setError(null); setMessage('');
+    try { const data = await ipc.providerConnectionModels(connection.id); setResult(data); setSelected(new Set(data.models.map(model => model.id))); }
+    catch (cause) { setError(cause); } finally { setBusy(null); }
+  };
+  const apply = async () => {
+    setBusy('apply'); setError(null); setMessage('');
+    try { await ipc.providerConnectionInstall(connection.id, 'opencode', [...selected]); setMessage(t('models:openCodeModelsApplied', { count: selected.size })); }
+    catch (cause) { setError(cause); } finally { setBusy(null); }
+  };
+  const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
+  const errorKey = raw.startsWith('providerInstall:') ? raw.slice('providerInstall:'.length) : null;
+  const filtered = result?.models.filter(model => model.id.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) ?? [];
+  const allSelected = !!result?.models.length && selected.size === result.models.length;
+  return <article className="vh-open-provider" data-testid={`opencode-connection-${connection.id}`}>
+    <div className="vh-open-provider-head"><span className="vh-open-provider-icon" aria-hidden="true">{connection.name.trim().slice(0, 1).toLocaleUpperCase()}</span><div className="min-w-0"><h3 dir="auto">{connection.name}</h3><span dir="ltr" className="vh-open-provider-url">{connection.baseUrl}</span></div><Button size="sm" onClick={onEdit}>{t('common:edit')}</Button></div>
+    <div className="vh-open-provider-actions"><Button size="sm" loading={busy === 'fetch'} disabled={busy !== null || !connection.hasKey} onClick={() => void fetchModels()}>{t(result ? 'models:refreshModels' : 'models:listModels')}</Button>{result && <span className="text-sm text-muted">{t('models:openCodeModelCount', { count: result.models.length })}</span>}</div>
+    {!connection.hasKey && <p className="text-sm text-muted">{t('models:installNeedsKey')}</p>}
+    {result && result.models.length > 0 && <div className="vh-open-models"><div className="vh-open-model-controls"><label><input type="checkbox" checked={allSelected} onChange={event => setSelected(event.target.checked ? new Set(result.models.map(model => model.id)) : new Set())} /> {t('models:openCodeSelectAll')}</label><input className="vh-input" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('models:searchModels')} aria-label={t('models:searchModels')} /></div><ul>{filtered.slice(0, 80).map(model => <li key={model.id}><label><input type="checkbox" checked={selected.has(model.id)} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(model.id); else next.delete(model.id); return next; })} /><code dir="ltr">{model.id}</code></label></li>)}</ul>{filtered.length > 80 && <p className="text-xs text-muted">{t('models:openCodeRefineSearch')}</p>}<div className="vh-open-apply"><span className="text-sm text-muted">{t('models:openCodeSelected', { count: selected.size })}</span><Button size="sm" variant="primary" loading={busy === 'apply'} disabled={busy !== null || !selected.size || !connection.hasKey} onClick={() => void apply()}>{t('models:openCodeApply')}</Button></div><p className="vh-open-secret-note">{t('models:openCodeSecretNotice')}</p></div>}
+    {result?.models.length === 0 && <p className="text-sm text-muted">{t('models:noModels')}</p>}
+    {error != null && <ErrorNotice error={error} message={errorKey ? t(`models:providerInstall.${errorKey}`, { defaultValue: t('models:installFailed') }) : undefined} />}
+    {message && <p role="status" className="text-sm text-success">{message}</p>}
+  </article>;
+}
+
 export function OpenCodeApiTab() {
   const { t } = useTranslation(['models', 'common', 'connectionsUx']);
   const [connections, setConnections] = useState<ProviderConnection[] | null>(null);
   const [draft, setDraft] = useState<ProviderConnection | null>(null);
   const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [message, setMessage] = useState('');
-  useEffect(() => {
-    let active = true;
-    void ipc.providerConnections().then(items => { if (active) setConnections(items); }).catch(cause => { if (active) setError(cause); });
-    return () => { active = false; };
-  }, []);
-  const run = async (id: string, action: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(id); setError(null); setMessage('');
-    try { await action(); } catch (cause) { setError(cause); } finally { setBusy(null); }
-  };
-  const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
-  const installError = raw.startsWith('providerInstall:') ? raw.slice('providerInstall:'.length) : null;
+  const [revision, setRevision] = useState(0);
+  useEffect(() => { let active = true; void ipc.providerConnections().then(items => { if (active) setConnections(items); }).catch(cause => { if (active) setError(cause); }); return () => { active = false; }; }, []);
   const custom = connections?.filter(connection => connection.providerId === 'custom') ?? [];
-  return <section className="vh-card space-y-4">
-    <h2 className="font-bold">{t('models:openCodeTab')}</h2>
-    <p className="text-sm leading-7">{t('models:openCodeTabHint')}</p>
-    <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => { setEditing(false); setDraft(makeConnection(CUSTOM_PRESET)); }}>{t('models:customAppSetupAction')}</Button><Link className="vh-button vh-button-secondary" to="/connections/api">{t('models:title')}</Link></div>
-    {error != null && <ErrorNotice error={error} message={installError ? t(`models:providerInstall.${installError}`, { defaultValue: t('models:installFailed') }) : undefined} />}
-    {message && <p role="status" className="text-sm text-success">{message}</p>}
-    {connections === null ? (error == null && <p role="status">{t('common:loading')}</p>) : custom.length === 0 ? <p className="text-sm text-muted">{t('models:openCodeNoCustom')}</p> : <ul className="space-y-4">
-      {custom.map(connection => <li key={connection.id} className="space-y-3 rounded-lg border border-border p-4" data-testid={`opencode-connection-${connection.id}`}>
-        <div className="flex flex-wrap items-center gap-2"><strong dir="auto">{connection.name}</strong><code dir="ltr" className="break-all text-sm">{connection.baseUrl}</code></div>
-        <p className="text-sm">{t('models:modelId')}: {connection.modelId ? <code dir="ltr">{connection.modelId}</code> : t('models:noModelSelected')}</p>
-        <ModelLookup load={() => ipc.providerConnectionModels(connection.id)} onSelect={modelId => void run(connection.id, async () => { setConnections(await ipc.providerConnectionSave({ ...connection, modelId })); setMessage(t('models:openCodeModelSaved')); })} />
-        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { setEditing(true); setDraft(connection); }}>{t('common:edit')}</Button><Button size="sm" variant="primary" disabled={!connection.hasKey || !connection.modelId.trim() || busy !== null} loading={busy === connection.id} onClick={() => void run(connection.id, async () => { await ipc.providerConnectionInstall(connection.id, 'opencode'); setMessage(t('models:openCodeApplied')); })}>{t('models:openCodeApply')}</Button></div>
-        {(!connection.hasKey || !connection.modelId.trim()) && <p className="text-sm text-muted">{t('models:openCodeNeedsKeyAndModel')}</p>}
-      </li>)}
-    </ul>}
-    {draft && <ConnectionEditor connection={draft} existing={editing} otherNames={(connections ?? []).filter(item => item.id !== draft.id).map(item => item.name)} onClose={() => setDraft(null)} onSaved={saved => { setConnections(saved); setMessage(t('connectionsUx:connectionSaved')); }} />}
+  return <section className="vh-open-providers">
+    <div className="vh-open-providers-heading"><div><h2>{t('models:openCodeProviders')}</h2><p>{t('models:openCodeProvidersHint')}</p></div><Button size="sm" variant="primary" onClick={() => { setEditing(false); setDraft(makeConnection(CUSTOM_PRESET)); }}><Plus size={16} />{t('models:openCodeAddProvider')}</Button></div>
+    {error != null && <ErrorNotice error={error} />}
+    {connections === null ? (error == null && <p role="status">{t('common:loading')}</p>) : custom.length === 0 ? <p className="vh-open-empty">{t('models:openCodeNoCustom')}</p> : <div className="vh-open-provider-list">{custom.map(connection => <OpenCodeProviderRow key={`${connection.id}-${revision}`} connection={connection} onEdit={() => { setEditing(true); setDraft(connection); }} />)}</div>}
+    <Link className="vh-link text-sm" to="/connections/api">{t('models:title')}</Link>
+    {draft && <OpenCodeEditor connection={draft} existing={editing} onClose={() => setDraft(null)} onSaved={items => { setConnections(items); setRevision(value => value + 1); }} />}
   </section>;
 }
 

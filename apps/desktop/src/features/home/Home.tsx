@@ -180,9 +180,10 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
         const delta = event.key === 'ArrowUp' ? -columns : event.key === 'ArrowDown' ? columns : event.key === 'ArrowLeft' ? -horizontal : event.key === 'ArrowRight' ? horizontal : 0;
         if (!delta) return;
         event.preventDefault();
-        const target = index + delta;
+        const nextRowExists = Math.floor(index / columns) < Math.floor((displayed.length - 1) / columns);
+        const target = event.key === 'ArrowDown' && nextRowExists ? Math.min(index + delta, displayed.length - 1) : index + delta;
         if (target < 0 || target >= displayed.length || ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && Math.floor(index / columns) !== Math.floor(target / columns))) return;
-        move(id, delta);
+        move(id, target - index);
       }}>
       {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards>
         {showCodex && <InventoryRow data-testid="tool-codex-cli" actions={<>

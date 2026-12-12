@@ -38,6 +38,12 @@ interface NavItem {
   hint?: string;
 }
 
+function LanguageFlag({ language }: { language: 'fa' | 'en' | 'zh' }) {
+  return <svg className="vh-language-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+    {language === 'fa' ? <><path fill="#239f40" d="M0 0h30v7H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#da0000" d="M0 13h30v7H0z"/><path fill="#da0000" d="M15 7.3c-.9 1.1-.7 2.3-.1 2.9-.9-.4-1.6-1.1-1.8-2-.6 1.3-.1 2.8 1.3 3.2l.6 1 .6-1c1.4-.4 1.9-1.9 1.3-3.2-.2.9-.9 1.6-1.8 2 .6-.6.8-1.8-.1-2.9z"/></> : language === 'en' ? <><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" strokeWidth="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" strokeWidth="1.7" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" strokeWidth="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" strokeWidth="3" d="M15 0v20M0 10h30"/></> : <><path fill="#de2910" d="M0 0h30v20H0z"/><path fill="#ffde00" d="m5 2 .7 2.2h2.3L6.1 5.5l.7 2.2L5 6.4 3.2 7.7l.7-2.2L2 4.2h2.3z"/><circle cx="10" cy="2.5" r=".65" fill="#ffde00"/><circle cx="12" cy="4.7" r=".65" fill="#ffde00"/><circle cx="12" cy="7.2" r=".65" fill="#ffde00"/><circle cx="10" cy="9" r=".65" fill="#ffde00"/></>}
+  </svg>;
+}
+
 interface NavGroup {
   id: string;
   caption?: string;
@@ -214,7 +220,7 @@ export function AppShell() {
         </Button>
         <span className="vh-topbar-drag" data-tauri-drag-region aria-hidden="true" />
         <details className="vh-language-toggle" dir="ltr" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-          <summary aria-label={t('settings:appearance.language')} title={t('settings:appearance.language')}><span>{settings.language === 'fa' ? 'فا' : settings.language === 'zh' ? '中' : 'EN'}</span><span aria-hidden="true">⌄</span></summary>
+          <summary aria-label={t('settings:appearance.language')} title={t('settings:appearance.language')}><LanguageFlag language={settings.language} /><span aria-hidden="true">⌄</span></summary>
           <div className="vh-language-menu">
           {([
             { value: 'fa', label: 'فارسی' },
@@ -222,7 +228,7 @@ export function AppShell() {
             { value: 'zh', label: '简体中文' },
           ] as const).map(({ value, label }) => <button key={value} type="button"
             aria-label={label} title={label} aria-pressed={settings.language === value}
-            onClick={event => { update({ language: value }); event.currentTarget.closest('details')!.open = false; }}>{label}{settings.language === value && <span aria-hidden="true"> ✓</span>}</button>)}
+            onClick={event => { update({ language: value }); event.currentTarget.closest('details')!.open = false; }}><LanguageFlag language={value} /><span>{label}</span>{settings.language === value && <span aria-hidden="true"> ✓</span>}</button>)}
           </div>
         </details>
         <ThemeToggle />

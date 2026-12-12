@@ -281,6 +281,7 @@ async fn provider_connection_install(
     app: tauri::AppHandle,
     id: String,
     app_id: String,
+    models: Option<Vec<String>>,
 ) -> Result<Value> {
     system::blocking(move || {
         let _lock = storage::SETTINGS_LOCK
@@ -288,7 +289,7 @@ async fn provider_connection_install(
             .map_err(|_| "Settings lock failed")?;
         let (connection, secret) = model_list_connection(&app, &id)?;
         let key = secret.ok_or("providerInstall:missingKey")?;
-        app_provider_install::install(&app_id, &connection, &key)
+        app_provider_install::install(&app_id, &connection, &key, models.as_deref())
     })
     .await
 }

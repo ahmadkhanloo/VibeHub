@@ -10,7 +10,7 @@ Open the model selector below the prompt and choose an available model. Start by
 
 
 ## Connect a model
-Configure the provider and API key in OpenCode using its documentation. Saving or selecting an API in VibeHub alone does not connect the application. Pricing and quotas depend on the provider and model.
+In v0.4.3, open the OpenCode **Custom API** tab, save an OpenAI-compatible connection with its URL, key, and model ID, and choose **Apply to OpenCode**. You can also use the setup button on a saved connection in the API notebook. Saving a reference alone does not change OpenCode. After applying, choose the model in OpenCode. The key is written as plaintext in OpenCode’s configuration and may also remain in configuration backups. Pricing and quotas depend on the provider.
 
 ## Network and troubleshooting
 Refresh after a new installation. For a custom installation, choose the executable manually. Proxy routing and RTL behavior in the desktop app have not been separately verified.

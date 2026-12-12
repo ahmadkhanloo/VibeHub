@@ -196,8 +196,8 @@ export const ipc = {
   providerConnectionDelete: (id: string) => invoke<ProviderConnection[]>('provider_connection_delete', { id }).then(result => { connectionsChanged(); return result; }),
   providerConnectionInstalls: (id: string) =>
     invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_installs', { id }),
-  providerConnectionInstall: (id: string, appId: string) =>
-    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId }),
+  providerConnectionInstall: (id: string, appId: string, models?: string[]) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId, models }),
   providerConnectionUninstall: (id: string, appId: string) =>
     invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId }),
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),

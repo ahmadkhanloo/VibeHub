@@ -275,6 +275,39 @@ fn opencode_entry(
     }
 }
 
+/// Extend our provider's model map without removing existing model metadata or
+/// unrelated settings. New providers use the same schema as single-model installs.
+fn opencode_merge_models(text: &str, provider_id: &str, name: &str, base_url: &str, key: &str, models: &[String]) -> Result<String> {
+    let first = models.first().ok_or_else(|| err("modelRequired"))?;
+    let source = if text.trim().is_empty() { opencode_fresh(provider_id, name, base_url, key, first)? } else { text.to_owned() };
+    let root = CstRootNode::parse(&source, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let obj = root.object_value().ok_or_else(|| err("configInvalid"))?;
+    let map_name = if obj.get("providers").is_some() || obj.get("provider").is_none() { "providers" } else { "provider" };
+    let map = obj.object_value_or_create(map_name).ok_or_else(|| err("configInvalid"))?;
+    let legacy = map_name == "provider";
+    if map.get(provider_id).is_none() {
+        map.append(provider_id, opencode_entry(name, base_url, key, first, legacy));
+    }
+    let provider = map.object_value(provider_id).ok_or_else(|| err("configInvalid"))?;
+    let set = |object: &CstObject, field: &str, value: &str| {
+        if let Some(property) = object.get(field) { property.set_value(value.into()); }
+        else { object.append(field, CstInputValue::String(value.to_owned())); }
+    };
+    set(&provider, "name", name);
+    set(&provider, if legacy { "npm" } else { "package" }, if legacy { "@ai-sdk/openai-compatible" } else { "@opencode/ai/providers/openai-compatible" });
+    let settings = provider.object_value_or_create(if legacy { "options" } else { "settings" }).ok_or_else(|| err("configInvalid"))?;
+    set(&settings, "baseURL", base_url);
+    set(&settings, "apiKey", key);
+    let map = provider.object_value_or_create("models").ok_or_else(|| err("configInvalid"))?;
+    for model in models {
+        if map.get(model).is_none() {
+            let value = if legacy { CstInputValue::Object(vec![("name".to_owned(), CstInputValue::String(model.clone()))]) } else { CstInputValue::Object(vec![]) };
+            map.append(model, value);
+        }
+    }
+    Ok(root.to_string())
+}
+
 fn opencode_fresh(
     provider_id: &str,
     name: &str,
@@ -556,8 +589,14 @@ pub fn installs(connection: &Value) -> Result<Value> {
     Ok(json!({ "targets": targets }))
 }
 
-pub fn install(app_id: &str, connection: &Value, key: &str) -> Result<Value> {
-    let (id, name, base_url, model) = fields(connection)?;
+pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[String]>) -> Result<Value> {
+    let mut connection = connection.clone();
+    if let Some(models) = models {
+        if app_id != "opencode" || models.is_empty() || models.len() > 3000 { return Err(err("modelInvalid")); }
+        for model in models { domain::validate_connection_model(model).map_err(|_| err("modelInvalid"))?; }
+        if connection["modelId"].as_str().unwrap_or_default().trim().is_empty() { connection["modelId"] = json!(models[0]); }
+    }
+    let (id, name, base_url, model) = fields(&connection)?;
     if key.is_empty() {
         return Err(err("missingKey"));
     }
@@ -566,12 +605,21 @@ pub fn install(app_id: &str, connection: &Value, key: &str) -> Result<Value> {
     let provider_id = provider_entry_id(&id);
     let path = (installer.config_path)()?;
     let previous = read_text(&path)?.unwrap_or_default();
-    let updated = (installer.merge)(&previous, &provider_id, &name, &base_url, key, &model)?;
+    let updated = match models {
+        Some(models) => opencode_merge_models(&previous, &provider_id, &name, &base_url, key, models)?,
+        None if app_id == "opencode" => opencode_merge_models(&previous, &provider_id, &name, &base_url, key, std::slice::from_ref(&model))?,
+        None => (installer.merge)(&previous, &provider_id, &name, &base_url, key, &model)?,
+    };
     write_config(&path, &updated)?;
     // Verify from disk: a partial write must never be reported as an install.
     let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
     (installer.verify)(&written, &provider_id, &base_url, key)?;
-    installs(connection)
+    if let Some(models) = models {
+        let entry = opencode_entry_value(&written, &provider_id)?;
+        let written_models = entry.get("models").and_then(Value::as_object).ok_or_else(|| err("verifyFailed"))?;
+        if models.iter().any(|id| !written_models.contains_key(id)) { return Err(err("verifyFailed")); }
+    }
+    installs(&connection)
 }
 
 pub fn uninstall(app_id: &str, connection_id: &str, model: Option<&str>) -> Result<()> {
@@ -596,6 +644,37 @@ mod tests {
     use super::*;
 
     const COMMENTED: &str = "{\n  // keep me\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"theme\": \"dark\"\n}\n";
+
+    #[test]
+    fn opencode_multiple_models_preserve_existing_models_and_other_providers() {
+        let original = r#"{
+          // keep this comment
+          "providers": {
+            "other": { "name": "Other" },
+            "vibehub-abc": { "name": "Old", "settings": { "baseURL": "https://old.example/v1", "apiKey": "old", "timeout": 300 }, "models": { "old/model": { "limit": { "context": 1234 } } } }
+          }
+        }"#;
+        let ids = vec!["new/a".to_owned(), "new/b".to_owned(), "old/model".to_owned()];
+        let output = opencode_merge_models(original, "vibehub-abc", "My provider", "https://api.example.com/v1", "key", &ids).unwrap();
+        assert!(output.contains("// keep this comment"));
+        let entry = opencode_entry_value(&output, "vibehub-abc").unwrap();
+        assert_eq!(entry["name"], "My provider");
+        assert_eq!(entry["settings"]["timeout"], 300);
+        assert_eq!(entry["models"]["old/model"]["limit"]["context"], 1234);
+        assert!(ids.iter().all(|id| entry["models"].get(id).is_some()));
+        assert!(output.contains("\"other\""));
+    }
+
+    #[test]
+    fn opencode_multiple_models_support_fresh_and_legacy_configs() {
+        let ids = vec!["first".to_owned(), "vendor/second".to_owned()];
+        for source in ["", "{\"provider\":{}}"] {
+            let output = opencode_merge_models(source, "vibehub-abc", "Provider", "https://api.example.com/v1", "key", &ids).unwrap();
+            let entry = opencode_entry_value(&output, "vibehub-abc").unwrap();
+            assert!(ids.iter().all(|id| entry["models"].get(id).is_some()));
+            opencode_verify(&output, "vibehub-abc", "https://api.example.com/v1", "key").unwrap();
+        }
+    }
 
     #[test]
     fn merge_adds_the_entry_and_keeps_everything_else() {

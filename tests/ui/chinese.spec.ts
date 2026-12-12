@@ -5,7 +5,9 @@ test('Simplified Chinese persists and opens translated guides while Persian stay
   await mockNative(page, 'ready', 'en');
   await page.goto('/settings');
   const language = page.locator('.vh-language-toggle');
+  await expect(language.locator('summary .vh-language-flag')).toBeVisible();
   await language.locator('summary').click();
+  await expect(language.locator('.vh-language-menu .vh-language-flag')).toHaveCount(3);
   await language.getByRole('button', { name: '简体中文', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await language.locator('summary').click();

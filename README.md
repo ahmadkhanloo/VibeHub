@@ -6,9 +6,9 @@
 [![Release](https://img.shields.io/github/v/release/ahmadkhanloo/VibeHub)](https://github.com/ahmadkhanloo/VibeHub/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-blue)
-![Languages](https://img.shields.io/badge/language-fa%20%7C%20en-orange)
+![Languages](https://img.shields.io/badge/language-fa%20%7C%20en%20%7C%20zh-orange)
 
-**A free, open-source desktop hub for discovering, launching, and learning AI coding tools — Persian-first, English-friendly.**
+**A free, open-source desktop hub for discovering, launching, and learning AI coding tools — Persian-first, with English and Simplified Chinese.**
 
 [فارسی](README.fa.md) · [Download (Windows)](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe) · [Release notes](https://github.com/ahmadkhanloo/VibeHub/releases)
 
@@ -22,7 +22,7 @@ VibeHub is a companion app for people who code with AI assistants. Instead of ju
 
 - **Discover and launch AI coding tools** — detect what is already installed, open it on your project folder, or focus its existing window.
 - **Set up Persian text correctly** — one-click RTL launchers for supported tools, with terminal, font, and PowerShell guidance for right-to-left work.
-- **Keep API choices in one notebook** — save endpoints, model IDs, and test connections. Selections are manual setup references; VibeHub never rewrites a third-party tool's settings.
+- **Keep API choices in one notebook** — save endpoints and model IDs, test connections, and explicitly apply a saved connection to OpenCode or Codex.
 - **Learn the workflow** — a bilingual (فارسی/English) learning library with topic and difficulty filters, bundled for offline reading and refreshed from a signed content feed.
 - **Diagnose problems** — a built-in doctor for shell, app, and connection checks.
 
@@ -34,9 +34,13 @@ The **AI connections** page groups provider references and saved connections in 
 
 Choose **Try a custom URL** to list models or test a selected model before saving. Model tests send a real request and may consume quota; saving is a separate action. Model prices marked unknown have not been established as free or paid. Cloudflare Workers AI requires an account ID and uses its official model documentation instead of in-app listing. See the [connection guide](docs/tutorials/rtl-setup.en.md#ai-connections).
 
+In v0.4.3, open **OpenCode → Custom API** or use **Set up in OpenCode or Codex** on a saved connection to apply a model. This explicitly writes the API key as plaintext in the destination app’s configuration; retained backups may also contain keys. A saved API reference alone does not configure the app.
+
+Connection metadata is kept in `%APPDATA%\com.ahmadkhanloo.vibehub\provider-connections.json` and keys in Windows Credential Manager for the current Windows user. Ordinary uninstall leaves app data unless you select its removal; choosing to delete app data removes the connection list, so reinstalling alone cannot restore it. This behavior is based on the installer code; a real uninstall/reinstall with saved connections has not been independently tested.
+
 Closing the window hides VibeHub in the Windows notification area. Select its tray icon to reopen it, or choose **Quit / خروج** from the tray menu to exit completely. The tray menu also lists one **· RTL** entry for every detected app that has an RTL launcher, so a Persian-text run is one click away without reopening the window; running apps are marked with a dot. VibeHub runs as a single instance — launching it again focuses the existing window. Tray interaction in the installed beta has not yet been independently verified.
 
-The current prerelease is [v0.2.6-beta.6](https://github.com/ahmadkhanloo/VibeHub/releases/tag/v0.2.6-beta.6) ([Windows installer](https://github.com/ahmadkhanloo/VibeHub/releases/download/v0.2.6-beta.6/VibeHub-Setup.exe)). The existing screenshot below predates the redesigned connections screen.
+The latest stable release is [v0.4.3](https://github.com/ahmadkhanloo/VibeHub/releases/tag/v0.4.3). The screenshots below may show an earlier interface.
 
 ## Screenshots
 
@@ -69,8 +73,8 @@ The curriculum, facilitator checklist, and machine-reset routine live in the [wo
 
 Download and run [`VibeHub-Setup.exe`](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe). The installer offers two choices:
 
-- **Full VibeHub** — the desktop hub plus all four RTL adapters.
-- **RTL launchers only** — per-app RTL shortcuts for ZCode, Qoder, DeepSeek Harness, and Antigravity, without the hub.
+- **Full VibeHub** — the desktop hub and bundled RTL adapters.
+- **RTL launchers only** — install selected RTL shortcuts without the hub.
 
 The setup bundles a private, checksum-verified Node.js 24.22.1 LTS runtime; it does not touch your system Node installation or PATH. Install the target tools from their official sources first, or point the RTL shortcut at a custom executable. See [RTL setup](docs/tutorials/rtl-setup.en.md) for per-app details.
 
