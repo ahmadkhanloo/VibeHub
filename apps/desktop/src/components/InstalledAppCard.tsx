@@ -37,7 +37,7 @@ export function InstalledAppCard({ app, tool, account, reorderable = false, orde
     </>}
   </>}>
     <Link className="vh-app-identity" to={`/app/${id}`} aria-label={t('prepare') + ' ' + name} title={tool.version ? name + ' · ' + tool.version : name}>
-      <AppLogo appId={id} name={name} size={32} cli={app.kind === 'cli_agent'} />
+      <AppLogo appId={id} name={name} size={reorderable ? 48 : 32} cli={app.kind === 'cli_agent'} />
       <div className="vh-app-name">
         <h2><bdi>{name}</bdi>{status && <span className="vh-inventory-status" role="status">{t(status)}</span>}</h2>
         {tool.version && <span className="vh-app-version"><bdi>{tool.version}</bdi></span>}

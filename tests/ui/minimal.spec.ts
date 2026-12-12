@@ -62,7 +62,17 @@ for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) {
         await expect.poll(() => page.evaluate(() => {
           const main = document.querySelector('main')!;
           return { page: document.documentElement.scrollWidth > innerWidth, main: main.scrollWidth > main.clientWidth + 1 };
-        }), { message: `${route} at ${width}px` }).toEqual({ page: false, main: false });
+        }), { message: `${route} at ${width}px` }).toEqual({ page: false, main: false }).catch(async error => {
+          console.log('Overflow elements:', await page.evaluate(() => {
+            const main = document.querySelector('main')!;
+            const bounds = main.getBoundingClientRect();
+            return [...main.querySelectorAll('*')].filter(el => {
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || el.scrollWidth > el.clientWidth + 1);
+            }).map(el => ({ tag: el.tagName, class: el.className, text: el.textContent?.slice(0, 100), width: el.clientWidth, scroll: el.scrollWidth }));
+          }));
+          throw error;
+        });
         if (route === '/' || route === '/tools') {
           await expect(page.locator('.vh-inventory-row').first()).toBeVisible();
         }

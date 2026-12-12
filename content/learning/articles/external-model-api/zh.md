@@ -59,7 +59,7 @@ claude --model "provider-model-id"
 }
 ```
 
-**也可以跳过手动合并。** 在 VibeHub 的 API 笔记本中把同样的地址、密钥和模型保存为连接，然后在连接卡片上点击**安装到应用**。VibeHub 会把提供商条目（含密钥）写入 OpenCode 自己的配置文件并回读验证；之后 OpenCode 无需运行 VibeHub 即可使用。同一操作也会把提供商安装到 Codex 的 `config.toml`。
+**也可以使用 VibeHub。** 在 0.4.3 版的 API 笔记本中保存地址、密钥和模型 ID，选择“在 OpenCode 或 Codex 中设置”，然后选择 OpenCode。Codex 需单独设置。密钥以明文写入目标配置文件，备份也可能包含密钥。
 
 在启动 OpenCode 的进程中设置密钥。 CLI 示例：
 

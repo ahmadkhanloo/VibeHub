@@ -21,7 +21,7 @@ test('add menu opens a provider form and saved credentials expose copy actions',
   await expect(card.getByRole('button', { name: 'Copy API key' })).toBeVisible();
 });
 
-test('OpenCode custom API tab fetches, selects and applies a saved model', async ({ page }) => {
+test('OpenCode groups fetched models under the provider and applies all or a selection', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('vibehub.fixture.connections', JSON.stringify([
     { id: 'api-custom', name: 'Custom gateway', providerId: 'custom', baseUrl: 'https://api.example.com/v1', modelId: '', hasKey: true },
   ])));
@@ -31,14 +31,42 @@ test('OpenCode custom API tab fetches, selects and applies a saved model', async
   await expect(page).toHaveURL(/\/app\/opencode\?tab=api/);
   await expect(page.getByRole('tab', { name: 'Custom API' })).toHaveAttribute('aria-selected', 'true');
   const connection = page.getByTestId('opencode-connection-api-custom');
-  await expect(connection.getByRole('button', { name: 'Apply to OpenCode' })).toBeDisabled();
+  await expect(connection.getByRole('heading', { name: 'Custom gateway' })).toBeVisible();
+  await expect(connection.getByRole('button', { name: 'Apply to OpenCode' })).toHaveCount(0);
   await connection.getByRole('button', { name: 'Get models' }).click();
-  await connection.getByRole('button', { name: 'Choose fixture-0' }).click();
-  await expect(connection.getByText('fixture-0', { exact: true }).first()).toBeVisible();
+  await expect(connection.getByText('200 models')).toBeVisible();
+  await expect(connection.getByRole('checkbox', { name: 'Select all' })).toBeChecked();
+  await expect(connection.getByText('200 selected')).toBeVisible();
+  await expect(connection.getByText(/key is stored as plain text/)).toBeVisible();
   await connection.getByRole('button', { name: 'Apply to OpenCode' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Connection saved in OpenCode' })).toBeVisible();
-  const calls = await page.evaluate(() => (window as any).__mock.calls);
+  await expect(connection.getByRole('status').filter({ hasText: '200 models added' })).toBeVisible();
+  let calls = await page.evaluate(() => (window as any).__mock.calls);
   expect(calls.some((call: any) => call.cmd === 'provider_connection_models' && call.args.id === 'api-custom')).toBe(true);
-  expect(calls.some((call: any) => call.cmd === 'provider_connection_save' && call.args.connection.modelId === 'fixture-0')).toBe(true);
-  expect(calls.some((call: any) => call.cmd === 'provider_connection_install' && call.args.appId === 'opencode')).toBe(true);
+  const allCall = calls.find((call: any) => call.cmd === 'provider_connection_install');
+  expect(allCall.args.appId).toBe('opencode');
+  expect(allCall.args.models).toHaveLength(200);
+  expect(allCall.args.models).toContain('fixture-199');
+  await connection.getByRole('checkbox', { name: 'Select all' }).uncheck();
+  await connection.getByRole('checkbox', { name: 'fixture-0', exact: true }).check();
+  await connection.getByRole('button', { name: 'Apply to OpenCode' }).click();
+  calls = await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'provider_connection_install'));
+  expect(calls.at(-1).args.models).toEqual(['fixture-0']);
+});
+
+test('OpenCode provider editor validates and saves the compact form', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('vibehub.fixture.connections', '[]'));
+  await mockNative(page, 'model-discovery');
+  await page.goto('/app/opencode?tab=api');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add provider' });
+  await expect(dialog.getByLabel('Provider name')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(3);
+  await dialog.getByLabel('Provider name').fill('Acme AI');
+  await dialog.getByLabel('Base URL').fill('https://api.example.com/v1');
+  await dialog.getByLabel('API key').fill('fixture-secret');
+  await expect(dialog.getByLabel('API key')).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Acme AI' })).toBeVisible();
 });

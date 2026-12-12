@@ -37,7 +37,9 @@ test('running state appears beside the app name without an installation column',
   const cards = page.locator('#inventory-desktop .vh-inventory-cards > article');
   await expect(cards).toHaveCount(2);
   expect((await cards.nth(0).boundingBox())!.y).toBe((await cards.nth(1).boundingBox())!.y);
-  expect((await cards.nth(0).boundingBox())!.height).toBeLessThanOrEqual(96);
+  const identity = (await tile.locator('.vh-inventory-item').boundingBox())!;
+  const actions = (await tile.locator('.vh-inventory-actions').boundingBox())!;
+  expect(actions.y).toBeGreaterThanOrEqual(identity.y + identity.height);
   await tile.getByRole('button', { name: 'Run ZCode' }).click();
   await expect(tile.locator('h2 .vh-inventory-status')).toContainText('Running');
 });

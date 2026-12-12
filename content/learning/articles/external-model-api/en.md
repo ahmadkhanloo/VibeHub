@@ -59,7 +59,7 @@ For OpenCode versions using the earlier `provider` / `npm` syntax (`opencode.jso
 }
 ```
 
-**Or skip the manual merge.** Save the same endpoint, key and model as a connection in VibeHub’s API notebook, then use **Install on app** on the connection card. VibeHub writes the provider entry — key included — into OpenCode’s own config file and reads it back to verify; OpenCode then works without VibeHub running. The same action also installs the provider into Codex’s `config.toml`.
+**Or use VibeHub.** In v0.4.3, save the endpoint, key, and model ID in the API notebook, choose **Set up in OpenCode or Codex**, and select OpenCode. Configuring Codex is a separate action. The key is written as plaintext in the destination configuration, and backups may also contain it.
 
 Set the key in the process that starts OpenCode. Example for the CLI:
 
