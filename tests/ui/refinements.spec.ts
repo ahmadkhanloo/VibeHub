@@ -9,15 +9,25 @@ test('global search keeps Ctrl+K and appearance uses the preview gallery and ind
   await expect(search.getByRole('searchbox')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(search).toHaveCount(0);
-  await expect(page.locator('.vh-theme-preview')).toHaveCount(8);
+  await expect(page.locator('.vh-theme-preview')).toHaveCount(10);
   await expect(page.getByRole('combobox', {name:'Mode', exact:true})).toHaveCount(0);
   await expect(page.getByRole('combobox', {name:'Theme family', exact:true})).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Terminal', exact: true })).toHaveCount(0);
   await page.locator('button[data-theme="graphite"][data-mode="dark"]').click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await page.locator('button[data-theme="paper"][data-mode="light"]').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(page.getByRole('switch', { name: 'Use the system light or dark setting', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'English', exact: true })).toBeVisible();
+  const language = page.locator('.vh-language-toggle');
+  await expect(language.locator('summary')).toBeVisible();
+  expect((await language.boundingBox())!.width).toBeLessThanOrEqual((await page.locator('.vh-daynight').boundingBox())!.width);
+  await language.locator('summary').click();
+  await expect(language.getByRole('button', { name: 'English', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(language).not.toHaveAttribute('open', '');
   await expect(page.getByRole('button', { name: 'Persian', exact: true })).toBeVisible();
 });
 

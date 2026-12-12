@@ -17,7 +17,8 @@
       "graphite": "默认（石墨）",
       "nord": "Nord",
       "catppuccin": "Catppuccin",
-      "solarized": "Solarized"
+      "solarized": "Solarized",
+      "paper": "纸张"
     },
     "resolvedMode": "当前外观：{{mode}}",
     "accent": "强调色",

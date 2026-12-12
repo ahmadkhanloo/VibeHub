@@ -42,16 +42,17 @@ export function HelperToolsPage() {
   const status = useToolchainStatus();
   const [params, setParams] = useSearchParams();
   const categories = HELPER_CATEGORIES;
-  const category = categories.find(item => item === params.get('category')) ?? 'testing';
+  const category = categories.find(item => item === params.get('category'));
   const selectedTool = params.get('tool');
   return <div className="vh-workspace vh-inventory-page">
     <PageHeader title={t('inventory.helpers')} />
-    {selectedTool ? <><Button size="sm" onClick={() => setParams(category === 'testing' ? {} : { category })}>{t('helperBack')}</Button><HelperCatalogGuide id={selectedTool} /></> : <>
+    {selectedTool ? <><Button size="sm" onClick={() => setParams(category ? { category } : {})}>{t('helperBack')}</Button><HelperCatalogGuide id={selectedTool} /></> : <>
     <nav className="vh-helper-categories" aria-label={t('helperCategories')}>
-      {categories.map(item => <button key={item} type="button" aria-pressed={category === item} onClick={() => setParams(item === 'testing' ? {} : { category: item })}>{t(`helperCategory.${item}`)}</button>)}
+      <button type="button" aria-pressed={!category} onClick={() => setParams({})}>{t('inventory.all')}</button>
+      {categories.map(item => <button key={item} type="button" aria-pressed={category === item} onClick={() => setParams({ category: item })}>{t(`helperCategory.${item}`)}</button>)}
     </nav>
     <section aria-label={t('inventory.helpers')}>
-      <ToolCards status={status} category={category} />
+      {(category ? [category] : categories).map(item => <section key={item} className="mb-6" aria-label={t(`helperCategory.${item}`)}><h2 className="mb-3 font-bold">{t(`helperCategory.${item}`)}</h2><ToolCards status={status} category={item} /></section>)}
     </section>
     </>}
   </div>;

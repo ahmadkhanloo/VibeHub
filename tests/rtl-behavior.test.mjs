@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { buildCss, INJECT_JS } from '../apps/Qoder/style.mjs';
-import { buildAutoHeadingDirectionScript } from '../apps/rtl-direction.mjs';
 
 const zcode = await readFile(new URL('../apps/ZCode/injector.mjs', import.meta.url), 'utf8');
 const harness = await readFile(new URL('../apps/DeepSeekHarness/injector.mjs', import.meta.url), 'utf8');
@@ -18,14 +17,19 @@ test('RTL styles align headings by their text direction and center table content
   assert.match(harness, /DIRECTION_ALIGNMENT_CSS/);
 });
 
-test('each injector sets automatic direction on new headings', () => {
-  assert.match(INJECT_JS, /setAttribute\(['"]dir['"],\s*['"]auto['"]\)/);
+test('each injector resolves an explicit direction and re-resolves on streamed text', () => {
   assert.doesNotThrow(() => new Function(INJECT_JS));
-  assert.doesNotThrow(() => new Function(buildAutoHeadingDirectionScript('rtl-heading-test')));
-  assert.match(zcode, /buildAutoHeadingDirectionScript/);
-  assert.match(harness, /buildAutoHeadingDirectionScript/);
-  assert.match(INJECT_JS, /new MutationObserver/);
+  // dir="auto" is never written: a descendant using plaintext bidi stops the
+  // browser resolving it, which silently leaves Persian blocks left-aligned.
+  assert.doesNotMatch(INJECT_JS, /setAttribute\(['"]dir['"],\s*['"]auto['"]\)/);
+  assert.match(INJECT_JS, /setAttribute\('dir', next\)/);
+  assert.match(INJECT_JS, /setAttribute\(VH_DIR_MARK, next\)/);
+  assert.match(INJECT_JS, /characterData: true/);
+  assert.match(zcode, /buildDirectionObserverScript/);
+  assert.match(harness, /buildDirectionObserverScript/);
   assert.match(directionHelper, /new MutationObserver/);
+  // Any RTL letter anywhere makes the block RTL, not just the first strong one.
+  assert.match(directionHelper, /VH_DIR_RTL\.test\(node\.data\)\) return 'rtl'/);
 });
 
 test('launch controls and shared context apply the shared fail-closed policy', async () => {

@@ -21,7 +21,7 @@ test('the sidebar links directly to each destination and legacy routes remain us
 test('restored theme family and accent survive reload', async ({ page }) => {
   await mockNative(page);
   await page.goto('/settings');
-  await expect(page.locator('.vh-theme-preview')).toHaveCount(8);
+  await expect(page.locator('.vh-theme-preview')).toHaveCount(10);
   await page.locator('button[data-theme="nord"][data-mode="dark"]').click();
   await page.getByRole('button', { name: 'Emerald', exact: true }).click();
   await page.reload();

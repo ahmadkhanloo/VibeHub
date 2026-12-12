@@ -3,6 +3,11 @@
   "notice": "Brand marks belong to their respective owners and identify the listed third-party applications.",
   "assets": [
     {
+      "file": "cursor.png",
+      "source": "https://cursor.com/",
+      "note": "Unmodified Windows icon from installed Cursor resources/app/resources/win32/code_150x150.png; retained for Grok Build."
+    },
+    {
       "file": "codex.png",
       "source": "https://openai.com/index/introducing-the-codex-app/",
       "note": "Original Codex logomark from the signed OpenAI.Codex Windows package (webview asset)."

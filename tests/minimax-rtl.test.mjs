@@ -29,6 +29,10 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
   assert.match(AUTO_DIRECTION_SELECTOR, /chat-message-list/);
   assert.match(AUTO_DIRECTION_SELECTOR, /data-message-input-root/);
   assert.match(CSS_TEXT, /unicode-bidi:plaintext/);
+  assert.match(CSS_TEXT, /\[dir\]\{unicode-bidi:isolate!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="rtl"\]\{direction:rtl!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="ltr"\]\{direction:ltr!important\}/);
+  assert.doesNotMatch(INJECT_JS, /setAttribute\('dir', 'auto'\)/);
   assert.match(CSS_TEXT, /\.matrix-markdown :is\(pre,/);
   assert.match(CSS_TEXT, /direction:ltr!important/);
   assert.match(CSS_TEXT, /monospace/);
@@ -48,6 +52,11 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
             <div class="matrix-markdown desktop-text-markdown-body" id="markdown">
               <h2 id="persian-heading">پلن MiniMax برای API</h2>
               <p id="mixed">سلام API 123 نیم‌فاصله</p>
+              <p id="leading-english">API را بررسی کن</p>
+              <p id="bullet">• API سلام</p>
+              <p id="note">Note: این را اصلاح کن</p>
+              <p id="dash">- Fix this خطا</p>
+              <p id="app-auto" dir="auto">Note: این را اصلاح کن</p>
               <p id="english">English API 123</p>
               <ul><li id="list-item">مرحلهٔ دوم</li></ul>
               <table><tr><td id="table-cell">سلول API</td></tr></table>
@@ -90,13 +99,32 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
           textAlign: style.textAlign,
           font: style.fontFamily,
           dir: element.getAttribute('dir'),
+          mark: element.getAttribute('data-vh-dir'),
         };
+      };
+      // Where the first text line starts decides whether a block reads RTL:
+      // an RTL block leaves a wide gap on the left, an LTR one on the right.
+      const lineGaps = (selector) => {
+        const element = document.querySelector(selector);
+        const box = element.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 2);
+        if (!rects.length) return null;
+        const left = Math.min(...rects.map((rect) => rect.left));
+        const right = Math.max(...rects.map((rect) => rect.right));
+        return { leftGap: Math.round(left - box.left), rightGap: Math.round(box.right - right) };
       };
       return {
         styleCount: [...document.querySelectorAll('style')].filter((style) => style.id === styleId).length,
         observerCount: Number(Boolean(window.__vibehubMiniMaxRtlStyleObserver)),
         heading: get('#persian-heading'),
         mixed: get('#mixed'),
+        leadingEnglish: get('#leading-english'),
+        bullet: get('#bullet'),
+        note: get('#note'),
+        dash: get('#dash'),
+        appAuto: get('#app-auto'),
         english: get('#english'),
         list: get('#list-item'),
         table: get('#table-cell'),
@@ -111,6 +139,11 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
         pathInner: get('#path-inner'),
         outside: get('#outside'),
         listPara: get('#list-para'),
+        leadingEnglishGaps: lineGaps('#leading-english'),
+        bulletGaps: lineGaps('#bullet'),
+        noteGaps: lineGaps('#note'),
+        dashGaps: lineGaps('#dash'),
+        englishGaps: lineGaps('#english'),
       };
     }, STYLE_ID);
 
@@ -120,11 +153,28 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
     assert.equal(result.heading.dir, 'rtl');
     assert.equal(result.heading.textAlign, 'right');
     assert.equal(result.mixed.direction, 'rtl');
-    assert.equal(result.mixed.unicodeBidi, 'plaintext');
+    assert.equal(result.mixed.unicodeBidi, 'isolate');
     assert.equal(result.mixed.dir, 'rtl');
     assert.match(result.mixed.font, /Vazirmatn/);
+
+    // A block that opens with English, a label or a bullet still holds Persian, so
+    // the whole block reads right-to-left and starts on the right.
+    for (const name of ['leadingEnglish', 'bullet', 'note', 'dash']) {
+      assert.equal(result[name].dir, 'rtl', `${name} dir`);
+      assert.equal(result[name].direction, 'rtl', `${name} direction`);
+      assert.equal(result[name].mark, 'rtl', `${name} marker`);
+    }
+    for (const name of ['leadingEnglishGaps', 'bulletGaps', 'noteGaps', 'dashGaps']) {
+      assert.ok(result[name], `${name} produced line boxes`);
+      assert.ok(result[name].rightGap < result[name].leftGap, `${name} starts on the left: ${JSON.stringify(result[name])}`);
+    }
+    // An app-owned dir="auto" is a request to the browser, not a decision.
+    assert.equal(result.appAuto.dir, 'rtl');
+    assert.equal(result.appAuto.direction, 'rtl');
+
     assert.equal(result.english.direction, 'ltr');
     assert.equal(result.english.dir, 'ltr');
+    assert.ok(result.englishGaps.leftGap < result.englishGaps.rightGap, `english block starts on the right: ${JSON.stringify(result.englishGaps)}`);
     assert.equal(result.list.direction, 'rtl');
     assert.equal(result.table.textAlign, 'center');
     assert.equal(result.quote.direction, 'rtl');
@@ -148,6 +198,12 @@ test('MiniMax Code scopes bidi and local fonts to its observed chat and composer
     assert.equal(result.pathInner.direction, 'ltr');
     assert.equal(result.outside.direction, 'ltr');
     assert.match(result.outside.font, /Arial/);
+
+    // An English block that streams in Persian flips, and back.
+    await page.locator('#english').evaluate((node) => { node.textContent = 'Fix this خطا'; });
+    await page.waitForFunction(() => document.querySelector('#english')?.getAttribute('dir') === 'rtl');
+    await page.locator('#english').evaluate((node) => { node.textContent = 'English API 123'; });
+    await page.waitForFunction(() => document.querySelector('#english')?.getAttribute('dir') === 'ltr');
 
     await page.addInitScript(INJECT_JS);
     await page.goto(`data:text/html,${encodeURIComponent('<!doctype html><html><head><meta charset="utf-8"></head><body><div class="message-content"><div class="matrix-markdown"><p id="after-reload">مرحلهٔ بازگشت</p></div></div></body></html>')}`);

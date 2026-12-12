@@ -47,6 +47,8 @@ await expect(page.locator('pre')).toHaveCSS('direction', 'ltr');
 
 Do not rely on `dir="auto"` for generated content: if any descendant uses `unicode-bidi: plaintext`, the browser stops resolving it and Persian drifts to the left. Write an explicit value.
 
+Do not take direction from the first strong character: a paragraph that opens with an English word, a label or a bullet but holds Persian anywhere must read right-to-left as a whole. `plaintext` outranks even an explicit `dir`, so give resolved surfaces `unicode-bidi: isolate`, and measure where the first line starts (the text's left and right gap inside its box) instead of asserting `dir` alone.
+
 ## Limits
 
 - Browser tests are slow; do not tie them to every small change.
