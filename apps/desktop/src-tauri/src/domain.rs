@@ -244,8 +244,11 @@ pub fn install_spec(app: &str, method: &str, package: Option<&str>) -> Result<&'
 
 pub fn claude_connection_endpoint<'a>(provider: &str, base: &'a str, auth: &'a str) -> Result<(&'a str, &'a str)> {
     let base = base.trim_end_matches('/');
+    let url = safe_url(base)?;
+    if matches!(url.host_str(), Some("api.openai.com" | "integrate.api.nvidia.com")) {
+        return Err("This endpoint does not support Anthropic Messages for Claude Code".into());
+    }
     match (provider, base) {
-        ("nvidia", "https://integrate.api.nvidia.com/v1") => Err("NVIDIA hosted API is not available for Claude Code".into()),
         ("openrouter", "https://openrouter.ai/api" | "https://openrouter.ai/api/v1") => Ok(("https://openrouter.ai/api", "ANTHROPIC_AUTH_TOKEN")),
         ("radeon-cloud", "https://developer.amd.com.cn/radeon/api" | "https://developer.amd.com.cn/radeon/api/v1") => Ok(("https://developer.amd.com.cn/radeon/api", "ANTHROPIC_API_KEY")),
         _ => Ok((base, auth)),
@@ -261,5 +264,7 @@ mod claude_endpoint_tests {
         assert_eq!(claude_connection_endpoint("radeon-cloud", "https://developer.amd.com.cn/radeon/api/v1", "ANTHROPIC_AUTH_TOKEN").unwrap(), ("https://developer.amd.com.cn/radeon/api", "ANTHROPIC_API_KEY"));
         assert_eq!(claude_connection_endpoint("openrouter", "https://example.org/v1", "ANTHROPIC_API_KEY").unwrap(), ("https://example.org/v1", "ANTHROPIC_API_KEY"));
         assert!(claude_connection_endpoint("nvidia", "https://integrate.api.nvidia.com/v1", "ANTHROPIC_API_KEY").is_err());
+        assert!(claude_connection_endpoint("custom", "https://integrate.api.nvidia.com/v1", "ANTHROPIC_API_KEY").is_err());
+        assert!(claude_connection_endpoint("custom", "https://api.openai.com/v1", "ANTHROPIC_API_KEY").is_err());
     }
 }

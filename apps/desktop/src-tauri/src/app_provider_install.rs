@@ -1,0 +1,837 @@
+//! Installing provider connections into an app's own config file.
+//!
+//! OpenCode and Codex read providers from a plain config file on every start, so a
+//! connection written there keeps working with VibeHub closed. The user asks for
+//! this explicitly from a connection card; the API key travels from the vault to
+//! the app's config without crossing the webview.
+//!
+//! Only the reserved `vibehub-<connectionId>` entry is ever created or removed.
+//! Edits are made on the parsed document (comments and formatting included) and
+//! every write is preceded by a timestamped copy of the file, kept at most five.
+
+use crate::domain::{self, Result};
+use crate::storage;
+use jsonc_parser::ParseOptions;
+use jsonc_parser::cst::{CstInputValue, CstObject, CstRootNode};
+use serde_json::{Map, Value, json};
+use std::fs;
+use std::path::{Path, PathBuf};
+use toml_edit::{DocumentMut, InlineTable, Item, Table, Value as TomlValue, value};
+
+const MAX_BACKUPS: usize = 5;
+
+fn err(key: &str) -> String {
+    format!("providerInstall:{key}")
+}
+
+type MergeFn = fn(&str, &str, &str, &str, &str, &str) -> Result<String>;
+type RemoveFn = fn(&str, &str, Option<&str>) -> Result<String>;
+type VerifyFn = fn(&str, &str, &str, &str) -> Result<()>;
+
+struct Installer {
+    app_id: &'static str,
+    app_name: &'static str,
+    config_path: fn() -> Result<PathBuf>,
+    installed: fn(&str, &str) -> Result<bool>,
+    merge: MergeFn,
+    remove: RemoveFn,
+    verify: VerifyFn,
+}
+
+const INSTALLERS: &[Installer] = &[
+    Installer {
+        app_id: "opencode",
+        app_name: "OpenCode",
+        config_path: opencode_config_path,
+        installed: opencode_installed,
+        merge: opencode_merge,
+        remove: opencode_remove,
+        verify: opencode_verify,
+    },
+    Installer {
+        app_id: "chatgpt",
+        app_name: "Codex",
+        config_path: codex_config_path,
+        installed: codex_installed,
+        merge: codex_merge,
+        remove: codex_remove,
+        verify: codex_verify,
+    },
+];
+
+fn installer(app_id: &str) -> Result<&'static Installer> {
+    INSTALLERS
+        .iter()
+        .find(|entry| entry.app_id == app_id)
+        .ok_or_else(|| err("unsupportedApp"))
+}
+
+fn provider_entry_id(connection_id: &str) -> String {
+    format!("vibehub-{connection_id}")
+}
+
+fn fields(connection: &Value) -> Result<(String, String, String, String)> {
+    domain::validate_provider_connection(connection).map_err(|_| err("connectionInvalid"))?;
+    let id = domain::field(connection, "id")
+        .map_err(|_| err("connectionInvalid"))?
+        .to_string();
+    let name = domain::field(connection, "name")
+        .map_err(|_| err("connectionInvalid"))?
+        .trim()
+        .to_string();
+    let base_url = domain::field(connection, "baseUrl")
+        .map_err(|_| err("connectionInvalid"))?
+        .to_string();
+    let model = domain::field(connection, "modelId")
+        .map_err(|_| err("connectionInvalid"))?
+        .trim()
+        .to_string();
+    if model.is_empty() {
+        return Err(err("modelRequired"));
+    }
+    domain::validate_connection_model(&model).map_err(|_| err("modelInvalid"))?;
+    domain::safe_url(&base_url).map_err(|_| err("connectionInvalid"))?;
+    Ok((id, name, base_url, model))
+}
+
+// ---------------------------------------------------------------- paths
+
+fn opencode_config_dir() -> Result<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".config"))
+        })
+        .ok_or_else(|| err("storage"))?;
+    Ok(base.join("opencode"))
+}
+
+fn opencode_config_path() -> Result<PathBuf> {
+    let dir = opencode_config_dir()?;
+    let jsonc = dir.join("opencode.jsonc");
+    if jsonc.exists() {
+        return Ok(jsonc);
+    }
+    let json = dir.join("opencode.json");
+    if json.exists() {
+        return Ok(json);
+    }
+    Ok(jsonc)
+}
+
+fn codex_config_path() -> Result<PathBuf> {
+    let home = std::env::var_os("CODEX_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".codex"))
+        })
+        .ok_or_else(|| err("storage"))?;
+    Ok(home.join("config.toml"))
+}
+
+// ---------------------------------------------------------------- file IO
+
+fn read_text(path: &Path) -> Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(err("storage")),
+    }
+}
+
+/// Copies the config next to itself before every write and keeps the newest copies.
+fn backup(path: &Path) -> Result<()> {
+    if !path.exists() {
+        return Ok(());
+    }
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| err("storage"))?;
+    let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S-%3f");
+    let copy = path.with_file_name(format!("{name}.vibehub.bak-{stamp}"));
+    fs::copy(path, &copy).map_err(|_| err("storage"))?;
+    prune_backups(path)?;
+    Ok(())
+}
+
+fn prune_backups(path: &Path) -> Result<()> {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| err("storage"))?;
+    let prefix = format!("{name}.vibehub.bak-");
+    let dir = path.parent().ok_or_else(|| err("storage"))?;
+    let mut copies: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|_| err("storage"))?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|file| {
+            file.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(&prefix))
+        })
+        .collect();
+    copies.sort();
+    for stale in copies
+        .iter()
+        .take(copies.len().saturating_sub(MAX_BACKUPS))
+    {
+        let _ = fs::remove_file(stale);
+    }
+    Ok(())
+}
+
+fn write_config(path: &Path, text: &str) -> Result<()> {
+    backup(path)?;
+    let dir = path.parent().ok_or_else(|| err("storage"))?;
+    fs::create_dir_all(dir).map_err(|_| err("storage"))?;
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| err("storage"))?;
+    crate::app_accounts::write_file_atomic(dir, name, text.as_bytes()).map_err(|_| err("storage"))
+}
+
+// ---------------------------------------------------------------- OpenCode
+
+/// Writes the provider entry for the current (`providers`) or legacy (`provider`)
+/// OpenCode format, touching nothing but that one property.
+fn opencode_merge(
+    text: &str,
+    provider_id: &str,
+    name: &str,
+    base_url: &str,
+    key: &str,
+    model: &str,
+) -> Result<String> {
+    if text.trim().is_empty() {
+        return opencode_fresh(provider_id, name, base_url, key, model);
+    }
+    let root =
+        CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let root_obj = root
+        .object_value_or_create()
+        .ok_or_else(|| err("configInvalid"))?;
+    let map_name = if root_obj.get("providers").is_some() || root_obj.get("provider").is_none() {
+        "providers"
+    } else {
+        "provider"
+    };
+    let map = root_obj
+        .object_value_or_create(map_name)
+        .ok_or_else(|| err("configInvalid"))?;
+    let entry = opencode_entry(name, base_url, key, model, map_name == "provider");
+    match map.get(provider_id) {
+        Some(existing) => existing.set_value(entry),
+        None => {
+            map.append(provider_id, entry);
+        }
+    }
+    Ok(root.to_string())
+}
+
+fn opencode_entry(
+    name: &str,
+    base_url: &str,
+    key: &str,
+    model: &str,
+    legacy: bool,
+) -> CstInputValue {
+    let settings = CstInputValue::Object(vec![
+        (
+            "baseURL".to_string(),
+            CstInputValue::String(base_url.to_string()),
+        ),
+        ("apiKey".to_string(), CstInputValue::String(key.to_string())),
+    ]);
+    let model_entry = if legacy {
+        CstInputValue::Object(vec![(
+            "name".to_string(),
+            CstInputValue::String(model.to_string()),
+        )])
+    } else {
+        CstInputValue::Object(vec![])
+    };
+    let models = CstInputValue::Object(vec![(model.to_string(), model_entry)]);
+    if legacy {
+        CstInputValue::Object(vec![
+            (
+                "npm".to_string(),
+                CstInputValue::String("@ai-sdk/openai-compatible".to_string()),
+            ),
+            ("options".to_string(), settings),
+            ("models".to_string(), models),
+        ])
+    } else {
+        CstInputValue::Object(vec![
+            ("name".to_string(), CstInputValue::String(name.to_string())),
+            (
+                "package".to_string(),
+                CstInputValue::String("@opencode/ai/providers/openai-compatible".to_string()),
+            ),
+            ("settings".to_string(), settings),
+            ("models".to_string(), models),
+        ])
+    }
+}
+
+fn opencode_fresh(
+    provider_id: &str,
+    name: &str,
+    base_url: &str,
+    key: &str,
+    model: &str,
+) -> Result<String> {
+    let mut models = Map::new();
+    models.insert(model.to_string(), json!({}));
+    let mut providers = Map::new();
+    providers.insert(
+        provider_id.to_string(),
+        json!({
+            "name": name,
+            "package": "@opencode/ai/providers/openai-compatible",
+            "settings": { "baseURL": base_url, "apiKey": key },
+            "models": models,
+        }),
+    );
+    let mut root = Map::new();
+    root.insert("providers".to_string(), Value::Object(providers));
+    let mut text =
+        serde_json::to_string_pretty(&Value::Object(root)).map_err(|_| err("configInvalid"))?;
+    text.push('\n');
+    Ok(text)
+}
+
+fn opencode_remove(text: &str, provider_id: &str, _model: Option<&str>) -> Result<String> {
+    let root =
+        CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let root_obj = opencode_root(&root)?;
+    let mut removed = false;
+    for map_name in ["providers", "provider"] {
+        if let Some(map) = opencode_map(&root_obj, map_name)? {
+            if let Some(prop) = map.get(provider_id) {
+                prop.remove();
+                removed = true;
+            }
+        }
+    }
+    if !removed {
+        return Err(err("notInstalled"));
+    }
+    Ok(root.to_string())
+}
+
+fn opencode_installed(text: &str, provider_id: &str) -> Result<bool> {
+    let root =
+        CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let root_obj = opencode_root(&root)?;
+    for map_name in ["providers", "provider"] {
+        if let Some(map) = opencode_map(&root_obj, map_name)? {
+            if map.get(provider_id).is_some() {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// The named map, or `configInvalid` when the key exists but holds a non-object.
+fn opencode_map(root_obj: &CstObject, map_name: &str) -> Result<Option<CstObject>> {
+    match root_obj.object_value(map_name) {
+        Some(map) => Ok(Some(map)),
+        None if root_obj.get(map_name).is_some() => Err(err("configInvalid")),
+        None => Ok(None),
+    }
+}
+
+fn opencode_root(root: &CstRootNode) -> Result<CstObject> {
+    match (root.value(), root.object_value()) {
+        (None, _) => Err(err("configInvalid")),
+        (Some(_), Some(object)) => Ok(object),
+        (Some(_), None) => Err(err("configInvalid")),
+    }
+}
+
+fn opencode_verify(text: &str, provider_id: &str, base_url: &str, key: &str) -> Result<()> {
+    let entry = opencode_entry_value(text, provider_id)?;
+    let settings = entry
+        .get("settings")
+        .or_else(|| entry.get("options"))
+        .and_then(Value::as_object)
+        .ok_or_else(|| err("verifyFailed"))?;
+    if settings.get("baseURL").and_then(Value::as_str) != Some(base_url)
+        || settings.get("apiKey").and_then(Value::as_str) != Some(key)
+    {
+        return Err(err("verifyFailed"));
+    }
+    Ok(())
+}
+
+fn opencode_entry_value(text: &str, provider_id: &str) -> Result<Value> {
+    let root =
+        CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("verifyFailed"))?;
+    let root_obj = opencode_root(&root).map_err(|_| err("verifyFailed"))?;
+    ["providers", "provider"]
+        .into_iter()
+        .find_map(|map_name| {
+            root_obj
+                .object_value(map_name)
+                .and_then(|map| map.get(provider_id))
+                .and_then(|prop| prop.to_serde_value())
+        })
+        .ok_or_else(|| err("verifyFailed"))
+}
+
+// ---------------------------------------------------------------- Codex
+
+/// Writes `[model_providers."vibehub-…"]` with a literal bearer token, and points
+/// `model`/`model_provider` at it only while no other provider is configured.
+fn codex_merge(
+    text: &str,
+    provider_id: &str,
+    name: &str,
+    base_url: &str,
+    key: &str,
+    model: &str,
+) -> Result<String> {
+    let mut doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    match doc.get_mut("model_providers") {
+        None => {
+            let mut providers = Table::new();
+            providers[provider_id] = Item::Table(codex_entry_table(name, base_url, key));
+            doc["model_providers"] = Item::Table(providers);
+        }
+        Some(Item::Table(providers)) => {
+            providers[provider_id] = Item::Table(codex_entry_table(name, base_url, key));
+        }
+        Some(Item::Value(TomlValue::InlineTable(providers))) => {
+            let mut entry = InlineTable::new();
+            entry.insert("name", name.into());
+            entry.insert("base_url", base_url.into());
+            entry.insert("experimental_bearer_token", key.into());
+            providers.insert(provider_id, TomlValue::InlineTable(entry));
+        }
+        Some(_) => return Err(err("configInvalid")),
+    }
+    let ours = doc
+        .get("model_provider")
+        .is_none_or(|item| item.as_str() == Some(provider_id));
+    if ours {
+        doc["model_provider"] = value(provider_id);
+        doc["model"] = value(model);
+    }
+    Ok(doc.to_string())
+}
+
+fn codex_entry_table(name: &str, base_url: &str, key: &str) -> Table {
+    let mut entry = Table::new();
+    entry["name"] = value(name);
+    entry["base_url"] = value(base_url);
+    entry["experimental_bearer_token"] = value(key);
+    entry
+}
+
+fn codex_remove(text: &str, provider_id: &str, model: Option<&str>) -> Result<String> {
+    let mut doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    if !codex_has(&doc, provider_id) {
+        return Err(err("notInstalled"));
+    }
+    let emptied = match doc.get_mut("model_providers") {
+        Some(Item::Table(providers)) => {
+            providers.remove(provider_id);
+            providers.is_empty()
+        }
+        Some(Item::Value(TomlValue::InlineTable(providers))) => {
+            providers.remove(provider_id);
+            providers.is_empty()
+        }
+        _ => return Err(err("configInvalid")),
+    };
+    // An empty map is a leftover of our install; drop it so removal restores the file.
+    if emptied {
+        doc.remove("model_providers");
+    }
+    // The selection is ours to clear only while it points at our entry.
+    if doc
+        .get("model_provider")
+        .and_then(Item::as_str)
+        == Some(provider_id)
+    {
+        codex_clear_key(&mut doc, "model_provider");
+        if model.is_some_and(|model| doc.get("model").and_then(Item::as_str) == Some(model)) {
+            codex_clear_key(&mut doc, "model");
+        }
+    }
+    Ok(doc.to_string())
+}
+
+/// Removes a top-level key, keeping the comment lines that led it as free lines at the end.
+fn codex_clear_key(doc: &mut DocumentMut, name: &str) {
+    let comments: String = doc
+        .as_table()
+        .key(name)
+        .and_then(|key| key.leaf_decor().prefix())
+        .and_then(|prefix| prefix.as_str())
+        .map(str::to_string)
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| line.trim_start().starts_with('#'))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    doc.remove(name);
+    if !comments.is_empty() {
+        let trailing = format!("{}{}", doc.trailing().as_str().unwrap_or(""), comments);
+        doc.set_trailing(trailing);
+    }
+}
+
+fn codex_installed(text: &str, provider_id: &str) -> Result<bool> {
+    let doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    Ok(codex_has(&doc, provider_id))
+}
+
+fn codex_has(doc: &DocumentMut, provider_id: &str) -> bool {
+    match doc.get("model_providers") {
+        Some(Item::Table(providers)) => providers.get(provider_id).is_some(),
+        Some(Item::Value(TomlValue::InlineTable(providers))) => {
+            providers.get(provider_id).is_some()
+        }
+        _ => false,
+    }
+}
+
+fn codex_verify(text: &str, provider_id: &str, base_url: &str, key: &str) -> Result<()> {
+    let doc: DocumentMut = text.parse().map_err(|_| err("verifyFailed"))?;
+    let (written_base, written_key) =
+        codex_entry_fields(&doc, provider_id).ok_or_else(|| err("verifyFailed"))?;
+    if written_base != base_url || written_key != key {
+        return Err(err("verifyFailed"));
+    }
+    Ok(())
+}
+
+fn codex_entry_fields(doc: &DocumentMut, provider_id: &str) -> Option<(String, String)> {
+    let entry = match doc.get("model_providers")? {
+        Item::Table(providers) => match providers.get(provider_id)? {
+            Item::Table(entry) => {
+                return Some((
+                    entry.get("base_url")?.as_str()?.to_string(),
+                    entry.get("experimental_bearer_token")?.as_str()?.to_string(),
+                ));
+            }
+            Item::Value(TomlValue::InlineTable(entry)) => entry,
+            _ => return None,
+        },
+        Item::Value(TomlValue::InlineTable(providers)) => {
+            providers.get(provider_id)?.as_inline_table()?
+        }
+        _ => return None,
+    };
+    Some((
+        entry.get("base_url")?.as_str()?.to_string(),
+        entry.get("experimental_bearer_token")?.as_str()?.to_string(),
+    ))
+}
+
+// ---------------------------------------------------------------- commands
+
+pub fn installs(connection: &Value) -> Result<Value> {
+    let (id, ..) = fields(connection)?;
+    let provider_id = provider_entry_id(&id);
+    let mut targets = Vec::new();
+    for installer in INSTALLERS {
+        let path = (installer.config_path)()?;
+        let installed = match read_text(&path)? {
+            Some(text) => (installer.installed)(&text, &provider_id)?,
+            None => false,
+        };
+        targets.push(json!({
+            "appId": installer.app_id,
+            "appName": installer.app_name,
+            "installed": installed,
+            "configPath": path.to_string_lossy(),
+            "providerId": provider_id,
+        }));
+    }
+    Ok(json!({ "targets": targets }))
+}
+
+pub fn install(app_id: &str, connection: &Value, key: &str) -> Result<Value> {
+    let (id, name, base_url, model) = fields(connection)?;
+    if key.is_empty() {
+        return Err(err("missingKey"));
+    }
+    storage::validate_vault_secret(key).map_err(|_| err("keyInvalid"))?;
+    let installer = installer(app_id)?;
+    let provider_id = provider_entry_id(&id);
+    let path = (installer.config_path)()?;
+    let previous = read_text(&path)?.unwrap_or_default();
+    let updated = (installer.merge)(&previous, &provider_id, &name, &base_url, key, &model)?;
+    write_config(&path, &updated)?;
+    // Verify from disk: a partial write must never be reported as an install.
+    let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
+    (installer.verify)(&written, &provider_id, &base_url, key)?;
+    installs(connection)
+}
+
+pub fn uninstall(app_id: &str, connection_id: &str, model: Option<&str>) -> Result<()> {
+    if !domain::identifier(connection_id) {
+        return Err(err("connectionInvalid"));
+    }
+    let installer = installer(app_id)?;
+    let provider_id = provider_entry_id(connection_id);
+    let path = (installer.config_path)()?;
+    let previous = read_text(&path)?.ok_or_else(|| err("notInstalled"))?;
+    let updated = (installer.remove)(&previous, &provider_id, model)?;
+    write_config(&path, &updated)?;
+    let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
+    if (installer.installed)(&written, &provider_id)? {
+        return Err(err("verifyFailed"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const COMMENTED: &str = "{\n  // keep me\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"theme\": \"dark\"\n}\n";
+
+    #[test]
+    fn merge_adds_the_entry_and_keeps_everything_else() {
+        let out = opencode_merge(
+            COMMENTED,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        assert!(out.contains("// keep me"));
+        assert!(out.contains("\"$schema\""));
+        assert!(out.contains("\"theme\": \"dark\""));
+        assert!(out.contains("\"vibehub-abc\""));
+        assert!(out.contains("\"package\": \"@opencode/ai/providers/openai-compatible\""));
+        assert!(out.contains("\"apiKey\": \"sk-123\""));
+        assert!(out.contains("\"some/model\""));
+    }
+
+    #[test]
+    fn merge_replaces_only_our_entry() {
+        let first = opencode_merge(
+            COMMENTED,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        let mut with_other = first.replace(
+            "\"$schema\"",
+            "\"other-provider\": { \"name\": \"foreign\" },\n  \"$schema\"",
+        );
+        with_other = opencode_merge(
+            &with_other,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-456",
+            "some/model",
+        )
+        .unwrap();
+        assert!(with_other.contains("\"other-provider\": { \"name\": \"foreign\" }"));
+        assert!(with_other.contains("\"apiKey\": \"sk-456\""));
+        assert!(!with_other.contains("sk-123"));
+    }
+
+    #[test]
+    fn remove_leaves_the_rest_of_the_file_alone() {
+        let out = opencode_merge(
+            COMMENTED,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        let removed = opencode_remove(&out, "vibehub-abc", None).unwrap();
+        assert!(!removed.contains("vibehub-abc"));
+        assert!(removed.contains("// keep me"));
+        assert!(removed.contains("\"$schema\""));
+        assert!(removed.contains("\"theme\": \"dark\""));
+    }
+
+    #[test]
+    fn legacy_map_uses_the_legacy_entry_shape() {
+        let legacy = "{\n  // old\n  \"provider\": {\n    \"existing\": { \"npm\": \"x\" }\n  }\n}\n";
+        let out = opencode_merge(
+            legacy,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        assert!(out.contains("\"npm\": \"@ai-sdk/openai-compatible\""));
+        assert!(out.contains("\"options\""));
+        assert!(out.contains("\"existing\": { \"npm\": \"x\" }"));
+        assert!(out.contains("// old"));
+    }
+
+    #[test]
+    fn fresh_file_gets_a_readable_config() {
+        let out = opencode_merge(
+            "",
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        assert!(opencode_installed(&out, "vibehub-abc").unwrap());
+        assert!(out.contains("\"providers\""));
+    }
+
+    #[test]
+    fn malformed_or_non_object_configs_are_rejected_untouched() {
+        for bad in ["{ nope", "[1, 2]", "\"text\"", "{ \"providers\": 5 }"] {
+            assert_eq!(
+                opencode_merge(bad, "vibehub-abc", "n", "https://a.example/v1", "k", "m").unwrap_err(),
+                err("configInvalid"),
+                "{bad}"
+            );
+            assert_eq!(
+                opencode_remove(bad, "vibehub-abc", None).unwrap_err(),
+                err("configInvalid"),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_entry_reports_not_installed() {
+        assert_eq!(
+            opencode_remove(COMMENTED, "vibehub-abc", None).unwrap_err(),
+            err("notInstalled")
+        );
+        assert!(!opencode_installed(COMMENTED, "vibehub-abc").unwrap());
+    }
+
+    #[test]
+    fn verify_reads_back_the_written_values() {
+        let out = opencode_merge(
+            COMMENTED,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        opencode_verify(&out, "vibehub-abc", "https://api.example.com/v1", "sk-123").unwrap();
+        assert!(opencode_verify(&out, "vibehub-abc", "https://other.example/v1", "sk-123").is_err());
+        assert!(opencode_verify(&out, "vibehub-abc", "https://api.example.com/v1", "sk-999").is_err());
+    }
+
+    const TOML: &str = "# keep me too\nmodel = \"gpt-6.2-sol\"\n\n[profiles.quick]\nmodel = \"gpt-6.2-sol\"\n";
+
+    #[test]
+    fn codex_merge_writes_a_literal_token_and_keeps_comments() {
+        let out = codex_merge(
+            TOML,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        assert!(out.contains("# keep me too"));
+        assert!(out.contains("[model_providers.vibehub-abc]"));
+        assert!(out.contains("base_url = \"https://api.example.com/v1\""));
+        assert!(out.contains("experimental_bearer_token = \"sk-123\""));
+        assert!(out.contains("model_provider = \"vibehub-abc\""));
+        assert!(out.contains("model = \"some/model\""));
+        assert!(out.contains("[profiles.quick]"));
+    }
+
+    #[test]
+    fn codex_merge_keeps_another_selected_provider() {
+        let text = "model_provider = \"openai\"\nmodel = \"gpt-6.2-sol\"\n";
+        let out = codex_merge(
+            text,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        assert!(out.contains("model_provider = \"openai\""));
+        assert!(out.contains("model = \"gpt-6.2-sol\""));
+    }
+
+    #[test]
+    fn codex_remove_clears_the_selection_only_when_it_is_ours() {
+        let ours = codex_merge(
+            TOML,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        let removed = codex_remove(&ours, "vibehub-abc", Some("some/model")).unwrap();
+        assert!(!removed.contains("vibehub-abc"));
+        assert!(!removed.contains("model_provider"));
+        assert!(removed.contains("# keep me too"));
+        assert!(removed.contains("[profiles.quick]"));
+
+        let theirs = codex_merge(
+            "model_provider = \"openai\"\n",
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        let removed = codex_remove(&theirs, "vibehub-abc", None).unwrap();
+        assert!(removed.contains("model_provider = \"openai\""));
+        assert!(!removed.contains("vibehub-abc"));
+    }
+
+    #[test]
+    fn codex_rejects_malformed_toml_and_reports_missing_entries() {
+        assert_eq!(
+            codex_merge("not toml [", "vibehub-abc", "n", "https://a.example/v1", "k", "m")
+                .unwrap_err(),
+            err("configInvalid")
+        );
+        assert_eq!(
+            codex_remove(TOML, "vibehub-abc", None).unwrap_err(),
+            err("notInstalled")
+        );
+    }
+
+    #[test]
+    fn codex_verify_reads_back_the_written_values() {
+        let out = codex_merge(
+            TOML,
+            "vibehub-abc",
+            "My key",
+            "https://api.example.com/v1",
+            "sk-123",
+            "some/model",
+        )
+        .unwrap();
+        codex_verify(&out, "vibehub-abc", "https://api.example.com/v1", "sk-123").unwrap();
+        assert!(codex_verify(&out, "vibehub-abc", "https://api.example.com/v1", "sk-999").is_err());
+    }
+}

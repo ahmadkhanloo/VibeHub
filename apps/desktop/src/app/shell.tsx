@@ -8,7 +8,6 @@ import {
   House,
   BookOpen,
   Newspaper,
-  Languages,
   GraduationCap,
   Hammer,
   Network,
@@ -66,7 +65,7 @@ function RouteView({ main }: { main: RefObject<HTMLElement | null> }) {
 }
 
 export function AppShell() {
-  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools']);
+  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools', 'settings']);
   const { settings, update } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
@@ -214,16 +213,15 @@ export function AppShell() {
           <Terminal size={16} aria-hidden="true" />{t('nav:terminal')}
         </Button>
         <span className="vh-topbar-drag" data-tauri-drag-region aria-hidden="true" />
-        <Button
-          variant="ghost"
-          className="vh-language-toggle"
-          aria-label={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-          title={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-          onClick={() => update({ language: settings.language === 'fa' ? 'en' : settings.language === 'en' ? 'zh' : 'fa' })}
-        >
-          <Languages aria-hidden="true" size={16} />
-          {settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-        </Button>
+        <div className="vh-language-toggle" role="group" aria-label={t('settings:appearance.language')} dir="ltr">
+          {([
+            { value: 'fa', label: 'فارسی', short: 'فا' },
+            { value: 'en', label: 'English', short: 'EN' },
+            { value: 'zh', label: '简体中文', short: '中' },
+          ] as const).map(({ value, label, short }) => <button key={value} type="button"
+            aria-label={label} title={label} aria-pressed={settings.language === value}
+            onClick={() => update({ language: value })}>{short}</button>)}
+        </div>
         <ThemeToggle />
         <WindowControls />
       </header>

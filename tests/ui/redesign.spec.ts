@@ -283,7 +283,7 @@ test("all restored themes keep normal text readable in light and dark modes", as
     const root = document.documentElement;
     const button = document.querySelector<HTMLElement>(".vh-button-primary")!;
     button.style.transitionProperty = "none";
-    for (const theme of ["graphite", "nord", "catppuccin", "solarized"])
+    for (const theme of ["graphite", "nord", "catppuccin", "solarized", "paper"])
       for (const mode of ["light", "dark"])
         for (const accent of ["auto", "indigo", "emerald", "violet", "amber"]) {
           Object.assign(root.dataset, { theme, mode, accent });

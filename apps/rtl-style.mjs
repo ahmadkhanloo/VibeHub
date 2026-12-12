@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildDirectionOverrideCss, buildDirectionResolverSource } from './rtl-direction.mjs';
 
 const FONT_FILES = [
   ['Vazirmatn-Regular.woff2', 400],
@@ -39,9 +40,11 @@ export function buildScopedTextCss({ prose = [], composers = [], guards = [], fa
 
   // The container direction comes from the installer's explicit dir attribute, not
   // from a :dir() rule here: that pseudo-class stops matching once a descendant uses
-  // plaintext bidi, which silently dropped the RTL container.
+  // plaintext bidi, which silently dropped the RTL container. Plaintext stays as the
+  // fallback for surfaces the direction script never resolved.
   if (textSelectors.length) {
     rules.push(`${textSelectors.join(',')} { font-family:${quotedFamily},system-ui,sans-serif!important; unicode-bidi:plaintext!important; text-align:start!important; }`);
+    rules.push(buildDirectionOverrideCss(textSelectors));
   }
   if (protectedSelectors.length) {
     rules.push(`${protectedSelectors.join(',')} { direction:ltr!important; unicode-bidi:isolate!important; text-align:initial!important; }`);
@@ -76,6 +79,7 @@ export function buildIdempotentStyleSource({
     css: CSS_TEXT,
     shadowHostSelectors: SHADOW_HOST_SELECTORS,
     autoDirectionSelector: AUTO_DIRECTION_SELECTOR,
+    resolver: 'vh-dir-2',
   });
 
   const findStyle = (root) => {
@@ -96,28 +100,10 @@ export function buildIdempotentStyleSource({
       style.textContent = CSS_TEXT;
     }
   };
-  const resolveDirection = (text) => {
-    for (const character of text) {
-      const code = character.codePointAt(0);
-      if (code >= 0x0590 && code <= 0x08ff) return 'rtl';
-      if ((code >= 0x0041 && code <= 0x005a) || (code >= 0x0061 && code <= 0x007a)
-        || (code >= 0x00c0 && code <= 0x02af) || (code >= 0x0370 && code <= 0x058f)) return 'ltr';
-    }
-    return null;
-  };
-  const markAutoDirections = (root) => {
-    if (!AUTO_DIRECTION_SELECTOR || !root || typeof root.querySelectorAll !== 'function') return;
-    // Resolve the direction here and write it as an explicit dir value. dir="auto"
-    // relies on the same first-strong-character scan, but browsers stop resolving it
-    // as soon as a descendant uses plaintext bidi, which leaves Persian prompts on the
-    // left. An explicit value cannot be short-circuited that way.
-    const mark = (element) => {
-      if (element.hasAttribute('dir')) return;
-      const resolved = resolveDirection(element.textContent || '');
-      if (resolved) element.setAttribute('dir', resolved);
-    };
-    if (root.nodeType === 1 && root.matches(AUTO_DIRECTION_SELECTOR)) mark(root);
-    for (const element of root.querySelectorAll(AUTO_DIRECTION_SELECTOR)) mark(element);
+  ${buildDirectionResolverSource()}
+  const markTree = (root) => {
+    if (!AUTO_DIRECTION_SELECTOR) return;
+    markDirections(root, AUTO_DIRECTION_SELECTOR);
   };
   const matchingHosts = (root) => {
     if (!root || typeof root.querySelectorAll !== 'function' || !SHADOW_HOST_SELECTORS.length) return [];
@@ -135,13 +121,13 @@ export function buildIdempotentStyleSource({
       if (!shadowRoot || visited.has(shadowRoot)) continue;
       visited.add(shadowRoot);
       installStyle(shadowRoot);
-      markAutoDirections(shadowRoot);
+      markTree(shadowRoot);
       installShadowRoots(shadowRoot, visited);
     }
   };
   const installDocument = () => {
     installStyle(document);
-    markAutoDirections(document);
+    markTree(document);
     installShadowRoots(document);
   };
 
@@ -157,12 +143,12 @@ export function buildIdempotentStyleSource({
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (node.nodeType !== 1) continue;
-          markAutoDirections(node);
           installShadowRoots(node);
         }
       }
+      if (AUTO_DIRECTION_SELECTOR) refreshDirections(records, AUTO_DIRECTION_SELECTOR);
     });
-    observer.observe(document, { childList: true, subtree: true });
+    observer.observe(document, { childList: true, subtree: true, characterData: true });
     observer.__vibehubInstallerSignature = INSTALLER_SIGNATURE;
     window[OBSERVER_KEY] = observer;
   }

@@ -142,7 +142,9 @@ h1[tabindex='-1']:focus-visible{outline:none;}
 .vh-launch-actions select{width:160px;flex-shrink:0;}
 
 /* The launcher is the visual focus; surrounding controls stay quiet. */
-.vh-language-toggle{flex-shrink:0;}
+.vh-language-toggle{display:flex;flex:none;gap:2px;padding:3px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface-alt);}
+.vh-language-toggle button{min-width:32px;min-height:32px;padding:3px 6px;border-radius:var(--r-pill);color:var(--muted);font-size:0.75rem;font-weight:var(--weight-strong);}
+.vh-language-toggle button[aria-pressed='true']{background:var(--surface);color:var(--text);box-shadow:0 1px 3px #0002;}
 .vh-app-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;}
 .vh-app-tile{display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-surface);padding:20px;}
 .vh-app-identity{display:flex;align-items:center;gap:12px;min-width:0;min-height:48px;}
@@ -192,7 +194,7 @@ a.vh-app-identity:hover h2{color:var(--primary);}
   .vh-sidebar .vh-nav-label{display:none;}
   .vh-sidebar.collapsed .vh-nav-link:focus-visible::after,.vh-sidebar.collapsed .vh-nav-link:hover::after{inset-inline-start:60px;}
   .vh-topbar{padding-inline:var(--s-3);}
-  .vh-language-toggle{font-size:0;padding:8px;gap:0;}
+  .vh-language-toggle button{min-width:28px;padding-inline:4px;}
   .vh-main{padding:16px 12px;}
   .vh-card{padding:16px;}
   .vh-page-header,.vh-page-header.has-center{display:flex;align-items:flex-start;flex-direction:column;gap:var(--s-2);}

@@ -10,6 +10,13 @@ test('adds and selects an API connection from the Claude launch panel', async ({
  const dialog=page.getByRole('dialog');
  await expect(dialog.getByLabel('Provider and connection type')).toHaveValue('openrouter');
  await expect(dialog.locator('option[value=nvidia]')).toHaveAttribute('disabled', '');
+ await dialog.getByLabel('Provider and connection type').selectOption('custom');
+ await expect(dialog.getByRole('button',{name:'OpenAI',exact:true})).toHaveCount(0);
+ await dialog.getByLabel('Display name').fill('Custom');
+ await dialog.getByLabel('Base URL').fill('https://example.org');
+ await dialog.getByLabel('Model ID').fill('fixture-model');
+ await dialog.getByRole('button',{name:'Save connection'}).click();
+ await expect(dialog.getByLabel('API key')).toHaveAttribute('aria-invalid','true');
  await dialog.getByLabel('Provider and connection type').selectOption('radeon-cloud');
  await expect(dialog.getByLabel('Base URL')).toHaveValue('https://developer.amd.com.cn/radeon/api/v1');
  await dialog.getByLabel('Model ID').fill('fixture-model');

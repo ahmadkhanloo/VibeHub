@@ -89,6 +89,14 @@ export interface ProviderConnection {
   hasKey: boolean;
 }
 
+export interface ProviderInstallTarget {
+  appId: string;
+  appName: string;
+  installed: boolean;
+  configPath: string;
+  providerId: string;
+}
+
 export interface ProviderCredentialInventory {
   connections: ProviderConnection[];
   legacyProviderIds: string[];
@@ -186,6 +194,12 @@ export const ipc = {
   providerConnectionSave: (connection: ProviderConnection, key?: string) =>
     invoke<ProviderConnection[]>('provider_connection_save', { connection, key }).then(result => { connectionsChanged(); return result; }),
   providerConnectionDelete: (id: string) => invoke<ProviderConnection[]>('provider_connection_delete', { id }).then(result => { connectionsChanged(); return result; }),
+  providerConnectionInstalls: (id: string) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_installs', { id }),
+  providerConnectionInstall: (id: string, appId: string) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId }),
+  providerConnectionUninstall: (id: string, appId: string) =>
+    invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId }),
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),
   providerCredentialsClear: (connectionIds: string[], legacyProviderIds: string[]) =>
     invoke<CredentialClearResult>('provider_credentials_clear', { connectionIds, legacyProviderIds }),

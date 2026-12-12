@@ -15,6 +15,7 @@ import kiroLogo from '@/assets/apps/kiro.png';
 import crewLogo from '@/assets/apps/kirocrew.png';
 import copilotLogo from '@/assets/apps/copilot.svg';
 import piLogo from '@/assets/apps/pi.svg';
+import cursorLogo from '@/assets/apps/cursor.png';
 import { AppWindow, Terminal } from 'lucide-react';
 
 const logos: Record<string, string> = {
@@ -35,6 +36,7 @@ const logos: Record<string, string> = {
   'minimax-code': minimaxLogo,
   chatgpt: chatgptLogo,
   codex: codexLogo,
+  cursor: cursorLogo,
 };
 
 export function AppLogo({ appId, name, size = 44, rtl = false, cli = false }: { appId: string; name: string; size?: number; rtl?: boolean; cli?: boolean }) {

@@ -10,6 +10,7 @@ test('standalone chat RTL stays scoped, supports streaming and cleans up without
     <h1 id="outside">عنوان بیرون از چت</h1>
     <div data-testid="planner-response-text">
       <p id="fa">سلام، نسخهٔ API آماده است.</p><p id="en">Hello API 123.</p>
+      <p id="lead">API را بررسی کن</p><p id="bullet">• API سلام</p>
       <pre><code id="code">const x = 'سلام';</code></pre>
       <table><tr><td><p>ستون اول</p></td></tr></table>
     </div>
@@ -29,6 +30,9 @@ test('standalone chat RTL stays scoped, supports streaming and cleans up without
   await apply(); await apply();
   await expect(page.locator('#fa')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('#en')).toHaveCSS('direction', 'ltr');
+  // A block that opens with English or a bullet still holds Persian.
+  await expect(page.locator('#lead')).toHaveCSS('direction', 'rtl');
+  await expect(page.locator('#bullet')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('#user')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('#input')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('#code')).toHaveCSS('direction', 'ltr');
@@ -41,12 +45,13 @@ test('standalone chat RTL stays scoped, supports streaming and cleans up without
   });
   await expect(page.locator('#stream')).toHaveAttribute('dir', 'rtl');
   await page.locator('#stream').evaluate(el => { el.textContent = 'English now'; });
-  // Direction is resolved once, when the surface first appears. An in-place text edit
-  // keeps it; the app replaces the node when a turn's language actually changes.
-  await expect(page.locator('#stream')).toHaveCSS('direction', 'rtl');
+  // Direction is re-resolved on streamed text, so a turn that switches language
+  // flips in place instead of waiting for the app to replace the node.
+  await expect(page.locator('#stream')).toHaveCSS('direction', 'ltr');
   await page.evaluate(key => (window as any)[key].disconnect(), OBSERVER_KEY);
   await page.locator(`#${STYLE_ID}`).evaluate(el => el.remove());
-  expect(await page.locator('[data-vh-ag-dir]').count()).toBe(0);
+  // Every marker still agrees with the explicit dir it was written with.
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-vh-dir]')].every(el => el.getAttribute('dir') === el.getAttribute('data-vh-dir')))).toBe(true);
   expect(await page.locator(`#${STYLE_ID}`).count()).toBe(0);
 });
 

@@ -4,7 +4,15 @@ import { mockNative } from './mock';
 test('Simplified Chinese persists and opens translated guides while Persian stays RTL', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/settings');
-  await page.getByRole('button', { name: '简体中文', exact: true }).click();
+  const language = page.locator('.vh-language-toggle');
+  await language.getByRole('button', { name: '简体中文', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await expect(language.getByRole('button', { name: '简体中文', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await language.getByRole('button', { name: 'فارسی', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await language.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await language.getByRole('button', { name: '简体中文', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await page.reload();

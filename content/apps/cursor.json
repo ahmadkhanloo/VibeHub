@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cursor",
-  "name": "Cursor",
+  "name": "Grok Build (Cursor)",
   "summary": {
     "fa": "محیط توسعهٔ مبتنی بر هوش مصنوعی؛ مسیر راست‌چین آن در این نسخه در حال آزمون است.",
     "en": "AI-powered development environment; its RTL path is under testing in this release."

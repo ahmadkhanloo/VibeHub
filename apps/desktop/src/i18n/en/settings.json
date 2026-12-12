@@ -17,7 +17,8 @@
       "graphite": "Default (Graphite)",
       "nord": "Nord",
       "catppuccin": "Catppuccin",
-      "solarized": "Solarized"
+      "solarized": "Solarized",
+      "paper": "Paper"
     },
     "resolvedMode": "Active appearance: {{mode}}",
     "accent": "Accent",

@@ -1,5 +1,6 @@
 mod accounts;
 mod app_accounts;
+mod app_provider_install;
 mod claude_accounts;
 mod domain;
 mod embedded_terminal;
@@ -259,6 +260,56 @@ async fn provider_connection_delete(app: tauri::AppHandle, id: String) -> Result
             .map_err(|_| "Settings lock failed")?;
         storage::clear_model_snapshots(&storage::provider_model_snapshots(&app)?, std::slice::from_ref(&id))?;
         storage::delete_provider_connection(&storage::provider_connection_file(&app)?, &id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_installs(app: tauri::AppHandle, id: String) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        let (connection, _) = model_list_connection(&app, &id)?;
+        app_provider_install::installs(&connection)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_install(
+    app: tauri::AppHandle,
+    id: String,
+    app_id: String,
+) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        let (connection, secret) = model_list_connection(&app, &id)?;
+        let key = secret.ok_or("providerInstall:missingKey")?;
+        app_provider_install::install(&app_id, &connection, &key)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_uninstall(
+    app: tauri::AppHandle,
+    id: String,
+    app_id: String,
+) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        // The connection may already be deleted; removal then keeps any
+        // user-set model selection instead of clearing it.
+        let model = model_list_connection(&app, &id)
+            .ok()
+            .map(|(connection, _)| connection["modelId"].as_str().unwrap_or_default().to_string());
+        app_provider_install::uninstall(&app_id, &id, model.as_deref())?;
+        Ok(json!({ "ok": true }))
     })
     .await
 }
@@ -872,6 +923,9 @@ pub fn run() {
             provider_connection_save,
             provider_connection_copy_key,
             provider_connection_delete,
+            provider_connection_installs,
+            provider_connection_install,
+            provider_connection_uninstall,
             provider_credentials_inventory,
             provider_credentials_clear,
             provider_connection_test,

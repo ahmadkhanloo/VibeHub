@@ -8,7 +8,7 @@ import { Copy, ExternalLink, Eye, EyeOff, KeyRound, Plus, Save, Trash2, Zap } fr
 import { Badge, Button, Card, CopyButton, ErrorNotice, Input, Modal, PageHeader } from '@/components/ui';
 import { useCatalog, providers as bundledProviders } from '@/lib/catalog';
 import { ProviderLogo } from '@/components/ProviderLogo';
-import { ipc, type ApiTestReport, type ModelList, type ProviderConnection } from '@/services/ipc';
+import { ipc, type ApiTestReport, type ModelList, type ProviderConnection, type ProviderInstallTarget } from '@/services/ipc';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { ProviderManifest } from '@core';
 
@@ -181,7 +181,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
     if ((forClaude && !draft.modelId.trim()) || /[\u0000-\u001f\u007f]/.test(draft.modelId)) validation.model = t('connectionsUx:modelInvalid');
     const url = urlError();
     if (url) validation.url = url;
-    if (!forClaude && !usingSavedKey && preset?.requiresKey !== false && !key.trim()) validation.key = t('models:keyRequired');
+    if (!usingSavedKey && preset?.requiresKey !== false && !key.trim()) validation.key = t('models:keyRequired');
     if (!validate(validation)) return;
     saving.current = true; setBusy(true); setError(null);
     try {
@@ -201,7 +201,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
         {forClaude && <p className="text-sm text-muted sm:col-span-2">{t('models:nvidiaClaudeUnavailable')} <Link className="vh-link" to="/connections/api?provider=nvidia-build">NVIDIA NIM</Link></p>}
         <label className="block space-y-2 text-sm" htmlFor={`${id}-name`}><span className="block font-medium">{t('models:connectionName')}</span><Input id={`${id}-name`} data-autofocus dir="auto" value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} {...errorProps('name')} />{fieldError('name')}{duplicateName && <p role="status" className="text-sm text-warning">{t('models:duplicateNameWarning')}</p>}</label>
         <label className="block space-y-2 text-sm sm:col-span-2" htmlFor={`${id}-url`}><span className="block font-medium">{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" className="ltr-tech" value={draft.baseUrl} onChange={(e) => { const baseUrl = e.target.value; resetLookup(); const changed = origin(draft.baseUrl) !== origin(baseUrl); if (changed) setKey(''); setDraft({ ...draft, baseUrl, hasKey: changed ? false : draft.hasKey }); }} {...errorProps('url')} />{fieldError('url')}</label>
-        {draft.providerId === 'custom' && <div className="flex flex-wrap items-center gap-2 sm:col-span-2 text-sm"><span className="text-muted">{t('models:customPresetsHint')}</span>
+        {draft.providerId === 'custom' && !forClaude && <div className="flex flex-wrap items-center gap-2 sm:col-span-2 text-sm"><span className="text-muted">{t('models:customPresetsHint')}</span>
           {[{ id: 'anthropic', baseUrl: 'https://api.anthropic.com' }, { id: 'openai', baseUrl: 'https://api.openai.com/v1' }].map(fill => <Button key={fill.id} size="sm" variant="ghost" type="button" onClick={() => setDraft(current => ({ ...current, baseUrl: fill.baseUrl }))}>{fill.id === 'anthropic' ? 'Anthropic' : 'OpenAI'}</Button>)}
         </div>}
         {providerManifest && <Button type="button" size="sm" onClick={() => void openUrl(providerManifest.keyUrl ?? providerManifest.officialUrl).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t(providerManifest.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}</Button>}
@@ -238,6 +238,52 @@ function ConnectionReport({ report }: { report: ApiTestReport }) {
   </div>;
 }
 
+// Writes a saved connection into a coding app's own config file (OpenCode, Codex),
+// so the app keeps working without VibeHub running.
+function InstallOnAppModal({ connection, onClose }: { connection: ProviderConnection; onClose: () => void }) {
+  const { t } = useTranslation(['models', 'common']);
+  const [targets, setTargets] = useState<ProviderInstallTarget[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [message, setMessage] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const load = async () => {
+    setError(null);
+    try { setTargets((await ipc.providerConnectionInstalls(connection.id)).targets); }
+    catch (cause) { setError(cause); }
+  };
+  useEffect(() => { void load(); }, []);
+  const run = async (appId: string, action: () => Promise<{ targets: ProviderInstallTarget[] }>, done: string) => {
+    if (busyId) return;
+    setBusyId(appId); setError(null); setMessage('');
+    try { setTargets((await action()).targets); setMessage(done); }
+    catch (cause) { setError(cause); }
+    finally { setBusyId(null); }
+  };
+  const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
+  const errorKey = raw.startsWith('providerInstall:') ? raw.slice('providerInstall:'.length) : null;
+  return <Modal open title={t('models:installOnApp')} onClose={onClose} busy={busyId != null}>
+    <p className="text-sm leading-7">{t('models:installOnAppHint')}</p>
+    {!connection.hasKey && <p className="text-sm text-warning">{t('models:installNeedsKey')}</p>}
+    {error != null && <ErrorNotice error={error} message={errorKey ? t(`models:providerInstall.${errorKey}`, { defaultValue: t('models:installFailed') }) : undefined} />}
+    {message && <p role="status" className="text-sm text-success">{message}</p>}
+    {targets == null ? (error == null ? <p role="status">{t('common:loading')}</p> : <Button onClick={() => void load()}>{t('common:retry')}</Button>) : <ul className="space-y-3">
+      {targets.map(target => <li key={target.appId} className="space-y-2 rounded-lg border border-border p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong>{target.appName}</strong>
+          <Badge tone={target.installed ? 'success' : 'muted'}>{t(target.installed ? 'models:installed' : 'models:notInstalled')}</Badge>
+        </div>
+        <p className="text-xs text-muted"><span>{t('models:configPath')} </span><code dir="ltr" className="break-all">{target.configPath}</code></p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="primary" disabled={!connection.hasKey} loading={busyId === target.appId}
+            onClick={() => void run(target.appId, () => ipc.providerConnectionInstall(connection.id, target.appId), t('models:installSucceeded'))}>{t('models:install')}</Button>
+          {target.installed && <Button size="sm" variant="danger" loading={busyId === target.appId}
+            onClick={() => void run(target.appId, () => ipc.providerConnectionUninstall(connection.id, target.appId).then(() => ipc.providerConnectionInstalls(connection.id)), t('models:uninstallSucceeded'))}>{t('models:uninstall')}</Button>}
+        </div>
+      </li>)}
+    </ul>}
+  </Modal>;
+}
+
 export function ModelsPage() {
   const { t, i18n } = useTranslation(['models', 'connectionsUx', 'common', 'apps']);
   const { apps, providers } = useCatalog();
@@ -254,6 +300,7 @@ export function ModelsPage() {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ProviderConnection | null>(null);
   const [testing, setTesting] = useState<ProviderConnection | null>(null);
+  const [installing, setInstalling] = useState<ProviderConnection | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, ModelList>>({});
   const [lookupRevisions, setLookupRevisions] = useState<Record<string, number>>({});
   const [reports, setReports] = useState<Record<string, ApiTestReport>>({});
@@ -321,7 +368,7 @@ export function ModelsPage() {
   return <div className="mx-auto w-full max-w-[1200px] space-y-8">
     <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:noAutomaticInjection')} />}
       actions={<Button variant="primary" onClick={() => setAdding(value => !value)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
-    {error != null && !deleting && !testing && <ErrorNotice error={error} onRetry={() => void reload()} />}
+    {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
       <section className="space-y-3" aria-labelledby="saved-connections-title" data-testid="saved-connections">
@@ -334,6 +381,7 @@ export function ModelsPage() {
               <div className="flex min-w-0 flex-1 items-center gap-2"><code dir="ltr" className="min-w-0 break-all">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={`${t('common:copy')} ${t('models:baseUrl')}`} /></div>
               {connection.hasKey && <div className="flex items-center gap-2"><code aria-label={t('models:keyStored')}>••••••••••••</code><Button size="sm" variant="ghost" aria-label={`${t('common:copy')} ${t('models:apiKey')}`} onClick={() => void act(async () => { await ipc.providerConnectionCopyKey(connection.id); setMessage(t('common:copied')); })}><Copy size={16} aria-hidden="true" /></Button></div>}
               <Button size="sm" onClick={event => selectProvider(item.id, event.currentTarget)}>{t('ux:details')}</Button>
+              <Button size="sm" onClick={() => { setError(null); setInstalling(connection); }}>{t('models:installOnApp')}</Button>
               <Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button>
               <Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" /></Button>
             </div>
@@ -381,7 +429,7 @@ export function ModelsPage() {
         const officialModelList = connection.providerId === WORKERS_AI ? provider?.modelsDocUrl : undefined;
         const compatibility = provider ? apps.flatMap((app) => { const status = provider.supportedApps[app.id]; return status && status !== 'unknown' ? [{ app, status }] : []; }) : [];
         return <Card key={connection.id} className="space-y-4" data-testid={`connection-${connection.id}`}>
-          <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold" dir="auto">{connection.name}</h3><p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">{connection.modelId && <code dir="ltr" className="break-all">{connection.modelId}</code>}<span aria-hidden="true">·</span><span dir="ltr">{origin(connection.baseUrl)}</span></p><div className="mt-2 flex flex-wrap gap-2"><Badge tone="muted">{preset?.name ?? connection.providerId}</Badge><Badge tone={preset?.requiresKey === false || connection.hasKey ? 'success' : 'warning'}>{t(preset?.requiresKey === false ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing')}</Badge></div></div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button><Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button><Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button></div></div>
+          <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold" dir="auto">{connection.name}</h3><p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">{connection.modelId && <code dir="ltr" className="break-all">{connection.modelId}</code>}<span aria-hidden="true">·</span><span dir="ltr">{origin(connection.baseUrl)}</span></p><div className="mt-2 flex flex-wrap gap-2"><Badge tone="muted">{preset?.name ?? connection.providerId}</Badge><Badge tone={preset?.requiresKey === false || connection.hasKey ? 'success' : 'warning'}>{t(preset?.requiresKey === false ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing')}</Badge></div></div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling(connection); }}>{t('models:installOnApp')}</Button><Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button><Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button></div></div>
           {officialModelList ? (
             <Button size="sm" disabled={busy} onClick={() => void act(async () => { await openUrl(officialModelList); })}>
               <ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}
@@ -412,5 +460,6 @@ export function ModelsPage() {
     }} />}
     <Modal open={!!deleting} title={t('connectionsUx:deleteConnection')} onClose={() => setDeleting(null)} busy={busy}><p className="text-sm leading-7">{t('connectionsUx:deleteConnectionHint', { name: deleting?.name })}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setDeleting(null)}>{t('common:cancel')}</Button><Button variant="danger" loading={busy} onClick={() => void act(async () => { if (!deleting) return; setConnections(await ipc.providerConnectionDelete(deleting.id)); setReports((current) => { const next = { ...current }; delete next[deleting.id]; return next; }); setDeleting(null); setMessage(t('connectionsUx:connectionDeleted')); })}>{t('common:delete')}</Button></div></Modal>
     <Modal open={!!testing} title={t('models:testConnection')} onClose={() => setTesting(null)} busy={busy}><p className="text-sm leading-7">{t('models:testConsent')}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setTesting(null)}>{t('common:cancel')}</Button><Button variant="primary" loading={busy} onClick={() => void act(async () => { if (!testing) return; const report = await ipc.providerConnectionTest(testing.id); setReports((current) => ({ ...current, [testing.id]: report })); setTesting(null); })}>{t('common:confirm')}</Button></div></Modal>
+    {installing && <InstallOnAppModal connection={installing} onClose={() => setInstalling(null)} />}
   </div>;
 }
