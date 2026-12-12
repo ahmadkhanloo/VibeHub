@@ -408,7 +408,7 @@ export function ModelsPage() {
   return <div className="mx-auto w-full max-w-[1200px] space-y-8">
     <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:noAutomaticInjection')} />}
       actions={<Button variant="primary" onClick={() => setAdding(value => !value)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
-    <div className="space-y-2 rounded-lg border border-border p-3 text-sm"><p>{t('models:customAppSetupHint')}</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { setAdding(false); startNew(); }}>{t('models:customAppSetupAction')}</Button><Link className="vh-button vh-button-secondary" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link></div></div>
+    <div className="space-y-2 rounded-lg border border-border p-3 text-sm"><p>{t('models:customAppSetupHint')}</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => startNew()}>{t('models:customAppSetupAction')}</Button><Link className="vh-button vh-button-secondary" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link></div></div>
     {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
@@ -433,8 +433,8 @@ export function ModelsPage() {
         <h2 id="suggested-providers-title" className="font-bold">{t('models:suggestedProviders')}</h2>
         <ul className="model-workspace-list" data-testid="provider-list">
           {suggested.map(item => <li key={item.id}>
-            <button type="button" className="model-provider-row" aria-pressed={item.id === selected}
-              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) { setAdding(false); startNew(preset.providerId); } }}>
+            <button type="button" className="model-provider-row"
+              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) startNew(preset.providerId); }}>
               <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
               <span className="model-provider-body">
                 <bdi className="model-provider-name">{item.name}</bdi>
@@ -445,7 +445,7 @@ export function ModelsPage() {
             </button>
           </li>)}
         </ul>
-        <Button onClick={() => { setAdding(false); startNew(); }}>{t('models:tryCustom')}</Button>
+        <Button onClick={() => startNew()}>{t('models:tryCustom')}</Button>
       </section>}
       {row && <section className="model-workspace-detail space-y-5" aria-labelledby={detailId}>
         <div className="flex flex-wrap items-center justify-between gap-2">
