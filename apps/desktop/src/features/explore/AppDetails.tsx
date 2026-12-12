@@ -24,6 +24,7 @@ import { InstallCommand, appInstallCommand } from '@/components/InstallCommand';
 import { Disclosure } from '@/components/Disclosure';
 import { Badge, Button, EmptyState, ErrorNotice, PageHeader, VerificationBadge, Tabs } from '@/components/ui';
 import { ToolProxy } from '@/features/proxy/ToolProxy';
+import { OpenCodeApiTab } from '@/features/models/Models';
 import { rtlAdapterConfigured, rtlAdapterSetupSupported } from '@core';
 
 /// Apps that manage more than one account through VibeHub.
@@ -39,7 +40,7 @@ function isOpaqueAccountApp(id: string): id is 'zcode' | 'qoder' {
 
 export function AppDetailsPage() {
   const { appId = '' } = useParams();
-  const { t, i18n } = useTranslation(['ux', 'apps', 'common', 'connectionsUx', 'accounts']);
+  const { t, i18n } = useTranslation(['ux', 'apps', 'common', 'connectionsUx', 'accounts', 'models']);
   const catalog = useCatalog();
   const [params, setParams] = useSearchParams();
   const ctx = useToolContext();
@@ -64,6 +65,7 @@ export function AppDetailsPage() {
     { value: 'about', label: t('ux:aboutTab') },
   ];
   if (ACCOUNT_APPS.includes(appId)) tabs.push({ value: 'accounts', label: t('ux:accountsTab') });
+  if (appId === 'opencode') tabs.push({ value: 'api', label: t('models:openCodeTab') });
   if (QUOTA_APPS.includes(appId)) tabs.push({ value: 'quota', label: t('accounts:quota.title') });
   const selectedTab = tabs.find(tab => tab.value === params.get('tab'))?.value ?? (installed ? 'launch' : 'about');
   const lang = contentLanguage(i18n.language);
@@ -157,6 +159,7 @@ export function AppDetailsPage() {
           ? <OpaqueAccountsPage appId={appId} appName={app.name} />
           : <AccountsPage embedded />)}
       {selectedTab === 'quota' && <QuotaPanel apps={[appId as QuotaAppId]} />}
+      {appId === 'opencode' && selectedTab === 'api' && <OpenCodeApiTab />}
     </div>
 
   </div>;

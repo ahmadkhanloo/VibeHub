@@ -422,6 +422,9 @@ function Find-App([string]$id) {
         $registered = Find-RegisteredAppPath $id
         if ($registered) { return $registered }
         $base = Join-Path $env:LOCALAPPDATA 'KiloDesktop'
+        # Squirrel leaves older executables behind when uninstalling. A .dead
+        # marker means this installation was removed, not that it is launchable.
+        if (Test-Path -LiteralPath (Join-Path $base '.dead') -PathType Leaf) { return $null }
         $versions = Get-ChildItem -LiteralPath $base -Directory -Filter 'app-*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^app-(\d+(?:\.\d+){1,3})$' } | Sort-Object { [version]$_.Name.Substring(4) } -Descending
         foreach ($version in $versions) {
             $candidate = Join-Path $version.FullName 'kilo-desktop.exe'

@@ -47,6 +47,8 @@ await expect(page.locator('pre')).toHaveCSS('direction', 'ltr');
 
 不要依赖 `dir="auto"` 来生成内容：如果任何后代使用 `unicode-bidi: plaintext`，浏览器将停止解析它，并且波斯语会向左漂移。写一个明确的值。
 
+不要从“第一个强字符”取方向：以英文单词、标签或项目符号开头、但任何位置含有波斯语的段落，整体必须从右到左。`plaintext` 甚至优先于明确的 `dir`，因此请为已解析的表面设置 `unicode-bidi: isolate`，并在测试中测量第一行从哪里开始（文本在框内的左右间隙），而不仅仅断言 `dir`。
+
 ## 限制
 
 - 浏览器测试很慢；不要将它们与每一个小变化联系起来。

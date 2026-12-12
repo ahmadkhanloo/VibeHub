@@ -11,7 +11,7 @@ import { WindowsChecks } from '@/features/doctor/Doctor';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 
-const FAMILIES: ThemeFamily[] = ['graphite', 'nord', 'catppuccin', 'solarized'];
+const FAMILIES: ThemeFamily[] = ['graphite', 'nord', 'catppuccin', 'solarized', 'paper'];
 const ACCENTS: Accent[] = ['auto', 'indigo', 'emerald', 'violet', 'amber'];
 const PANELS = [
   { value: 'appearance', icon: Palette },

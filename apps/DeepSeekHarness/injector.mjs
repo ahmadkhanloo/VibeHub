@@ -1,14 +1,18 @@
 // Injects RTL rules into DeepSeek Harness through its local Chromium DevTools port.
 import { createServer } from 'node:net';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { buildAutoHeadingDirectionScript, DIRECTION_ALIGNMENT_CSS } from '../rtl-direction.mjs';
+import {
+  buildDirectionObserverScript,
+  buildDirectionOverrideCss,
+  DIRECTION_ALIGNMENT_CSS,
+} from '../rtl-direction.mjs';
 
 const PORT = Number(process.env.DEEPSEEK_HARNESS_RTL_PORT) || 9228;
 const LOCK_PORT = PORT + 1;
 const BASE = `http://127.0.0.1:${PORT}`;
-const STYLE_ID = 'deepseek-harness-rtl-fix-v2';
+export const STYLE_ID = 'deepseek-harness-rtl-fix-v2';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 function fontCss() {
@@ -19,16 +23,25 @@ function fontCss() {
   }).join('\n');
 }
 
-const CSS = `${fontCss()}
+const TEXT_SELECTORS = [
+  ':is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dd,dt,figcaption,summary)',
+  '[class*="_markdown_"] :is(div,span,a,b,strong,em)',
+  // The bubble itself is a direction root: text-align is start-relative to the
+  // block's own direction, so leaving the bubble LTR hangs a Persian prompt on
+  // the left even when every span inside it resolves RTL.
+  '[class*="bubble"]',
+  '[class*="bubble"] :is(div,span)',
+  '[data-composer-input="true"]',
+];
+
+export const CSS = `${fontCss()}
 ${DIRECTION_ALIGNMENT_CSS}
-:is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dd,dt,figcaption,summary),
-[class*="_markdown_"] :is(div,span,a,b,strong,em),
-[class*="bubble"] :is(div,span),
-[data-composer-input="true"] {
+${TEXT_SELECTORS.join(',\n')} {
   unicode-bidi: plaintext;
   text-align: start;
   font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
 }
+${buildDirectionOverrideCss(TEXT_SELECTORS)}
 :is(pre,code,kbd,samp,var,output),
 :is(pre,code,kbd,samp,var,output) *,
 :is([class*="terminal"],[class*="editor"],[role="tablist"],[role="tab"]) {
@@ -38,10 +51,14 @@ ${DIRECTION_ALIGNMENT_CSS}
   font-family: revert !important;
 }`;
 
-const INJECT = `(() => {
+export const INJECT_SOURCE = `(() => {
   const id = ${JSON.stringify(STYLE_ID)};
   const css = ${JSON.stringify(CSS)};
-  ${buildAutoHeadingDirectionScript('deepseek-harness-rtl-heading-direction-v1')}
+  ${buildDirectionObserverScript({
+    selector: TEXT_SELECTORS,
+    observerKey: 'deepseek-harness-rtl-direction-v1',
+    retireKeys: ['deepseek-harness-rtl-heading-direction-v1'],
+  })}
   const apply = () => {
     const root = document.head || document.documentElement;
     if (!root) return false;
@@ -58,7 +75,11 @@ lock.once('error', (e) => {
   console.log(`[deepseek-harness-rtl] injector lock unavailable (${e.code || e.message}), exiting.`);
   process.exit(0);
 });
-lock.listen(LOCK_PORT, '127.0.0.1');
+
+// Importing this module (tests read the shipped CSS and injection source) must not
+// start the daemon, so every side effect below is gated on direct execution.
+const isEntry = process.argv[1] ? pathToFileURL(process.argv[1]).href === import.meta.url : false;
+if (isEntry) lock.listen(LOCK_PORT, '127.0.0.1');
 
 // The launcher starts us right after the app's CDP port comes up, so once we
 // have seen it, a long silence means the app was closed: exit instead of
@@ -113,8 +134,8 @@ async function attach(target) {
   });
   ws.addEventListener('close', () => attached.delete(target.id));
   await send('Page.enable');
-  await send('Runtime.evaluate', { expression: INJECT });
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: INJECT });
+  await send('Runtime.evaluate', { expression: INJECT_SOURCE });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: INJECT_SOURCE });
   console.log(`[deepseek-harness-rtl] injected ${target.title || target.url}`);
 }
 
@@ -136,37 +157,39 @@ function watchBrowser(wsUrl) {
   });
 }
 
-console.log(`[deepseek-harness-rtl] waiting on port ${PORT}`);
-setInterval(async () => {
-  const targets = await pageTargets();
-  if (targets) {
-    lastCdpSeen = Date.now();
-    everConnected = true;
-    downLogged = false;
-  }
-  for (const target of targets || []) await attach(target);
-}, 2000);
-
-for (;;) {
-  try {
-    const response = await fetch(`${BASE}/json/version`, { signal: AbortSignal.timeout(2000) });
-    const info = response.ok ? await response.json() : null;
-    if (info?.webSocketDebuggerUrl) {
+if (isEntry) {
+  console.log(`[deepseek-harness-rtl] waiting on port ${PORT}`);
+  setInterval(async () => {
+    const targets = await pageTargets();
+    if (targets) {
       lastCdpSeen = Date.now();
       everConnected = true;
       downLogged = false;
-      await watchBrowser(info.webSocketDebuggerUrl);
     }
-  } catch (error) {
-    // Log the loss once instead of spamming the out log every second.
-    if (everConnected && !downLogged) {
-      console.log('[deepseek-harness-rtl] app went away; waiting before exiting:', error.message);
-      downLogged = true;
+    for (const target of targets || []) await attach(target);
+  }, 2000);
+
+  for (;;) {
+    try {
+      const response = await fetch(`${BASE}/json/version`, { signal: AbortSignal.timeout(2000) });
+      const info = response.ok ? await response.json() : null;
+      if (info?.webSocketDebuggerUrl) {
+        lastCdpSeen = Date.now();
+        everConnected = true;
+        downLogged = false;
+        await watchBrowser(info.webSocketDebuggerUrl);
+      }
+    } catch (error) {
+      // Log the loss once instead of spamming the out log every second.
+      if (everConnected && !downLogged) {
+        console.log('[deepseek-harness-rtl] app went away; waiting before exiting:', error.message);
+        downLogged = true;
+      }
     }
+    if (everConnected && Date.now() - lastCdpSeen > APP_LINGER_MS) {
+      console.log('[deepseek-harness-rtl] app is gone; injector exiting.');
+      process.exit(0);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
-  if (everConnected && Date.now() - lastCdpSeen > APP_LINGER_MS) {
-    console.log('[deepseek-harness-rtl] app is gone; injector exiting.');
-    process.exit(0);
-  }
-  await new Promise((resolve) => setTimeout(resolve, 1000));
 }

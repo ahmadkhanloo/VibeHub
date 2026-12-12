@@ -15,7 +15,7 @@ test('other account apps are added explicitly and remain available', async ({ pa
 test('helper installation commands and detection boundaries are visible', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/helpers');
-  const tiles = page.locator('.vh-tool-tiles');
+  const tiles = page.locator('.vh-tool-tiles').first();
   await expect(tiles.locator('.vh-tool-tile').first()).toBeVisible();
   expect(await tiles.evaluate(element => getComputedStyle(element).display)).toBe('grid');
   await page.getByRole('button', { name: 'Project understanding' }).click();

@@ -62,6 +62,14 @@ try {
   $env:PATH = "$temp;$env:PATH"
   $apps = @(Invoke-Adapter @{operation='detect'})
   if ((@($apps | Where-Object id -eq 'copilot-cli')[0]).path -ne $copilot) { throw 'Copilot CLI command was not detected' }
+  $kilo = Join-Path $temp 'KiloDesktop\app-1.0.0\kilo-desktop.exe'
+  New-Item -ItemType Directory -Force (Split-Path $kilo) | Out-Null
+  New-Item -ItemType File $kilo | Out-Null
+  $apps = @(Invoke-Adapter @{operation='detect'})
+  if ((@($apps | Where-Object id -eq 'kilo-desktop')[0]).path -ne $kilo) { throw 'Kilo Desktop installation was not detected' }
+  New-Item -ItemType File (Join-Path $temp 'KiloDesktop\.dead') | Out-Null
+  $apps = @(Invoke-Adapter @{operation='detect'})
+  if ((@($apps | Where-Object id -eq 'kilo-desktop')[0]).installed) { throw 'Uninstalled Kilo Desktop was detected from a leftover executable' }
   Write-Host 'App path, Freebuff Desktop and Copilot detection passed'
 
 } finally { $env:LOCALAPPDATA = $oldLocal; $env:USERPROFILE = $oldProfile; $env:PATH = $oldPath; $resolved=[IO.Path]::GetFullPath($temp); if ($resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $resolved) -like 'vibehub-apps-*') { Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction SilentlyContinue } }

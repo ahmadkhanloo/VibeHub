@@ -8,7 +8,6 @@ import {
   House,
   BookOpen,
   Newspaper,
-  Languages,
   GraduationCap,
   Hammer,
   Network,
@@ -66,7 +65,7 @@ function RouteView({ main }: { main: RefObject<HTMLElement | null> }) {
 }
 
 export function AppShell() {
-  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools']);
+  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools', 'settings']);
   const { settings, update } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
@@ -214,16 +213,18 @@ export function AppShell() {
           <Terminal size={16} aria-hidden="true" />{t('nav:terminal')}
         </Button>
         <span className="vh-topbar-drag" data-tauri-drag-region aria-hidden="true" />
-        <Button
-          variant="ghost"
-          className="vh-language-toggle"
-          aria-label={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-          title={settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-          onClick={() => update({ language: settings.language === 'fa' ? 'en' : settings.language === 'en' ? 'zh' : 'fa' })}
-        >
-          <Languages aria-hidden="true" size={16} />
-          {settings.language === 'fa' ? 'English' : settings.language === 'en' ? '简体中文' : 'فارسی'}
-        </Button>
+        <details className="vh-language-toggle" dir="ltr" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+          <summary aria-label={t('settings:appearance.language')} title={t('settings:appearance.language')}><span>{settings.language === 'fa' ? 'فا' : settings.language === 'zh' ? '中' : 'EN'}</span><span aria-hidden="true">⌄</span></summary>
+          <div className="vh-language-menu">
+          {([
+            { value: 'fa', label: 'فارسی' },
+            { value: 'en', label: 'English' },
+            { value: 'zh', label: '简体中文' },
+          ] as const).map(({ value, label }) => <button key={value} type="button"
+            aria-label={label} title={label} aria-pressed={settings.language === value}
+            onClick={event => { update({ language: value }); event.currentTarget.closest('details')!.open = false; }}>{label}{settings.language === value && <span aria-hidden="true"> ✓</span>}</button>)}
+          </div>
+        </details>
         <ThemeToggle />
         <WindowControls />
       </header>

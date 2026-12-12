@@ -146,7 +146,8 @@ const CHECK_JS = `async (sheetText) => {
   res.notes.sheet = { styleTag: !!styleEl, adopted };
   if (!styleEl && !adopted) res.failures.push('stylesheet not present in this frame');
 
-  // 1) real app text nodes must be plaintext now
+  // 1) real app text nodes must carry a bidi rule now (plaintext fallback or the
+  //    isolate that an explicit resolved dir applies)
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n, checked = 0, wrong = 0;
   while ((n = w.nextNode()) && checked < 20) {
@@ -159,7 +160,7 @@ const CHECK_JS = `async (sheetText) => {
     if (cs.unicodeBidi !== 'plaintext' && cs.unicodeBidi !== 'isolate') { wrong++; }
   }
   res.notes.persianNodes = { checked, notPlaintext: wrong };
-  if (checked > 0 && wrong > 0) res.failures.push(wrong + '/' + checked + ' Persian nodes are not plaintext');
+  if (checked > 0 && wrong > 0) res.failures.push(wrong + '/' + checked + ' Persian nodes carry no bidi rule');
 
   // 2) deterministic proof: in RTL the first glyph sits at the right edge
   const p = document.createElement('p');
