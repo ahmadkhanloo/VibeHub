@@ -7,18 +7,30 @@ test('add menu opens a provider form and saved credentials expose copy actions',
   ])));
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api');
-  await expect(page.getByText(/manage it separately for OpenCode, Codex, or Claude Code/)).toBeVisible();
+  const add = page.getByRole('button', { name: 'Add connection', exact: true });
+  await add.click();
   await page.getByRole('button', { name: 'Add a custom API' }).click();
   await expect(page.getByRole('dialog').getByRole('combobox').first()).toHaveValue('custom');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('provider-list')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   await page.getByTestId('provider-nvidia-build').click();
-  await expect(page.getByRole('dialog').locator('input[type="password"]')).toBeVisible();
+  const providerEditor = page.getByRole('dialog');
+  await expect(providerEditor.locator('input[type="password"]')).toBeVisible();
+  await expect(providerEditor.getByRole('button', { name: 'Get models' })).toBeVisible();
+  expect(await providerEditor.evaluate(dialog => dialog.getBoundingClientRect().width)).toBeLessThanOrEqual(480);
+  const fields = providerEditor.locator('.api-notebook-fields');
+  expect(await fields.evaluate(fieldset => {
+    const [provider, name] = [...fieldset.querySelectorAll('label')].map(label => label.getBoundingClientRect());
+    return name.top >= provider.bottom && name.left === provider.left && name.width === provider.width;
+  })).toBe(true);
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  const card = page.getByTestId('connection-row-api-1');
+  await page.getByTestId('connection-row-api-1').getByRole('button').click();
+  const card = page.getByTestId('connection-api-1');
   await expect(card.getByText('https://integrate.api.nvidia.com/v1').first()).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Copy API key' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Copy base URL' })).toBeVisible();
+  await card.getByRole('button', { name: 'Copy API key' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.some((call: any) => call.cmd === 'provider_connection_copy_key' && call.args.id === 'api-1'))).toBe(true);
 });
 
 test('notebook manages OpenCode models separately from Codex', async ({ page }) => {
@@ -27,7 +39,10 @@ test('notebook manages OpenCode models separately from Codex', async ({ page }) 
   ])));
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api');
-  const saved = page.getByTestId('connection-row-api-custom');
+  await page.getByTestId('connection-row-api-custom').getByRole('button').click();
+  const saved = page.getByTestId('connection-api-custom');
+  await expect(saved.getByRole('button', { name: 'Get models' })).toBeVisible();
+  await saved.getByText('Models and apps', { exact: true }).click();
   await saved.getByRole('button', { name: 'Manage OpenCode' }).click();
   const dialog = page.getByRole('dialog', { name: 'Manage OpenCode' });
   await dialog.getByRole('button', { name: 'Get models' }).click();
@@ -74,7 +89,10 @@ test('notebook adds a selected model to Claude Code accounts without activating 
   ])));
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api');
-  await page.getByTestId('connection-row-api-custom').getByRole('button', { name: 'Manage Claude Code' }).click();
+  await page.getByTestId('connection-row-api-custom').getByRole('button').click();
+  const saved = page.getByTestId('connection-api-custom');
+  await saved.getByText('Models and apps', { exact: true }).click();
+  await saved.getByRole('button', { name: 'Manage Claude Code' }).click();
   const dialog = page.getByRole('dialog', { name: 'Manage Claude Code' });
   await expect(dialog.getByText(/Anthropic Messages-compatible/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Get models' }).click();
@@ -141,6 +159,10 @@ test('OpenCode provider editor validates and saves the compact form', async ({ p
   await dialog.getByLabel('Base URL').fill('https://api.example.com/v1');
   await dialog.getByLabel('API key').fill('fixture-secret');
   await expect(dialog.getByLabel('API key')).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Get models' }).click();
+  await dialog.getByRole('button', { name: 'Choose fixture-0' }).click();
+  await expect(dialog.locator('input[id$="-model"]')).toHaveValue('fixture-0');
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'provider_connection_save').length)).toBe(0);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Acme AI' })).toBeVisible();
