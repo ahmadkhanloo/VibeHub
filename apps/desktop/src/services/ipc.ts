@@ -201,6 +201,8 @@ export const ipc = {
     invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId, models }),
   providerConnectionUninstall: (id: string, appId: string, modelId?: string) =>
     invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId, modelId }),
+  providerConnectionSelectCodex: (id: string, modelId: string) =>
+    invoke<{ ok: boolean }>('provider_connection_select_codex', { id, modelId }),
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),
   providerCredentialsClear: (connectionIds: string[], legacyProviderIds: string[]) =>
     invoke<CredentialClearResult>('provider_credentials_clear', { connectionIds, legacyProviderIds }),
@@ -287,9 +289,9 @@ export interface AppAccountsSnapshot {
   nativePreview?: boolean;
 }
 
-export type ClaudeAccountsAction = 'list' | 'save' | 'importConnection' | 'apply' | 'track' | 'rename' | 'delete' | 'dismiss';
+export type ClaudeAccountsAction = 'list' | 'save' | 'importConnection' | 'apply' | 'track' | 'rename' | 'delete' | 'removeConnectionModel' | 'dismiss';
 export interface ClaudeAccount {
-  id: string; name: string; label: string; active: boolean; updatedAt: number | null;
+  id: string; name: string; label: string; active: boolean; updatedAt: number | null; model?: string | null; connectionId?: string | null;
 }
 export interface ClaudeAccountsSnapshot {
   app: 'claude-code';

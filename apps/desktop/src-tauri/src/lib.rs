@@ -311,14 +311,22 @@ async fn provider_connection_uninstall(
             .ok()
             .map(|(connection, _)| connection["modelId"].as_str().unwrap_or_default().to_string());
         if let Some(model_id) = model_id {
-            if app_id != "opencode" { return Err("providerInstall:unsupportedApp".into()); }
-            app_provider_install::remove_model(&id, &model_id)?;
+            app_provider_install::remove_model(&app_id, &id, &model_id)?;
         } else {
             app_provider_install::uninstall(&app_id, &id, model.as_deref())?;
         }
         Ok(json!({ "ok": true }))
     })
     .await
+}
+
+#[tauri::command]
+async fn provider_connection_select_codex(id: String, model_id: String) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK.lock().map_err(|_| "Settings lock failed")?;
+        app_provider_install::select_codex_model(&id, &model_id)?;
+        Ok(json!({ "ok": true }))
+    }).await
 }
 
 #[tauri::command]
@@ -933,6 +941,7 @@ pub fn run() {
             provider_connection_installs,
             provider_connection_install,
             provider_connection_uninstall,
+            provider_connection_select_codex,
             provider_credentials_inventory,
             provider_credentials_clear,
             provider_connection_test,

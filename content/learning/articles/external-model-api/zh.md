@@ -59,7 +59,7 @@ claude --model "provider-model-id"
 }
 ```
 
-**也可以使用 VibeHub。** 在 API 笔记本中保存地址和密钥，选择“管理 OpenCode”获取并添加一个或多个模型，也可移除已添加的模型。“管理 Codex”是独立操作，使用连接中保存的模型 ID。应用连接时，密钥以明文写入目标配置文件，备份也可能包含密钥。
+**也可以使用 VibeHub。** 在 API 笔记本中保存地址和密钥，然后分别管理 OpenCode、Codex 或 Claude Code 的模型。Codex 将每个模型保存为配置档；Claude Code 将每个模型保存为账户，最多支持 16 个账户。每次只能激活一个模型。应用连接时，密钥以明文写入目标配置文件，备份也可能包含密钥。
 
 在启动 OpenCode 的进程中设置密钥。 CLI 示例：
 

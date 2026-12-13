@@ -113,6 +113,16 @@ fn account_from_connection(connection: &Value, model: &str, requested_auth: &str
     account_from_settings(&json!({"env": { (ENV_BASE_URL): base, (auth): token }, "model": model}))
 }
 
+fn clear_active_connection(settings: &Value, account_id: &str) -> Result<Value> {
+    let active = account_from_settings(settings)?;
+    if active["id"] != account_id { return Err(err("externalChanged")); }
+    let mut next = settings.clone();
+    let auth = active["auth"].as_str().unwrap_or(ENV_TOKEN);
+    if let Some(env) = next["env"].as_object_mut() { env.remove(ENV_BASE_URL); env.remove(auth); }
+    if let Some(object) = next.as_object_mut() { object.remove("model"); }
+    Ok(next)
+}
+
 /// Name shown in the UI: the provider host, plus the model when the host is shared.
 fn label(account: &Value) -> String {
     let host = account["baseUrl"]
@@ -312,6 +322,8 @@ fn snapshot(state: &Value, current: Option<&Value>) -> Value {
                 "label": label(account),
                 "active": active_id.as_deref() == account["id"].as_str(),
                 "updatedAt": account["updatedAt"],
+                "model": account["model"],
+                "connectionId": account["connectionId"],
             })
         })
         .collect();
@@ -390,6 +402,7 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
                 "baseUrl": account["baseUrl"],
                 "model": account["model"],
                 "updatedAt": now(),
+                "connectionId": if action == "importConnection" { payload["connectionId"].clone() } else { existing.map(|index| state["accounts"][index]["connectionId"].clone()).unwrap_or(Value::Null) },
             });
             if existing.is_none() && state["accounts"].as_array().map(Vec::len).unwrap_or(0) >= MAX_ACCOUNTS { return Err(err("tooMany")); }
             write_credential(&root, &id, &account)?;
@@ -453,7 +466,7 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
             state["accounts"][index]["name"] = json!(name);
             write_state(&root, &state)?;
         }
-        "delete" => {
+        "delete" | "removeConnectionModel" => {
             let id = payload["id"].as_str().ok_or_else(|| err("unknownAccount"))?;
             if !valid_id(id) {
                 return Err(err("unknownAccount"));
@@ -462,6 +475,17 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
                 .as_array()
                 .and_then(|accounts| accounts.iter().position(|entry| entry["id"] == json!(id)))
                 .ok_or_else(|| err("unknownAccount"))?;
+            if action == "removeConnectionModel" {
+                if state["accounts"][index]["connectionId"].as_str().is_none() { return Err(err("unknownAccount")); }
+                if current.as_ref().is_some_and(|account| account["id"] == id) {
+                    let next = clear_active_connection(&settings, id)?;
+                    let path = settings_path(&home);
+                    let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S-%3f");
+                    if path.exists() { fs::copy(&path, home.join(format!("settings.json.vibehub.bak-{stamp}"))).map_err(|_| err("storage"))?; }
+                    write_settings(&home, &next)?;
+                    state["fingerprint"] = json!(fingerprint(&next));
+                }
+            }
             delete_credential(&root, id)?;
             state["accounts"]
                 .as_array_mut()
@@ -529,6 +553,12 @@ mod tests {
         assert_eq!(after["env"]["KEEP_ME"], "yes");
         assert_eq!(after["theme"], "dark");
         assert_eq!(account_from_settings(&after).unwrap()["id"], account["id"]);
+        let cleared = clear_active_connection(&after, account["id"].as_str().unwrap()).unwrap();
+        assert!(cleared["env"].get(ENV_API_KEY).is_none());
+        assert!(cleared["env"].get(ENV_BASE_URL).is_none());
+        assert!(cleared.get("model").is_none());
+        assert_eq!(cleared["env"]["KEEP_ME"], "yes");
+        assert!(clear_active_connection(&after, "claude-other").is_err());
         assert!(account_from_connection(&connection, "", "api-key", "test-key").is_err());
         let mut incompatible = connection.clone();
         incompatible["baseUrl"] = json!("https://api.openai.com/v1");

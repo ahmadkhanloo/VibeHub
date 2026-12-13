@@ -43,7 +43,16 @@ test('notebook manages OpenCode models separately from Codex', async ({ page }) 
   await saved.getByRole('button', { name: 'Manage Codex' }).click();
   const codex = page.getByRole('dialog', { name: 'Manage Codex' });
   await expect(codex.getByText('OpenCode', { exact: true })).toHaveCount(0);
-  await codex.getByRole('button', { name: 'Install', exact: true }).click();
+  await codex.getByRole('button', { name: 'Get models' }).click();
+  await codex.getByRole('checkbox', { name: 'Select all' }).uncheck();
+  await codex.getByRole('checkbox', { name: 'fixture-0', exact: true }).check();
+  await codex.getByRole('checkbox', { name: 'fixture-1', exact: true }).check();
+  await codex.getByRole('button', { name: 'Add models to Codex' }).click();
+  await expect(codex.getByRole('button', { name: 'Remove fixture-0 from Codex' })).toBeVisible();
+  await codex.getByRole('button', { name: 'Remove fixture-0 from Codex' }).click();
+  await expect(codex.getByRole('button', { name: 'Remove fixture-1 from Codex' })).toBeVisible();
+  await codex.getByRole('button', { name: 'Activate' }).click();
+  await expect(codex.getByRole('status')).toContainText('Model selected');
   await expect(codex.getByRole('button', { name: 'Uninstall', exact: true })).toBeVisible();
   await codex.getByRole('button', { name: 'Uninstall', exact: true }).click();
   await expect(codex.getByRole('button', { name: 'Uninstall', exact: true })).toHaveCount(0);
@@ -55,7 +64,7 @@ test('notebook manages OpenCode models separately from Codex', async ({ page }) 
   await row.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(row.getByRole('button', { name: 'Remove fixture-1 from OpenCode' })).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'provider_connection_uninstall').map((call: any) => [call.args.appId, call.args.modelId ?? null]))).toEqual([
-    ['opencode', 'fixture-0'], ['chatgpt', null], ['opencode', null],
+    ['opencode', 'fixture-0'], ['chatgpt', 'fixture-0'], ['chatgpt', null], ['opencode', null],
   ]);
 });
 
@@ -69,14 +78,22 @@ test('notebook adds a selected model to Claude Code accounts without activating 
   const dialog = page.getByRole('dialog', { name: 'Manage Claude Code' });
   await expect(dialog.getByText(/Anthropic Messages-compatible/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Get models' }).click();
-  await dialog.getByRole('button', { name: 'Choose fixture-1', exact: true }).click();
+  await dialog.getByRole('checkbox', { name: 'fixture-1', exact: true }).check();
+  await dialog.getByRole('checkbox', { name: 'fixture-2', exact: true }).check();
   await dialog.getByLabel('Authentication').selectOption('bearer');
   await dialog.getByRole('button', { name: 'Add to Claude Code accounts' }).click();
   await expect(dialog.getByRole('status').filter({ hasText: 'Added to Claude Code accounts' })).toBeVisible();
   const calls = await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'claude_accounts'));
-  expect(calls.at(-1).args).toMatchObject({ action: 'importConnection', payload: { connectionId: 'api-custom', modelId: 'fixture-1', authHeader: 'bearer' } });
+  expect(calls.filter((call: any) => call.args.action === 'importConnection').map((call: any) => call.args.payload.modelId)).toEqual(['fixture-1', 'fixture-2']);
+  expect(calls.find((call: any) => call.args.action === 'importConnection').args.payload).toMatchObject({ connectionId: 'api-custom', authHeader: 'bearer' });
   expect(calls.some((call: any) => call.args.action === 'apply')).toBe(false);
   await expect(dialog.getByRole('link', { name: 'Claude Code accounts' })).toHaveAttribute('href', '/accounts?app=claude-code');
+  await expect(dialog.getByText('fixture-2', { exact: true }).first()).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove fixture-1 from Claude Code' }).click();
+  await expect(dialog.getByRole('button', { name: 'Remove fixture-1 from Claude Code' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Remove fixture-2 from Claude Code' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Activate' }).click();
+  await expect(dialog.getByRole('button', { name: 'Activate' })).toBeDisabled();
 });
 
 test('OpenCode groups fetched models under the provider and applies all or a selection', async ({ page }) => {

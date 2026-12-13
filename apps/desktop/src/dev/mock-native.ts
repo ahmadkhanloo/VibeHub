@@ -51,6 +51,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
         modelSnapshots: {},
         installs: new Set<string>(),
         installedModels: {} as Record<string, string[]>,
+        claudeAccounts: [] as any[],
       };
       const modelFixture = scenario === 'model-discovery';
       if (modelFixture) {
@@ -92,9 +93,19 @@ export function installMockNative({ scenario, language, onboardingDone, version 
               throw new Error('accounts:browserPreview');
             case "claude_accounts":
               // The preview has no access to ~/.claude or the Windows vault.
+              if (scenario === 'model-discovery') {
+                if (args.action === 'importConnection') {
+                  const p = args.payload;
+                  if (state.claudeAccounts.length >= 16) throw Error('accounts:tooMany');
+                  const id = `claude-${p.connectionId}-${p.modelId}`;
+                  if (!state.claudeAccounts.some((item: any) => item.id === id)) state.claudeAccounts.push({ id, name: p.name, model: p.modelId, connectionId: p.connectionId, active: false, label: p.modelId, updatedAt: null });
+                }
+                if (args.action === 'delete' || args.action === 'removeConnectionModel') state.claudeAccounts = state.claudeAccounts.filter((item: any) => item.id !== args.payload.id);
+                if (args.action === 'apply') state.claudeAccounts.forEach((item: any) => { item.active = item.id === args.payload.id; });
+              }
               return {
                 app: 'claude-code',
-                accounts: [],
+                accounts: structuredClone(state.claudeAccounts),
                 activeId: null,
                 notice: null,
                 configured: false,
@@ -305,7 +316,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
               const targets = () => ({
                 targets: [
                   { appId: "opencode", appName: "OpenCode", installed: state.installs.has(`opencode|${args.id}`), models: state.installedModels[args.id] ?? [], configPath: "C:/Users/demo/.config/opencode/opencode.jsonc", providerId: `vibehub-${args.id}` },
-                  { appId: "chatgpt", appName: "Codex", installed: state.installs.has(`chatgpt|${args.id}`), models: [], configPath: "C:/Users/demo/.codex/config.toml", providerId: `vibehub-${args.id}` },
+                  { appId: "chatgpt", appName: "Codex", installed: state.installs.has(`chatgpt|${args.id}`), models: state.installedModels[`chatgpt|${args.id}`] ?? [], configPath: "C:/Users/demo/.codex/config.toml", providerId: `vibehub-${args.id}` },
                 ],
               });
               if (cmd === "provider_connection_installs") { const data = targets(); return { targets: args.appId ? data.targets.filter(target => target.appId === args.appId) : data.targets }; }
@@ -314,6 +325,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 if (!connection.hasKey) throw Error("providerInstall:missingKey");
                 state.installs.add(`${args.appId}|${args.id}`);
                 if (args.appId === 'opencode') state.installedModels[args.id] = [...new Set([...(state.installedModels[args.id] ?? []), ...(args.models ?? [connection.modelId]).filter(Boolean)])] as string[];
+                if (args.appId === 'chatgpt' && args.models) state.installedModels[`chatgpt|${args.id}`] = [...new Set([...(state.installedModels[`chatgpt|${args.id}`] ?? []), ...args.models])] as string[];
                 const data = targets(); return { targets: data.targets.filter(target => target.appId === args.appId) };
               }
               if (args.appId === 'opencode' && args.modelId) {
@@ -321,10 +333,18 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 state.installedModels[args.id] = state.installedModels[args.id].filter((id: string) => id !== args.modelId);
                 return { ok: true };
               }
+              if (args.appId === 'chatgpt' && args.modelId) {
+                const key = `chatgpt|${args.id}`;
+                if (!(state.installedModels[key] ?? []).includes(args.modelId)) throw Error("providerInstall:notInstalled");
+                state.installedModels[key] = state.installedModels[key].filter((id: string) => id !== args.modelId);
+                return { ok: true };
+              }
               if (!state.installs.delete(`${args.appId}|${args.id}`)) throw Error("providerInstall:notInstalled");
               if (args.appId === 'opencode') delete state.installedModels[args.id];
+              if (args.appId === 'chatgpt') delete state.installedModels[`chatgpt|${args.id}`];
               return { ok: true };
             }
+            case "provider_connection_select_codex": return { ok: true };
             case "provider_credentials_inventory":
               return {
                 connections: structuredClone(state.connections),

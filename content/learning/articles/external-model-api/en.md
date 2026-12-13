@@ -59,7 +59,7 @@ For OpenCode versions using the earlier `provider` / `npm` syntax (`opencode.jso
 }
 ```
 
-**Or use VibeHub.** Save the endpoint and key in the API notebook, then choose **Manage OpenCode** to fetch and add one or more models, or remove models previously added to OpenCode. **Manage Codex** is separate and uses the connection's saved model ID. Applying writes the key as plaintext in the destination configuration; backups may also contain it.
+**Or use VibeHub.** Save the endpoint and key in the API notebook, then manage models separately for OpenCode, Codex, or Claude Code. Codex stores each selected model as a profile; Claude Code stores each as an account, with a maximum of 16 accounts. Each runs one model at a time. Applying writes the key as plaintext in the destination configuration; backups may also contain it.
 
 Set the key in the process that starts OpenCode. Example for the CLI:
 
