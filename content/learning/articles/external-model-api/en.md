@@ -59,7 +59,7 @@ For OpenCode versions using the earlier `provider` / `npm` syntax (`opencode.jso
 }
 ```
 
-**Or use VibeHub.** In v0.4.3, save the endpoint, key, and model ID in the API notebook, choose **Set up in OpenCode or Codex**, and select OpenCode. Configuring Codex is a separate action. The key is written as plaintext in the destination configuration, and backups may also contain it.
+**Or use VibeHub.** Save the endpoint and key in the API notebook, then choose **Manage OpenCode** to fetch and add one or more models, or remove models previously added to OpenCode. **Manage Codex** is separate and uses the connection's saved model ID. Applying writes the key as plaintext in the destination configuration; backups may also contain it.
 
 Set the key in the process that starts OpenCode. Example for the CLI:
 

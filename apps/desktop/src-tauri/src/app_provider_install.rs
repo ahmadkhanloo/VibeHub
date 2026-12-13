@@ -368,6 +368,45 @@ fn opencode_installed(text: &str, provider_id: &str) -> Result<bool> {
     Ok(false)
 }
 
+fn opencode_model_ids(text: &str, provider_id: &str) -> Result<Vec<String>> {
+    let root = CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let root_obj = opencode_root(&root)?;
+    let mut ids = Vec::new();
+    for map_name in ["providers", "provider"] {
+        if let Some(map) = opencode_map(&root_obj, map_name)? {
+            if let Some(entry) = map.object_value(provider_id) {
+                if let Some(models) = entry.get("models") {
+                    let value = models.to_serde_value().ok_or_else(|| err("configInvalid"))?;
+                    let models = value.as_object().ok_or_else(|| err("configInvalid"))?;
+                    ids.extend(models.keys().cloned());
+                }
+            } else if map.get(provider_id).is_some() {
+                return Err(err("configInvalid"));
+            }
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    Ok(ids)
+}
+
+fn opencode_remove_model(text: &str, provider_id: &str, model: &str) -> Result<String> {
+    let root = CstRootNode::parse(text, &ParseOptions::default()).map_err(|_| err("configInvalid"))?;
+    let root_obj = opencode_root(&root)?;
+    let mut removed = false;
+    for map_name in ["providers", "provider"] {
+        if let Some(map) = opencode_map(&root_obj, map_name)? {
+            if let Some(entry) = map.object_value(provider_id) {
+                if let Some(models) = entry.object_value("models") {
+                    if let Some(property) = models.get(model) { property.remove(); removed = true; }
+                } else if entry.get("models").is_some() { return Err(err("configInvalid")); }
+            } else if map.get(provider_id).is_some() { return Err(err("configInvalid")); }
+        }
+    }
+    if !removed { return Err(err("notInstalled")); }
+    Ok(root.to_string())
+}
+
 /// The named map, or `configInvalid` when the key exists but holds a non-object.
 fn opencode_map(root_obj: &CstObject, map_name: &str) -> Result<Option<CstObject>> {
     match root_obj.object_value(map_name) {
@@ -568,25 +607,45 @@ fn codex_entry_fields(doc: &DocumentMut, provider_id: &str) -> Option<(String, S
 
 // ---------------------------------------------------------------- commands
 
-pub fn installs(connection: &Value) -> Result<Value> {
-    let (id, ..) = fields(connection)?;
+pub fn installs_for(connection: &Value, app_id: Option<&str>) -> Result<Value> {
+    domain::validate_provider_connection(connection).map_err(|_| err("connectionInvalid"))?;
+    let id = domain::field(connection, "id").map_err(|_| err("connectionInvalid"))?;
+    if let Some(app_id) = app_id { installer(app_id)?; }
     let provider_id = provider_entry_id(&id);
     let mut targets = Vec::new();
-    for installer in INSTALLERS {
+    for installer in INSTALLERS.iter().filter(|entry| app_id.is_none_or(|id| id == entry.app_id)) {
         let path = (installer.config_path)()?;
-        let installed = match read_text(&path)? {
-            Some(text) => (installer.installed)(&text, &provider_id)?,
+        let text = read_text(&path)?;
+        let installed = match text.as_deref() {
+            Some(text) => (installer.installed)(text, &provider_id)?,
             None => false,
         };
+        let models = if installer.app_id == "opencode" && installed {
+            opencode_model_ids(text.as_deref().unwrap_or_default(), &provider_id)?
+        } else { Vec::new() };
         targets.push(json!({
             "appId": installer.app_id,
             "appName": installer.app_name,
             "installed": installed,
             "configPath": path.to_string_lossy(),
             "providerId": provider_id,
+            "models": models,
         }));
     }
     Ok(json!({ "targets": targets }))
+}
+
+pub fn remove_model(connection_id: &str, model: &str) -> Result<()> {
+    if !domain::identifier(connection_id) { return Err(err("connectionInvalid")); }
+    domain::validate_connection_model(model).map_err(|_| err("modelInvalid"))?;
+    let provider_id = provider_entry_id(connection_id);
+    let path = opencode_config_path()?;
+    let previous = read_text(&path)?.ok_or_else(|| err("notInstalled"))?;
+    let updated = opencode_remove_model(&previous, &provider_id, model)?;
+    write_config(&path, &updated)?;
+    let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
+    if opencode_model_ids(&written, &provider_id)?.iter().any(|id| id == model) { return Err(err("verifyFailed")); }
+    Ok(())
 }
 
 pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[String]>) -> Result<Value> {
@@ -619,7 +678,7 @@ pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[Str
         let written_models = entry.get("models").and_then(Value::as_object).ok_or_else(|| err("verifyFailed"))?;
         if models.iter().any(|id| !written_models.contains_key(id)) { return Err(err("verifyFailed")); }
     }
-    installs(&connection)
+    installs_for(&connection, Some(app_id))
 }
 
 pub fn uninstall(app_id: &str, connection_id: &str, model: Option<&str>) -> Result<()> {
@@ -644,6 +703,67 @@ mod tests {
     use super::*;
 
     const COMMENTED: &str = "{\n  // keep me\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"theme\": \"dark\"\n}\n";
+
+    #[test]
+    fn isolated_files_add_and_remove_models_without_touching_codex() {
+        const CHILD: &str = "VIBEHUB_ISOLATED_PROVIDER_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let temp = std::env::temp_dir().join(format!("vibehub-provider-test-{}-{}", std::process::id(), chrono::Utc::now().timestamp_nanos_opt().unwrap()));
+            fs::create_dir(&temp).unwrap();
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "app_provider_install::tests::isolated_files_add_and_remove_models_without_touching_codex", "--nocapture"])
+                .env(CHILD, "1")
+                .env("XDG_CONFIG_HOME", temp.join("xdg"))
+                .env("CODEX_HOME", temp.join("codex"))
+                .status().unwrap();
+            fs::remove_dir_all(&temp).unwrap();
+            assert!(status.success(), "isolated provider child test failed");
+            return;
+        }
+        let open_path = opencode_config_path().unwrap();
+        let codex_path = codex_config_path().unwrap();
+        fs::create_dir_all(open_path.parent().unwrap()).unwrap();
+        fs::create_dir_all(codex_path.parent().unwrap()).unwrap();
+        let initial = "{\n // preserve this\n \"providers\": { \"other\": { \"models\": { \"existing\": {} } } }\n}\n";
+        fs::write(&open_path, initial).unwrap();
+        fs::write(&codex_path, "this is invalid TOML [").unwrap();
+        let connection = json!({"id":"isolated", "name":"Example", "providerId":"custom", "baseUrl":"https://example.invalid/v1", "modelId":"", "hasKey":true});
+        assert_eq!(installs_for(&connection, Some("opencode")).unwrap()["targets"][0]["installed"], false);
+        let models = vec!["sample-a".to_string(), "sample-b".to_string()];
+        let result = install("opencode", &connection, "fixture-key", Some(&models)).unwrap();
+        assert_eq!(result["targets"][0]["models"], json!(["sample-a", "sample-b"]));
+        assert_eq!(fs::read_to_string(&codex_path).unwrap(), "this is invalid TOML [");
+        remove_model("isolated", "sample-a").unwrap();
+        let result = installs_for(&connection, Some("opencode")).unwrap();
+        assert_eq!(result["targets"][0]["models"], json!(["sample-b"]));
+        let text = fs::read_to_string(&open_path).unwrap();
+        assert!(text.contains("// preserve this"));
+        assert_eq!(opencode_model_ids(&text, "other").unwrap(), vec!["existing"]);
+        uninstall("opencode", "isolated", None).unwrap();
+        assert_eq!(installs_for(&connection, Some("opencode")).unwrap()["targets"][0]["installed"], false);
+        assert_eq!(fs::read_to_string(&codex_path).unwrap(), "this is invalid TOML [");
+        assert!(fs::read_dir(open_path.parent().unwrap()).unwrap().any(|entry| entry.unwrap().file_name().to_string_lossy().contains("vibehub.bak-")));
+    }
+
+    #[test]
+    fn removing_one_model_preserves_provider_other_models_and_comments() {
+        let text = r#"{
+          // keep this comment
+          "providers": {
+            "vibehub-a": { "settings": { "apiKey": "secret", "timeout": 9 }, "models": { "vendor/one": { "name": "One" }, "vendor/two": { "limit": 123 } } },
+            "other": { "models": { "vendor/one": {} } }
+          }
+        }"#;
+        assert_eq!(opencode_model_ids(text, "vibehub-a").unwrap(), vec!["vendor/one", "vendor/two"]);
+        let updated = opencode_remove_model(text, "vibehub-a", "vendor/one").unwrap();
+        assert!(updated.contains("// keep this comment"));
+        assert_eq!(opencode_model_ids(&updated, "vibehub-a").unwrap(), vec!["vendor/two"]);
+        let entry = opencode_entry_value(&updated, "vibehub-a").unwrap();
+        assert_eq!(entry["settings"]["timeout"], 9);
+        assert_eq!(entry["models"]["vendor/two"]["limit"], 123);
+        assert_eq!(opencode_model_ids(&updated, "other").unwrap(), vec!["vendor/one"]);
+        assert!(opencode_remove_model(&updated, "vibehub-a", "vendor/one").is_err());
+    }
 
     #[test]
     fn opencode_multiple_models_preserve_existing_models_and_other_providers() {

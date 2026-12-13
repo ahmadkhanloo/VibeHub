@@ -93,6 +93,7 @@ export interface ProviderInstallTarget {
   appId: string;
   appName: string;
   installed: boolean;
+  models: string[];
   configPath: string;
   providerId: string;
 }
@@ -194,12 +195,12 @@ export const ipc = {
   providerConnectionSave: (connection: ProviderConnection, key?: string) =>
     invoke<ProviderConnection[]>('provider_connection_save', { connection, key }).then(result => { connectionsChanged(); return result; }),
   providerConnectionDelete: (id: string) => invoke<ProviderConnection[]>('provider_connection_delete', { id }).then(result => { connectionsChanged(); return result; }),
-  providerConnectionInstalls: (id: string) =>
-    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_installs', { id }),
+  providerConnectionInstalls: (id: string, appId?: string) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_installs', { id, appId }),
   providerConnectionInstall: (id: string, appId: string, models?: string[]) =>
     invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId, models }),
-  providerConnectionUninstall: (id: string, appId: string) =>
-    invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId }),
+  providerConnectionUninstall: (id: string, appId: string, modelId?: string) =>
+    invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId, modelId }),
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),
   providerCredentialsClear: (connectionIds: string[], legacyProviderIds: string[]) =>
     invoke<CredentialClearResult>('provider_credentials_clear', { connectionIds, legacyProviderIds }),
@@ -286,7 +287,7 @@ export interface AppAccountsSnapshot {
   nativePreview?: boolean;
 }
 
-export type ClaudeAccountsAction = 'list' | 'save' | 'apply' | 'track' | 'rename' | 'delete' | 'dismiss';
+export type ClaudeAccountsAction = 'list' | 'save' | 'importConnection' | 'apply' | 'track' | 'rename' | 'delete' | 'dismiss';
 export interface ClaudeAccount {
   id: string; name: string; label: string; active: boolean; updatedAt: number | null;
 }

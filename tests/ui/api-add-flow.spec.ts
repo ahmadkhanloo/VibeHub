@@ -7,7 +7,7 @@ test('add menu opens a provider form and saved credentials expose copy actions',
   ])));
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api');
-  await expect(page.getByText(/To set up an OpenAI-compatible API in OpenCode/)).toBeVisible();
+  await expect(page.getByText(/manage it separately for OpenCode, Codex, or Claude Code/)).toBeVisible();
   await page.getByRole('button', { name: 'Add a custom API' }).click();
   await expect(page.getByRole('dialog').getByRole('combobox').first()).toHaveValue('custom');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
@@ -19,6 +19,64 @@ test('add menu opens a provider form and saved credentials expose copy actions',
   const card = page.getByTestId('connection-row-api-1');
   await expect(card.getByText('https://integrate.api.nvidia.com/v1').first()).toBeVisible();
   await expect(card.getByRole('button', { name: 'Copy API key' })).toBeVisible();
+});
+
+test('notebook manages OpenCode models separately from Codex', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('vibehub.fixture.connections', JSON.stringify([
+    { id: 'api-custom', name: 'Gateway', providerId: 'custom', baseUrl: 'https://api.example.com/v1', modelId: 'fixture-0', hasKey: true },
+  ])));
+  await mockNative(page, 'model-discovery');
+  await page.goto('/connections/api');
+  const saved = page.getByTestId('connection-row-api-custom');
+  await saved.getByRole('button', { name: 'Manage OpenCode' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Manage OpenCode' });
+  await dialog.getByRole('button', { name: 'Get models' }).click();
+  await dialog.getByRole('checkbox', { name: 'Select all' }).uncheck();
+  await dialog.getByRole('checkbox', { name: 'fixture-0', exact: true }).check();
+  await dialog.getByRole('checkbox', { name: 'fixture-1', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Apply to OpenCode' }).click();
+  await expect(dialog.getByRole('button', { name: 'Remove fixture-0 from OpenCode' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove fixture-0 from OpenCode' }).click();
+  await expect(dialog.getByRole('button', { name: 'Remove fixture-0 from OpenCode' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Remove fixture-1 from OpenCode' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await saved.getByRole('button', { name: 'Manage Codex' }).click();
+  const codex = page.getByRole('dialog', { name: 'Manage Codex' });
+  await expect(codex.getByText('OpenCode', { exact: true })).toHaveCount(0);
+  await codex.getByRole('button', { name: 'Install', exact: true }).click();
+  await expect(codex.getByRole('button', { name: 'Uninstall', exact: true })).toBeVisible();
+  await codex.getByRole('button', { name: 'Uninstall', exact: true }).click();
+  await expect(codex.getByRole('button', { name: 'Uninstall', exact: true })).toHaveCount(0);
+  await codex.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Set up API in OpenCode' }).click();
+  const row = page.getByTestId('opencode-connection-api-custom');
+  await expect(row.getByRole('button', { name: 'Remove fixture-1 from OpenCode' })).toBeVisible();
+  await row.getByRole('button', { name: 'Remove provider from OpenCode' }).click();
+  await row.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(row.getByRole('button', { name: 'Remove fixture-1 from OpenCode' })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'provider_connection_uninstall').map((call: any) => [call.args.appId, call.args.modelId ?? null]))).toEqual([
+    ['opencode', 'fixture-0'], ['chatgpt', null], ['opencode', null],
+  ]);
+});
+
+test('notebook adds a selected model to Claude Code accounts without activating it', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('vibehub.fixture.connections', JSON.stringify([
+    { id: 'api-custom', name: 'Gateway', providerId: 'custom', baseUrl: 'https://api.example.com/v1', modelId: '', hasKey: true },
+  ])));
+  await mockNative(page, 'model-discovery');
+  await page.goto('/connections/api');
+  await page.getByTestId('connection-row-api-custom').getByRole('button', { name: 'Manage Claude Code' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Manage Claude Code' });
+  await expect(dialog.getByText(/Anthropic Messages-compatible/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Get models' }).click();
+  await dialog.getByRole('button', { name: 'Choose fixture-1', exact: true }).click();
+  await dialog.getByLabel('Authentication').selectOption('bearer');
+  await dialog.getByRole('button', { name: 'Add to Claude Code accounts' }).click();
+  await expect(dialog.getByRole('status').filter({ hasText: 'Added to Claude Code accounts' })).toBeVisible();
+  const calls = await page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'claude_accounts'));
+  expect(calls.at(-1).args).toMatchObject({ action: 'importConnection', payload: { connectionId: 'api-custom', modelId: 'fixture-1', authHeader: 'bearer' } });
+  expect(calls.some((call: any) => call.args.action === 'apply')).toBe(false);
+  await expect(dialog.getByRole('link', { name: 'Claude Code accounts' })).toHaveAttribute('href', '/accounts?app=claude-code');
 });
 
 test('OpenCode groups fetched models under the provider and applies all or a selection', async ({ page }) => {

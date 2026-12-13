@@ -50,6 +50,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
         clearAttempts: 0,
         modelSnapshots: {},
         installs: new Set<string>(),
+        installedModels: {} as Record<string, string[]>,
       };
       const modelFixture = scenario === 'model-discovery';
       if (modelFixture) {
@@ -99,7 +100,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 configured: false,
                 current: null,
                 settingsPath: null,
-                nativePreview: true,
+                nativePreview: scenario !== 'model-discovery',
               };
             case "app_accounts":
               // The preview cannot read a real session file or reach the Windows vault.
@@ -303,18 +304,25 @@ export function installMockNative({ scenario, language, onboardingDone, version 
               const connection = state.connections.find((c: any) => c.id === args.id);
               const targets = () => ({
                 targets: [
-                  { appId: "opencode", appName: "OpenCode", installed: state.installs.has(`opencode|${args.id}`), configPath: "C:/Users/demo/.config/opencode/opencode.jsonc", providerId: `vibehub-${args.id}` },
-                  { appId: "chatgpt", appName: "Codex", installed: state.installs.has(`chatgpt|${args.id}`), configPath: "C:/Users/demo/.codex/config.toml", providerId: `vibehub-${args.id}` },
+                  { appId: "opencode", appName: "OpenCode", installed: state.installs.has(`opencode|${args.id}`), models: state.installedModels[args.id] ?? [], configPath: "C:/Users/demo/.config/opencode/opencode.jsonc", providerId: `vibehub-${args.id}` },
+                  { appId: "chatgpt", appName: "Codex", installed: state.installs.has(`chatgpt|${args.id}`), models: [], configPath: "C:/Users/demo/.codex/config.toml", providerId: `vibehub-${args.id}` },
                 ],
               });
-              if (cmd === "provider_connection_installs") return targets();
+              if (cmd === "provider_connection_installs") { const data = targets(); return { targets: args.appId ? data.targets.filter(target => target.appId === args.appId) : data.targets }; }
               if (!connection) throw Error("providerInstall:connectionInvalid");
               if (cmd === "provider_connection_install") {
                 if (!connection.hasKey) throw Error("providerInstall:missingKey");
                 state.installs.add(`${args.appId}|${args.id}`);
-                return targets();
+                if (args.appId === 'opencode') state.installedModels[args.id] = [...new Set([...(state.installedModels[args.id] ?? []), ...(args.models ?? [connection.modelId]).filter(Boolean)])] as string[];
+                const data = targets(); return { targets: data.targets.filter(target => target.appId === args.appId) };
+              }
+              if (args.appId === 'opencode' && args.modelId) {
+                if (!(state.installedModels[args.id] ?? []).includes(args.modelId)) throw Error("providerInstall:notInstalled");
+                state.installedModels[args.id] = state.installedModels[args.id].filter((id: string) => id !== args.modelId);
+                return { ok: true };
               }
               if (!state.installs.delete(`${args.appId}|${args.id}`)) throw Error("providerInstall:notInstalled");
+              if (args.appId === 'opencode') delete state.installedModels[args.id];
               return { ok: true };
             }
             case "provider_credentials_inventory":
