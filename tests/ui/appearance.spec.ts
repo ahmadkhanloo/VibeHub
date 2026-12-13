@@ -75,7 +75,8 @@ test('the text-size preference scales the interface and survives a reload', asyn
   expect(await fontSize()).toBeGreaterThan(medium);
 
   await page.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Small' }).click();
-  expect(await fontSize()).toBeLessThan(medium);
+  await expect(page.locator('html')).toHaveAttribute('data-text-size', 'sm');
+  await expect.poll(fontSize).toBeLessThan(medium);
 });
 
 test('the day/night scene stays the switch but fits the command bar', async ({ page }) => {
