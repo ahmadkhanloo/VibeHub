@@ -36,6 +36,8 @@ Choose **Try a custom URL** to list models or test a selected model before savin
 
 Open **OpenCode → Custom API** or choose **Manage OpenCode** on a saved connection to fetch, add, or remove models under a provider. **Manage Codex** is a separate action and uses the connection’s saved model ID. Applying explicitly writes the API key as plaintext in the destination app’s configuration; retained backups may also contain keys. A saved API reference alone does not configure the app.
 
+For Claude Code, use **Manage Claude Code** to add a model from an Anthropic Messages-compatible API to Claude Code accounts, then activate it from the accounts page. Activation writes the key into Claude Code settings.
+
 Connection metadata is kept in `%APPDATA%\com.ahmadkhanloo.vibehub\provider-connections.json` and keys in Windows Credential Manager for the current Windows user. Ordinary uninstall leaves app data unless you select its removal; choosing to delete app data removes the connection list, so reinstalling alone cannot restore it. This behavior is based on the installer code; a real uninstall/reinstall with saved connections has not been independently tested.
 
 Closing the window hides VibeHub in the Windows notification area. Select its tray icon to reopen it, or choose **Quit / خروج** from the tray menu to exit completely. The tray menu also lists one **· RTL** entry for every detected app that has an RTL launcher, so a Persian-text run is one click away without reopening the window; running apps are marked with a dot. VibeHub runs as a single instance — launching it again focuses the existing window. Tray interaction in the installed beta has not yet been independently verified.

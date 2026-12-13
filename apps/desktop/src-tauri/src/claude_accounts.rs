@@ -24,6 +24,7 @@ const MAX_ACCOUNTS: usize = 16;
 static BROKER_LOCK: Mutex<Option<()>> = Mutex::new(None);
 const ENV_BASE_URL: &str = "ANTHROPIC_BASE_URL";
 const ENV_TOKEN: &str = "ANTHROPIC_AUTH_TOKEN";
+const ENV_API_KEY: &str = "ANTHROPIC_API_KEY";
 
 fn err(key: &str) -> String {
     format!("accounts:{key}")
@@ -79,7 +80,9 @@ fn account_from_settings(settings: &Value) -> Result<Value> {
         .unwrap_or("")
         .trim()
         .to_owned();
-    let token = settings["env"][ENV_TOKEN]
+    let bearer = settings["env"][ENV_TOKEN].as_str().filter(|value| !value.trim().is_empty());
+    let auth = if bearer.is_some() { ENV_TOKEN } else { ENV_API_KEY };
+    let token = settings["env"][auth]
         .as_str()
         .unwrap_or("")
         .trim()
@@ -96,8 +99,18 @@ fn account_from_settings(settings: &Value) -> Result<Value> {
         "id": format!("claude-{}", &digest[..24]),
         "baseUrl": if base_url.is_empty() { Value::Null } else { json!(base_url) },
         "token": token,
+        "auth": auth,
         "model": if model.is_empty() { Value::Null } else { json!(model) },
     }))
+}
+
+fn account_from_connection(connection: &Value, model: &str, requested_auth: &str, token: &str) -> Result<Value> {
+    crate::domain::validate_provider_connection(connection).map_err(|_| err("configuration"))?;
+    crate::domain::validate_connection_model(model).map_err(|_| err("configuration"))?;
+    storage::validate_vault_secret(token).map_err(|_| err("vault"))?;
+    let requested = match requested_auth { "bearer" => ENV_TOKEN, "api-key" => ENV_API_KEY, _ => return Err(err("configuration")) };
+    let (base, auth) = crate::domain::claude_connection_endpoint(connection["providerId"].as_str().unwrap_or(""), connection["baseUrl"].as_str().unwrap_or(""), requested)?;
+    account_from_settings(&json!({"env": { (ENV_BASE_URL): base, (auth): token }, "model": model}))
 }
 
 /// Name shown in the UI: the provider host, plus the model when the host is shared.
@@ -206,7 +219,10 @@ fn apply_account(home: &Path, account: &Value) -> Result<()> {
             }
         }
     }
-    settings["env"][ENV_TOKEN] = account["token"].clone();
+    let auth = match account["auth"].as_str() { Some(ENV_API_KEY) => ENV_API_KEY, _ => ENV_TOKEN };
+    let other = if auth == ENV_TOKEN { ENV_API_KEY } else { ENV_TOKEN };
+    settings["env"].as_object_mut().ok_or_else(|| err("configuration"))?.remove(other);
+    settings["env"][auth] = account["token"].clone();
     match account["model"].as_str().filter(|value| !value.is_empty()) {
         Some(model) => settings["model"] = json!(model),
         None => {
@@ -223,6 +239,7 @@ fn apply_account(home: &Path, account: &Value) -> Result<()> {
     if written["token"] != account["token"]
         || written["baseUrl"] != account["baseUrl"]
         || written["model"] != account["model"]
+        || written["auth"].as_str() != Some(auth)
     {
         return Err(err("switchFailed"));
     }
@@ -336,8 +353,18 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
 
     match action {
         "list" => {}
-        "save" => {
-            let account = current.clone().ok_or_else(|| err("loginRequired"))?;
+        "save" | "importConnection" => {
+            let account = if action == "save" {
+                current.clone().ok_or_else(|| err("loginRequired"))?
+            } else {
+                let id = payload["connectionId"].as_str().ok_or_else(|| err("unknownAccount"))?;
+                if !crate::domain::identifier(id) { return Err(err("unknownAccount")); }
+                let connections = storage::provider_connections(&storage::provider_connection_file(app)?)?;
+                let connection = connections.as_array().and_then(|items| items.iter().find(|item| item["id"] == id)).ok_or_else(|| err("unknownAccount"))?;
+                let model = payload["modelId"].as_str().unwrap_or_else(|| connection["modelId"].as_str().unwrap_or("")).trim();
+                let token = storage::vault_get(&format!("vibehub.provider-key.connection.{id}"))?.ok_or_else(|| err("loginRequired"))?;
+                account_from_connection(connection, model, payload["authHeader"].as_str().unwrap_or(""), &token)?
+            };
             let id = account["id"].as_str().unwrap_or_default().to_owned();
             let existing = state["accounts"]
                 .as_array()
@@ -364,6 +391,7 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
                 "model": account["model"],
                 "updatedAt": now(),
             });
+            if existing.is_none() && state["accounts"].as_array().map(Vec::len).unwrap_or(0) >= MAX_ACCOUNTS { return Err(err("tooMany")); }
             write_credential(&root, &id, &account)?;
             match existing {
                 Some(index) => state["accounts"][index] = stored,
@@ -485,6 +513,27 @@ mod tests {
         let mut moved = settings.clone();
         moved["model"] = json!("model-b");
         assert_ne!(account_from_settings(&moved).unwrap()["id"], first["id"]);
+    }
+
+    #[test]
+    fn imported_connection_respects_auth_and_applies_without_losing_other_settings() {
+        let connection = json!({"id":"demo", "name":"Gateway", "providerId":"custom", "baseUrl":"https://gateway.example/v1", "modelId":"", "hasKey":true});
+        let account = account_from_connection(&connection, "model-a", "api-key", "test-key").unwrap();
+        assert_eq!(account["auth"], ENV_API_KEY);
+        let home = sandbox();
+        write_settings(&home, &json!({"env":{"KEEP_ME":"yes", "ANTHROPIC_AUTH_TOKEN":"previous"}, "theme":"dark"})).unwrap();
+        apply_account(&home, &account).unwrap();
+        let after = read_settings(&home).unwrap();
+        assert_eq!(after["env"][ENV_API_KEY], "test-key");
+        assert!(after["env"].get(ENV_TOKEN).is_none());
+        assert_eq!(after["env"]["KEEP_ME"], "yes");
+        assert_eq!(after["theme"], "dark");
+        assert_eq!(account_from_settings(&after).unwrap()["id"], account["id"]);
+        assert!(account_from_connection(&connection, "", "api-key", "test-key").is_err());
+        let mut incompatible = connection.clone();
+        incompatible["baseUrl"] = json!("https://api.openai.com/v1");
+        assert!(account_from_connection(&incompatible, "model-a", "bearer", "test-key").is_err());
+        fs::remove_dir_all(&home).ok();
     }
 
     #[test]

@@ -238,6 +238,33 @@ function ConnectionReport({ report }: { report: ApiTestReport }) {
   </div>;
 }
 
+function ClaudeConnectionModal({ connection, onClose }: { connection: ProviderConnection; onClose: () => void }) {
+  const { t } = useTranslation(['models', 'common']);
+  const [model, setModel] = useState(connection.modelId);
+  const [auth, setAuth] = useState<'api-key' | 'bearer'>('api-key');
+  const base = connection.baseUrl.replace(/\/$/, '');
+  const officialAuth = connection.providerId === 'openrouter' && ['https://openrouter.ai/api', 'https://openrouter.ai/api/v1'].includes(base) ? 'bearer' : connection.providerId === 'radeon-cloud' && ['https://developer.amd.com.cn/radeon/api', 'https://developer.amd.com.cn/radeon/api/v1'].includes(base) ? 'api-key' : undefined;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
+  const add = async () => {
+    setBusy(true); setError(null);
+    try { const result = await ipc.claudeAccounts('importConnection', { connectionId: connection.id, modelId: model.trim(), authHeader: officialAuth ?? auth, name: connection.name }); if (result.nativePreview) throw new Error(t('models:claudePreviewOnly')); setSaved(true); }
+    catch (cause) { setError(cause); } finally { setBusy(false); }
+  };
+  return <Modal open title={t('models:manageClaude')} onClose={onClose} busy={busy}>
+    <div className="space-y-4"><p className="text-sm">{t('models:claudeImportHint')}</p>
+      <label className="block space-y-2"><span>{t('models:modelId')}</span><Input dir="ltr" value={model} maxLength={256} onChange={event => setModel(event.target.value)} /></label>
+      <ModelLookup load={() => ipc.providerConnectionModels(connection.id)} onSelect={setModel} />
+      <label className="block space-y-2"><span>{t('models:claudeAuthentication')}</span><select className="vh-input w-full" value={officialAuth ?? auth} disabled={!!officialAuth} onChange={event => setAuth(event.target.value as typeof auth)}><option value="api-key">x-api-key</option><option value="bearer">Bearer</option></select></label>
+      {!connection.hasKey && <p className="text-sm text-warning">{t('models:installNeedsKey')}</p>}
+      {error != null && <ErrorNotice error={error} />}
+      {saved && <p role="status">{t('models:claudeImported')}</p>}
+      <div className="flex flex-wrap gap-2"><Button variant="primary" loading={busy} disabled={!connection.hasKey || !model.trim() || busy} onClick={() => void add()}>{t('models:claudeImport')}</Button><Link className="vh-button vh-button-secondary" to="/accounts?app=claude-code">{t('models:claudeAccountsLink')}</Link></div>
+    </div>
+  </Modal>;
+}
+
 // Writes a saved connection into a coding app's own config file (OpenCode, Codex),
 // so the app keeps working without VibeHub running.
 function InstallOnAppModal({ connection, appId, onClose }: { connection: ProviderConnection; appId: 'opencode' | 'chatgpt'; onClose: () => void }) {
@@ -411,7 +438,7 @@ export function ModelsPage() {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ProviderConnection | null>(null);
   const [testing, setTesting] = useState<ProviderConnection | null>(null);
-  const [installing, setInstalling] = useState<{ connection: ProviderConnection; appId: 'opencode' | 'chatgpt' } | null>(null);
+  const [installing, setInstalling] = useState<{ connection: ProviderConnection; appId: 'opencode' | 'chatgpt' | 'claude-code' } | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, ModelList>>({});
   const [lookupRevisions, setLookupRevisions] = useState<Record<string, number>>({});
   const [reports, setReports] = useState<Record<string, ApiTestReport>>({});
@@ -490,11 +517,12 @@ export function ModelsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
               <strong className="min-w-0" dir="auto">{connection.name}</strong>
-              <div className="flex min-w-0 flex-1 items-center gap-2"><code dir="ltr" className="min-w-0 break-all">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={`${t('common:copy')} ${t('models:baseUrl')}`} /></div>
+              <div className="flex min-w-0 flex-1 items-center gap-2" style={{ minWidth: 'min(100%, 12rem)' }}><code dir="ltr" className="min-w-0 break-all">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={`${t('common:copy')} ${t('models:baseUrl')}`} /></div>
               {connection.hasKey && <div className="flex items-center gap-2"><code aria-label={t('models:keyStored')}>••••••••••••</code><Button size="sm" variant="ghost" aria-label={`${t('common:copy')} ${t('models:apiKey')}`} onClick={() => void act(async () => { await ipc.providerConnectionCopyKey(connection.id); setMessage(t('common:copied')); })}><Copy size={16} aria-hidden="true" /></Button></div>}
               <Button size="sm" onClick={event => selectProvider(item.id, event.currentTarget)}>{t('ux:details')}</Button>
               <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button>
               <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button>
+              <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'claude-code' }); }}>{t('models:manageClaude')}</Button>
               <Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button>
               <Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" /></Button>
             </div>
@@ -542,7 +570,7 @@ export function ModelsPage() {
         const officialModelList = connection.providerId === WORKERS_AI ? provider?.modelsDocUrl : undefined;
         const compatibility = provider ? apps.flatMap((app) => { const status = provider.supportedApps[app.id]; return status && status !== 'unknown' ? [{ app, status }] : []; }) : [];
         return <Card key={connection.id} className="space-y-4" data-testid={`connection-${connection.id}`}>
-          <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold" dir="auto">{connection.name}</h3><p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">{connection.modelId && <code dir="ltr" className="break-all">{connection.modelId}</code>}<span aria-hidden="true">·</span><span dir="ltr">{origin(connection.baseUrl)}</span></p><div className="mt-2 flex flex-wrap gap-2"><Badge tone="muted">{preset?.name ?? connection.providerId}</Badge><Badge tone={preset?.requiresKey === false || connection.hasKey ? 'success' : 'warning'}>{t(preset?.requiresKey === false ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing')}</Badge></div></div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button><Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button><Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button></div></div>
+          <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold" dir="auto">{connection.name}</h3><p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">{connection.modelId && <code dir="ltr" className="break-all">{connection.modelId}</code>}<span aria-hidden="true">·</span><span dir="ltr">{origin(connection.baseUrl)}</span></p><div className="mt-2 flex flex-wrap gap-2"><Badge tone="muted">{preset?.name ?? connection.providerId}</Badge><Badge tone={preset?.requiresKey === false || connection.hasKey ? 'success' : 'warning'}>{t(preset?.requiresKey === false ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing')}</Badge></div></div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'claude-code' }); }}>{t('models:manageClaude')}</Button><Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button><Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button></div></div>
           {officialModelList ? (
             <Button size="sm" disabled={busy} onClick={() => void act(async () => { await openUrl(officialModelList); })}>
               <ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}
@@ -573,6 +601,6 @@ export function ModelsPage() {
     }} />}
     <Modal open={!!deleting} title={t('connectionsUx:deleteConnection')} onClose={() => setDeleting(null)} busy={busy}><p className="text-sm leading-7">{t('connectionsUx:deleteConnectionHint', { name: deleting?.name })}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setDeleting(null)}>{t('common:cancel')}</Button><Button variant="danger" loading={busy} onClick={() => void act(async () => { if (!deleting) return; setConnections(await ipc.providerConnectionDelete(deleting.id)); setReports((current) => { const next = { ...current }; delete next[deleting.id]; return next; }); setDeleting(null); setMessage(t('connectionsUx:connectionDeleted')); })}>{t('common:delete')}</Button></div></Modal>
     <Modal open={!!testing} title={t('models:testConnection')} onClose={() => setTesting(null)} busy={busy}><p className="text-sm leading-7">{t('models:testConsent')}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setTesting(null)}>{t('common:cancel')}</Button><Button variant="primary" loading={busy} onClick={() => void act(async () => { if (!testing) return; const report = await ipc.providerConnectionTest(testing.id); setReports((current) => ({ ...current, [testing.id]: report })); setTesting(null); })}>{t('common:confirm')}</Button></div></Modal>
-    {installing && <InstallOnAppModal connection={installing.connection} appId={installing.appId} onClose={() => setInstalling(null)} />}
+    {installing && (installing.appId === 'claude-code' ? <ClaudeConnectionModal connection={installing.connection} onClose={() => setInstalling(null)} /> : <InstallOnAppModal connection={installing.connection} appId={installing.appId} onClose={() => setInstalling(null)} />)}
   </div>;
 }

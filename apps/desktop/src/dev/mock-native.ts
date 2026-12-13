@@ -100,7 +100,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 configured: false,
                 current: null,
                 settingsPath: null,
-                nativePreview: true,
+                nativePreview: scenario !== 'model-discovery',
               };
             case "app_accounts":
               // The preview cannot read a real session file or reach the Windows vault.

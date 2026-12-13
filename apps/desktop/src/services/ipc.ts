@@ -287,7 +287,7 @@ export interface AppAccountsSnapshot {
   nativePreview?: boolean;
 }
 
-export type ClaudeAccountsAction = 'list' | 'save' | 'apply' | 'track' | 'rename' | 'delete' | 'dismiss';
+export type ClaudeAccountsAction = 'list' | 'save' | 'importConnection' | 'apply' | 'track' | 'rename' | 'delete' | 'dismiss';
 export interface ClaudeAccount {
   id: string; name: string; label: string; active: boolean; updatedAt: number | null;
 }
