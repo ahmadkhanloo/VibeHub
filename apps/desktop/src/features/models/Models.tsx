@@ -241,26 +241,35 @@ function ConnectionReport({ report }: { report: ApiTestReport }) {
 function ClaudeConnectionModal({ connection, onClose }: { connection: ProviderConnection; onClose: () => void }) {
   const { t } = useTranslation(['models', 'common']);
   const [model, setModel] = useState(connection.modelId);
+  const [result, setResult] = useState<ModelList | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [accounts, setAccounts] = useState<import('@/services/ipc').ClaudeAccount[]>([]);
+  const [accountCount, setAccountCount] = useState(0);
+  const [query, setQuery] = useState('');
   const [auth, setAuth] = useState<'api-key' | 'bearer'>('api-key');
   const base = connection.baseUrl.replace(/\/$/, '');
   const officialAuth = connection.providerId === 'openrouter' && ['https://openrouter.ai/api', 'https://openrouter.ai/api/v1'].includes(base) ? 'bearer' : connection.providerId === 'radeon-cloud' && ['https://developer.amd.com.cn/radeon/api', 'https://developer.amd.com.cn/radeon/api/v1'].includes(base) ? 'api-key' : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const refreshAccounts = async () => { const data = await ipc.claudeAccounts('list'); setAccountCount(data.accounts.length); setAccounts(data.accounts.filter(account => account.connectionId === connection.id)); };
+  useEffect(() => { void refreshAccounts().catch(setError); }, [connection.id]);
   const add = async () => {
     setBusy(true); setError(null);
-    try { const result = await ipc.claudeAccounts('importConnection', { connectionId: connection.id, modelId: model.trim(), authHeader: officialAuth ?? auth, name: connection.name }); if (result.nativePreview) throw new Error(t('models:claudePreviewOnly')); setSaved(true); }
-    catch (cause) { setError(cause); } finally { setBusy(false); }
+    try { const ids = selected.size ? [...selected] : [model.trim()]; const additional = ids.filter(id => !accounts.some(account => account.model === id)).length; if (accountCount + additional > 16) throw new Error(t('models:claudeAccountLimit')); for (const id of ids) { const result = await ipc.claudeAccounts('importConnection', { connectionId: connection.id, modelId: id, authHeader: officialAuth ?? auth, name: `${connection.name} · ${id}` }); if (result.nativePreview) throw new Error(t('models:claudePreviewOnly')); } await refreshAccounts(); setSaved(true); }
+    catch (cause) { setError(cause); await refreshAccounts().catch(() => undefined); } finally { setBusy(false); }
   };
   return <Modal open title={t('models:manageClaude')} onClose={onClose} busy={busy}>
     <div className="space-y-4"><p className="text-sm">{t('models:claudeImportHint')}</p>
       <label className="block space-y-2"><span>{t('models:modelId')}</span><Input dir="ltr" value={model} maxLength={256} onChange={event => setModel(event.target.value)} /></label>
-      <ModelLookup load={() => ipc.providerConnectionModels(connection.id)} onSelect={setModel} />
+      {accounts.length > 0 && <ul className="vh-open-installed">{accounts.map(account => <li key={account.id} className="flex flex-wrap gap-2 items-center"><code dir="ltr">{account.model}</code><Button size="sm" disabled={busy || account.active} onClick={async () => { setBusy(true); setError(null); try { await ipc.claudeAccounts('track'); await ipc.claudeAccounts('apply', { id: account.id }); await refreshAccounts(); } catch (cause) { setError(cause); } finally { setBusy(false); } }}>{t('models:codexSelect')}</Button><Button size="sm" variant="danger" disabled={busy} aria-label={t('models:claudeRemoveModel', { model: account.model })} onClick={async () => { setBusy(true); setError(null); try { await ipc.claudeAccounts('removeConnectionModel', { id: account.id }); await refreshAccounts(); } catch (cause) { setError(cause); } finally { setBusy(false); } }}>{t('common:delete')}</Button></li>)}</ul>}
+      <Button size="sm" disabled={busy || !connection.hasKey} onClick={async () => { setBusy(true); setError(null); try { const data = await ipc.providerConnectionModels(connection.id); setResult(data); setSelected(new Set()); } catch (cause) { setError(cause); } finally { setBusy(false); } }}>{t('models:listModels')}</Button>
+      {result && <div className="vh-open-models"><label><input type="checkbox" checked={!!result.models.length && selected.size === result.models.length} onChange={event => setSelected(event.target.checked ? new Set(result.models.map(m => m.id)) : new Set())} /> {t('models:openCodeSelectAll')}</label><input className="vh-input" type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('models:searchModels')} /><ul>{result.models.filter(m => m.id.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 80).map(item => <li key={item.id}><label><input type="checkbox" checked={selected.has(item.id)} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next; })} /><code dir="ltr">{item.id}</code></label></li>)}</ul></div>}
       <label className="block space-y-2"><span>{t('models:claudeAuthentication')}</span><select className="vh-input w-full" value={officialAuth ?? auth} disabled={!!officialAuth} onChange={event => setAuth(event.target.value as typeof auth)}><option value="api-key">x-api-key</option><option value="bearer">Bearer</option></select></label>
       {!connection.hasKey && <p className="text-sm text-warning">{t('models:installNeedsKey')}</p>}
       {error != null && <ErrorNotice error={error} />}
       {saved && <p role="status">{t('models:claudeImported')}</p>}
-      <div className="flex flex-wrap gap-2"><Button variant="primary" loading={busy} disabled={!connection.hasKey || !model.trim() || busy} onClick={() => void add()}>{t('models:claudeImport')}</Button><Link className="vh-button vh-button-secondary" to="/accounts?app=claude-code">{t('models:claudeAccountsLink')}</Link></div>
+      <p className="text-sm text-muted">{t('models:claudeMultiHint')}</p><div className="flex flex-wrap gap-2"><Button variant="primary" loading={busy} disabled={!connection.hasKey || (!model.trim() && !selected.size) || busy} onClick={() => void add()}>{t('models:claudeImport')}</Button><Link className="vh-button vh-button-secondary" to="/accounts?app=claude-code">{t('models:claudeAccountsLink')}</Link></div>
     </div>
   </Modal>;
 }
@@ -268,51 +277,33 @@ function ClaudeConnectionModal({ connection, onClose }: { connection: ProviderCo
 // Writes a saved connection into a coding app's own config file (OpenCode, Codex),
 // so the app keeps working without VibeHub running.
 function InstallOnAppModal({ connection, appId, onClose }: { connection: ProviderConnection; appId: 'opencode' | 'chatgpt'; onClose: () => void }) {
+  const { t } = useTranslation('models');
+  return <Modal open title={t(appId === 'opencode' ? 'manageOpenCode' : 'manageCodex')} onClose={onClose}>
+    {appId === 'opencode' ? <OpenCodeProviderRow connection={connection} /> : <CodexModels connection={connection} />}
+  </Modal>;
+}
+
+function CodexModels({ connection }: { connection: ProviderConnection }) {
   const { t } = useTranslation(['models', 'common']);
-  const [targets, setTargets] = useState<ProviderInstallTarget[] | null>(null);
+  const [target, setTarget] = useState<ProviderInstallTarget | null>(null);
+  const [result, setResult] = useState<ModelList | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState('');
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const load = async () => {
-    setError(null);
-    try { setTargets((await ipc.providerConnectionInstalls(connection.id, appId)).targets); }
-    catch (cause) { setError(cause); }
-  };
-  useEffect(() => { void load(); }, []);
-  const run = async (appId: string, action: () => Promise<{ targets: ProviderInstallTarget[] }>, done: string) => {
-    if (busyId) return;
-    setBusyId(appId); setError(null); setMessage('');
-    try { setTargets((await action()).targets); setMessage(done); }
-    catch (cause) { setError(cause); }
-    finally { setBusyId(null); }
-  };
-  const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
-  const errorKey = raw.startsWith('providerInstall:') ? raw.slice('providerInstall:'.length) : null;
-  if (appId === 'opencode') return <Modal open title={t('models:manageOpenCode')} onClose={onClose}>
-    <OpenCodeProviderRow connection={connection} />
-  </Modal>;
-  return <Modal open title={t('models:manageCodex')} onClose={onClose} busy={busyId != null}>
-    <p className="text-sm leading-7">{t('models:installOnAppHint')}</p>
-    <p className="text-sm text-muted">{connection.modelId.trim() ? t('models:codexSelectedModel', { model: connection.modelId }) : t('models:codexChooseModel')}</p>
-    {!connection.hasKey && <p className="text-sm text-warning">{t('models:installNeedsKey')}</p>}
-    {error != null && <ErrorNotice error={error} message={errorKey ? t(`models:providerInstall.${errorKey}`, { defaultValue: t('models:installFailed') }) : undefined} />}
-    {message && <p role="status" className="text-sm text-success">{message}</p>}
-    {targets == null ? (error == null ? <p role="status">{t('common:loading')}</p> : <Button onClick={() => void load()}>{t('common:retry')}</Button>) : <ul className="space-y-3">
-      {targets.filter(target => target.appId === appId).map(target => <li key={target.appId} className="space-y-2 rounded-lg border border-border p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <strong>{target.appName}</strong>
-          <Badge tone={target.installed ? 'success' : 'muted'}>{t(target.installed ? 'models:installed' : 'models:notInstalled')}</Badge>
-        </div>
-        <p className="text-xs text-muted"><span>{t('models:configPath')} </span><code dir="ltr" className="break-all">{target.configPath}</code></p>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="primary" disabled={!connection.hasKey || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} loading={busyId === target.appId}
-            onClick={() => void run(target.appId, () => ipc.providerConnectionInstall(connection.id, target.appId), t('models:installSucceeded'))}>{t('models:install')}</Button>
-          {target.installed && <Button size="sm" variant="danger" loading={busyId === target.appId}
-            onClick={() => void run(target.appId, () => ipc.providerConnectionUninstall(connection.id, target.appId).then(() => ipc.providerConnectionInstalls(connection.id, target.appId)), t('models:uninstallSucceeded'))}>{t('models:uninstall')}</Button>}
-        </div>
-      </li>)}
-    </ul>}
-  </Modal>;
+  const refresh = async () => { const r = await ipc.providerConnectionInstalls(connection.id, 'chatgpt'); setTarget(r.targets[0] ?? null); };
+  useEffect(() => { void refresh().catch(setError); }, [connection.id]);
+  const act = async (fn: () => Promise<void>) => { setBusy(true); setError(null); setMessage(''); try { await fn(); await refresh(); } catch (cause) { setError(cause); } finally { setBusy(false); } };
+  return <div className="space-y-4">
+    <p>{t('models:codexProfilesHint')}</p>
+    <p className="text-sm text-muted">{t('models:installOnAppHint')}</p>
+    {target?.models.length ? <ul className="vh-open-installed">{target.models.map(model => <li key={model} className="flex flex-wrap items-center gap-2"><code dir="ltr">{model}</code><Button size="sm" disabled={busy} onClick={() => void act(async () => { await ipc.providerConnectionSelectCodex(connection.id, model); setMessage(t('models:codexModelSelected')); })}>{t('models:codexSelect')}</Button><Button size="sm" variant="danger" disabled={busy} aria-label={t('models:codexRemoveModel', { model })} onClick={() => void act(async () => { await ipc.providerConnectionUninstall(connection.id, 'chatgpt', model); })}>{t('common:delete')}</Button></li>)}</ul> : <p>{t('models:openCodeNoInstalledModels')}</p>}
+    <Button size="sm" disabled={busy || !connection.hasKey} onClick={() => void act(async () => { const r = await ipc.providerConnectionModels(connection.id); setResult(r); setSelected(new Set(r.models.map(m => m.id))); })}>{t('models:listModels')}</Button>
+    {result && <div className="vh-open-models"><label><input type="checkbox" checked={!!result.models.length && selected.size === result.models.length} onChange={event => setSelected(event.target.checked ? new Set(result.models.map(m => m.id)) : new Set())} /> {t('models:openCodeSelectAll')}</label><input className="vh-input" type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('models:searchModels')} /><ul>{result.models.filter(m => m.id.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 80).map(model => <li key={model.id}><label><input type="checkbox" checked={selected.has(model.id)} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(model.id); else next.delete(model.id); return next; })} /><code dir="ltr">{model.id}</code></label></li>)}</ul>{result.models.length > 80 && <p>{t('models:codexFirstModels')}</p>}<Button variant="primary" disabled={busy || !selected.size} onClick={() => void act(async () => { await ipc.providerConnectionInstall(connection.id, 'chatgpt', [...selected]); setMessage(t('models:installSucceeded')); })}>{t('models:codexAddModels')}</Button></div>}
+    {target?.installed && <Button variant="danger" disabled={busy} onClick={() => void act(async () => { await ipc.providerConnectionUninstall(connection.id, 'chatgpt'); })}>{t('models:uninstall')}</Button>}
+    {error != null && <ErrorNotice error={error} />}{message && <p role="status">{message}</p>}
+  </div>;
 }
 
 function OpenCodeEditor({ connection, existing, onClose, onSaved }: { connection: ProviderConnection; existing: boolean; onClose: () => void; onSaved: (items: ProviderConnection[]) => void }) {

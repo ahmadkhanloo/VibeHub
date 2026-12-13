@@ -34,9 +34,9 @@ The **AI connections** page groups provider references and saved connections in 
 
 Choose **Try a custom URL** to list models or test a selected model before saving. Model tests send a real request and may consume quota; saving is a separate action. Model prices marked unknown have not been established as free or paid. Cloudflare Workers AI requires an account ID and uses its official model documentation instead of in-app listing. See the [connection guide](docs/tutorials/rtl-setup.en.md#ai-connections).
 
-Open **OpenCode → Custom API** or choose **Manage OpenCode** on a saved connection to fetch, add, or remove models under a provider. **Manage Codex** is a separate action and uses the connection’s saved model ID. Applying explicitly writes the API key as plaintext in the destination app’s configuration; retained backups may also contain keys. A saved API reference alone does not configure the app.
+Open **OpenCode → Custom API** or choose **Manage OpenCode** on a saved connection to fetch, add, or remove models under a provider. **Manage Codex** saves selected models as profiles; one model is active at a time. Applying explicitly writes the API key as plaintext in the destination app’s configuration; retained backups may also contain keys. A saved API reference alone does not configure the app.
 
-For Claude Code, use **Manage Claude Code** to add a model from an Anthropic Messages-compatible API to Claude Code accounts, then activate it from the accounts page. Activation writes the key into Claude Code settings.
+For Claude Code, use **Manage Claude Code** to add models from an Anthropic Messages-compatible API. Each is stored as a Claude account; up to 16 accounts are supported and one model is active at a time. Activation writes the key into Claude Code settings.
 
 Connection metadata is kept in `%APPDATA%\com.ahmadkhanloo.vibehub\provider-connections.json` and keys in Windows Credential Manager for the current Windows user. Ordinary uninstall leaves app data unless you select its removal; choosing to delete app data removes the connection list, so reinstalling alone cannot restore it. This behavior is based on the installer code; a real uninstall/reinstall with saved connections has not been independently tested.
 

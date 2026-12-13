@@ -14,6 +14,7 @@ use crate::storage;
 use jsonc_parser::ParseOptions;
 use jsonc_parser::cst::{CstInputValue, CstObject, CstRootNode};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 use toml_edit::{DocumentMut, InlineTable, Item, Table, Value as TomlValue, value};
@@ -503,10 +504,71 @@ fn codex_entry_table(name: &str, base_url: &str, key: &str) -> Table {
     entry
 }
 
+fn codex_profile_id(provider_id: &str, model: &str) -> String {
+    let hash = format!("{:x}", Sha256::digest(model.as_bytes()));
+    format!("{provider_id}-{}", &hash[..16])
+}
+
+fn codex_models(text: &str, provider_id: &str) -> Result<Vec<String>> {
+    let doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    let mut models = Vec::new();
+    if let Some(profiles) = doc.get("profiles").and_then(Item::as_table_like) {
+        for (name, entry) in profiles.iter() {
+            if name.starts_with(&format!("{provider_id}-")) {
+                if let Some(profile) = entry.as_table_like() {
+                    if profile.get("model_provider").and_then(Item::as_str) == Some(provider_id) {
+                        if let Some(model) = profile.get("model").and_then(Item::as_str) { if name == codex_profile_id(provider_id, model) { models.push(model.to_owned()); } }
+                    }
+                }
+            }
+        }
+    }
+    models.sort(); models.dedup(); Ok(models)
+}
+
+fn codex_add_profiles(text: &str, provider_id: &str, models: &[String]) -> Result<String> {
+    let mut doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    if doc.get("profiles").is_none() { doc["profiles"] = Item::Table(Table::new()); }
+    let profiles = doc.get_mut("profiles").and_then(Item::as_table_mut).ok_or_else(|| err("configInvalid"))?;
+    for model in models {
+        let id = codex_profile_id(provider_id, model);
+        if let Some(existing) = profiles.get(&id) {
+            let profile = existing.as_table_like().ok_or_else(|| err("configInvalid"))?;
+            if profile.get("model").and_then(Item::as_str) != Some(model) || profile.get("model_provider").and_then(Item::as_str) != Some(provider_id) { return Err(err("configInvalid")); }
+        } else {
+            let mut profile = Table::new();
+            profile["model_provider"] = value(provider_id);
+            profile["model"] = value(model);
+            profiles[&id] = Item::Table(profile);
+        }
+    }
+    Ok(doc.to_string())
+}
+
+fn codex_remove_profile(text: &str, provider_id: &str, model: &str) -> Result<String> {
+    let mut doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
+    let id = codex_profile_id(provider_id, model);
+    let profiles = doc.get_mut("profiles").and_then(Item::as_table_mut).ok_or_else(|| err("notInstalled"))?;
+    let profile = profiles.get(&id).and_then(Item::as_table_like).ok_or_else(|| err("notInstalled"))?;
+    if profile.get("model").and_then(Item::as_str) != Some(model) || profile.get("model_provider").and_then(Item::as_str) != Some(provider_id) { return Err(err("configInvalid")); }
+    profiles.remove(&id);
+    if doc.get("model_provider").and_then(Item::as_str) == Some(provider_id) && doc.get("model").and_then(Item::as_str) == Some(model) { codex_clear_key(&mut doc, "model"); }
+    Ok(doc.to_string())
+}
+
 fn codex_remove(text: &str, provider_id: &str, model: Option<&str>) -> Result<String> {
+    let managed_models = codex_models(text, provider_id)?;
     let mut doc: DocumentMut = text.parse().map_err(|_| err("configInvalid"))?;
     if !codex_has(&doc, provider_id) {
         return Err(err("notInstalled"));
+    }
+    if let Some(profiles) = doc.get_mut("profiles").and_then(Item::as_table_mut) {
+        let ids: Vec<String> = profiles.iter().filter_map(|(id, item)| {
+            let p = item.as_table_like()?;
+            let model = p.get("model").and_then(Item::as_str)?;
+            (id == codex_profile_id(provider_id, model) && p.get("model_provider").and_then(Item::as_str) == Some(provider_id)).then(|| id.to_owned())
+        }).collect();
+        for id in ids { profiles.remove(&id); }
     }
     let emptied = match doc.get_mut("model_providers") {
         Some(Item::Table(providers)) => {
@@ -530,7 +592,8 @@ fn codex_remove(text: &str, provider_id: &str, model: Option<&str>) -> Result<St
         == Some(provider_id)
     {
         codex_clear_key(&mut doc, "model_provider");
-        if model.is_some_and(|model| doc.get("model").and_then(Item::as_str) == Some(model)) {
+        let current_model = doc.get("model").and_then(Item::as_str);
+        if current_model.is_some_and(|current| model == Some(current) || managed_models.iter().any(|id| id == current)) {
             codex_clear_key(&mut doc, "model");
         }
     }
@@ -622,6 +685,8 @@ pub fn installs_for(connection: &Value, app_id: Option<&str>) -> Result<Value> {
         };
         let models = if installer.app_id == "opencode" && installed {
             opencode_model_ids(text.as_deref().unwrap_or_default(), &provider_id)?
+        } else if installer.app_id == "chatgpt" && installed {
+            codex_models(text.as_deref().unwrap_or_default(), &provider_id)?
         } else { Vec::new() };
         targets.push(json!({
             "appId": installer.app_id,
@@ -635,23 +700,41 @@ pub fn installs_for(connection: &Value, app_id: Option<&str>) -> Result<Value> {
     Ok(json!({ "targets": targets }))
 }
 
-pub fn remove_model(connection_id: &str, model: &str) -> Result<()> {
+pub fn remove_model(app_id: &str, connection_id: &str, model: &str) -> Result<()> {
     if !domain::identifier(connection_id) { return Err(err("connectionInvalid")); }
     domain::validate_connection_model(model).map_err(|_| err("modelInvalid"))?;
     let provider_id = provider_entry_id(connection_id);
-    let path = opencode_config_path()?;
+    let path = (installer(app_id)?.config_path)()?;
     let previous = read_text(&path)?.ok_or_else(|| err("notInstalled"))?;
-    let updated = opencode_remove_model(&previous, &provider_id, model)?;
+    let updated = match app_id { "opencode" => opencode_remove_model(&previous, &provider_id, model)?, "chatgpt" => codex_remove_profile(&previous, &provider_id, model)?, _ => return Err(err("unsupportedApp")) };
     write_config(&path, &updated)?;
     let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
-    if opencode_model_ids(&written, &provider_id)?.iter().any(|id| id == model) { return Err(err("verifyFailed")); }
+    let remaining = if app_id == "opencode" { opencode_model_ids(&written, &provider_id)? } else { codex_models(&written, &provider_id)? };
+    if remaining.iter().any(|id| id == model) { return Err(err("verifyFailed")); }
+    Ok(())
+}
+
+pub fn select_codex_model(connection_id: &str, model: &str) -> Result<()> {
+    if !domain::identifier(connection_id) { return Err(err("connectionInvalid")); }
+    domain::validate_connection_model(model).map_err(|_| err("modelInvalid"))?;
+    let provider_id = provider_entry_id(connection_id);
+    let path = codex_config_path()?;
+    let previous = read_text(&path)?.ok_or_else(|| err("notInstalled"))?;
+    if !codex_models(&previous, &provider_id)?.iter().any(|id| id == model) { return Err(err("notInstalled")); }
+    let mut doc: DocumentMut = previous.parse().map_err(|_| err("configInvalid"))?;
+    if !codex_has(&doc, &provider_id) { return Err(err("notInstalled")); }
+    doc["model_provider"] = value(&provider_id);
+    doc["model"] = value(model);
+    write_config(&path, &doc.to_string())?;
+    let written: DocumentMut = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?.parse().map_err(|_| err("verifyFailed"))?;
+    if written.get("model_provider").and_then(Item::as_str) != Some(provider_id.as_str()) || written.get("model").and_then(Item::as_str) != Some(model) { return Err(err("verifyFailed")); }
     Ok(())
 }
 
 pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[String]>) -> Result<Value> {
     let mut connection = connection.clone();
     if let Some(models) = models {
-        if app_id != "opencode" || models.is_empty() || models.len() > 3000 { return Err(err("modelInvalid")); }
+        if !matches!(app_id, "opencode" | "chatgpt") || models.is_empty() || models.len() > 3000 { return Err(err("modelInvalid")); }
         for model in models { domain::validate_connection_model(model).map_err(|_| err("modelInvalid"))?; }
         if connection["modelId"].as_str().unwrap_or_default().trim().is_empty() { connection["modelId"] = json!(models[0]); }
     }
@@ -665,7 +748,8 @@ pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[Str
     let path = (installer.config_path)()?;
     let previous = read_text(&path)?.unwrap_or_default();
     let updated = match models {
-        Some(models) => opencode_merge_models(&previous, &provider_id, &name, &base_url, key, models)?,
+        Some(models) if app_id == "opencode" => opencode_merge_models(&previous, &provider_id, &name, &base_url, key, models)?,
+        Some(models) => codex_add_profiles(&codex_merge(&previous, &provider_id, &name, &base_url, key, &model)?, &provider_id, models)?,
         None if app_id == "opencode" => opencode_merge_models(&previous, &provider_id, &name, &base_url, key, std::slice::from_ref(&model))?,
         None => (installer.merge)(&previous, &provider_id, &name, &base_url, key, &model)?,
     };
@@ -673,10 +757,14 @@ pub fn install(app_id: &str, connection: &Value, key: &str, models: Option<&[Str
     // Verify from disk: a partial write must never be reported as an install.
     let written = read_text(&path)?.ok_or_else(|| err("verifyFailed"))?;
     (installer.verify)(&written, &provider_id, &base_url, key)?;
-    if let Some(models) = models {
+    if let Some(models) = models.filter(|_| app_id == "opencode") {
         let entry = opencode_entry_value(&written, &provider_id)?;
         let written_models = entry.get("models").and_then(Value::as_object).ok_or_else(|| err("verifyFailed"))?;
         if models.iter().any(|id| !written_models.contains_key(id)) { return Err(err("verifyFailed")); }
+    }
+    if let Some(models) = models.filter(|_| app_id == "chatgpt") {
+        let found = codex_models(&written, &provider_id)?;
+        if models.iter().any(|id| !found.contains(id)) { return Err(err("verifyFailed")); }
     }
     installs_for(&connection, Some(app_id))
 }
@@ -703,6 +791,21 @@ mod tests {
     use super::*;
 
     const COMMENTED: &str = "{\n  // keep me\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"theme\": \"dark\"\n}\n";
+
+    #[test]
+    fn codex_multiple_models_preserve_unrelated_profiles_and_remove_individually() {
+        let source = "# keep\n[profiles.work]\nmodel = \"unrelated\"\n";
+        let ids = vec!["one".to_string(), "vendor/two".to_string()];
+        let merged = codex_merge(source, "vibehub-test", "Provider", "https://example.invalid/v1", "fixture-key", "one").unwrap();
+        let added = codex_add_profiles(&merged, "vibehub-test", &ids).unwrap();
+        assert_eq!(codex_models(&added, "vibehub-test").unwrap(), ids);
+        let removed = codex_remove_profile(&added, "vibehub-test", "one").unwrap();
+        assert_eq!(codex_models(&removed, "vibehub-test").unwrap(), vec!["vendor/two"]);
+        assert!(removed.contains("# keep") && removed.contains("unrelated"));
+        let cleared = codex_remove(&removed, "vibehub-test", None).unwrap();
+        assert_eq!(codex_models(&cleared, "vibehub-test").unwrap(), Vec::<String>::new());
+        assert!(cleared.contains("unrelated"));
+    }
 
     #[test]
     fn isolated_files_add_and_remove_models_without_touching_codex() {
@@ -733,7 +836,7 @@ mod tests {
         let result = install("opencode", &connection, "fixture-key", Some(&models)).unwrap();
         assert_eq!(result["targets"][0]["models"], json!(["sample-a", "sample-b"]));
         assert_eq!(fs::read_to_string(&codex_path).unwrap(), "this is invalid TOML [");
-        remove_model("isolated", "sample-a").unwrap();
+        remove_model("opencode", "isolated", "sample-a").unwrap();
         let result = installs_for(&connection, Some("opencode")).unwrap();
         assert_eq!(result["targets"][0]["models"], json!(["sample-b"]));
         let text = fs::read_to_string(&open_path).unwrap();
@@ -743,6 +846,17 @@ mod tests {
         assert_eq!(installs_for(&connection, Some("opencode")).unwrap()["targets"][0]["installed"], false);
         assert_eq!(fs::read_to_string(&codex_path).unwrap(), "this is invalid TOML [");
         assert!(fs::read_dir(open_path.parent().unwrap()).unwrap().any(|entry| entry.unwrap().file_name().to_string_lossy().contains("vibehub.bak-")));
+        fs::write(&codex_path, "# keep codex\n[profiles.work]\nmodel = \"unrelated\"\n").unwrap();
+        let result = install("chatgpt", &connection, "fixture-key", Some(&models)).unwrap();
+        assert_eq!(result["targets"][0]["models"], json!(["sample-a", "sample-b"]));
+        select_codex_model("isolated", "sample-b").unwrap();
+        let doc: DocumentMut = fs::read_to_string(&codex_path).unwrap().parse().unwrap();
+        assert_eq!(doc["model"].as_str(), Some("sample-b"));
+        remove_model("chatgpt", "isolated", "sample-a").unwrap();
+        assert_eq!(installs_for(&connection, Some("chatgpt")).unwrap()["targets"][0]["models"], json!(["sample-b"]));
+        uninstall("chatgpt", "isolated", None).unwrap();
+        let final_text = fs::read_to_string(&codex_path).unwrap();
+        assert!(final_text.contains("# keep codex") && final_text.contains("unrelated"));
     }
 
     #[test]
