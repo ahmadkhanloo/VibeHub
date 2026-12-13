@@ -1,11 +1,12 @@
 import { Disclosure } from '@/components/Disclosure';
 import { Tooltip } from '@/components/Tooltip';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { textDirection } from '@/lib/text-direction';
 import { contentLanguage, contentText } from '@/lib/content-language';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Copy, ExternalLink, Eye, EyeOff, KeyRound, Plus, Save, Trash2, Zap } from 'lucide-react';
-import { Badge, Button, Card, CopyButton, ErrorNotice, Input, Modal, PageHeader } from '@/components/ui';
+import { Copy, ExternalLink, Eye, EyeOff, KeyRound, List, Plus, Save, Trash2, Zap } from 'lucide-react';
+import { Badge, Button, CopyButton, ErrorNotice, Input, Modal, PageHeader } from '@/components/ui';
 import { useCatalog, providers as bundledProviders } from '@/lib/catalog';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { ipc, type ApiTestReport, type ModelList, type ProviderConnection, type ProviderInstallTarget } from '@/services/ipc';
@@ -59,10 +60,11 @@ export const newClaudeConnection = () => makeConnection(CLAUDE_PRESETS[0]!);
 
 type ProviderRow = { id: string; name: string; provider?: ProviderManifest; connections: ProviderConnection[] };
 
-function ModelLookup({ load, onSelect, initial }: {
+function ModelLookup({ load, onSelect, initial, field }: {
   load: () => Promise<ModelList | undefined>;
   onSelect?: (model: string) => void;
   initial?: ModelList;
+  field?: ReactNode;
 }) {
   const { t, i18n } = useTranslation(['models', 'common']);
   const [result, setResult] = useState<ModelList | undefined>(initial);
@@ -91,9 +93,12 @@ function ModelLookup({ load, onSelect, initial }: {
   };
 
   return <div className="min-w-0 space-y-3">
-    <Button size="sm" loading={busy} onClick={() => void refresh()}>
+    <div className={field ? 'api-editor-model-line' : undefined}>
+      {field}
+      <Button size="sm" loading={busy} onClick={() => void refresh()}>
       {t(result ? 'models:refreshModels' : 'models:listModels')}
     </Button>
+    </div>
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
     {result && <div className="space-y-3 text-sm">
       <p className="text-muted">{t('models:modelsChecked')} <bdi>{new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(result.checkedAt))}</bdi></p>
@@ -144,6 +149,7 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
   const presets = forClaude ? CLAUDE_PRESETS : PRESETS;
   const preset = presets.find((p) => p.providerId === draft.providerId);
   const providerManifest = bundledProviders.find(p => p.id === catalogId(draft.providerId));
+  const officialModelList = draft.providerId === WORKERS_AI ? providerManifest?.modelsDocUrl : undefined;
   const needsWorkersAccountId = draft.providerId === WORKERS_AI && draft.baseUrl.includes('/accounts/ACCOUNT_ID/');
   // The saved vault key still applies while the provider and its host are untouched,
   // so previews and tests can reuse it instead of demanding the key again.
@@ -194,26 +200,31 @@ export function ConnectionEditor({ connection, existing, otherNames = [], onClos
   const close = () => { setKey(''); onClose(); };
   const errorProps = (field: string) => ({ 'aria-invalid': !!errors[field], 'aria-describedby': errors[field] ? `${id}-${field}-error` : undefined });
   const fieldError = (field: string) => errors[field] && <span role="alert" className="block text-sm text-danger" id={`${id}-${field}-error`}>{errors[field]}</span>;
-  return <Modal open title={t(existing ? 'models:editConnection' : 'models:newConnection')} onClose={close} busy={busy} footer={<div className="flex justify-end gap-2"><Button disabled={busy} onClick={close}>{t('common:cancel')}</Button><Button type="submit" form={`${id}-form`} variant="primary" loading={busy}><Save size={16} aria-hidden="true" />{t('models:saveConnection')}</Button></div>}>
-    <form id={`${id}-form`} onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate className="space-y-5">
-      <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
-        <label className="block space-y-2 text-sm"><span className="block font-medium">{t('models:provider')}</span><select className="h-10 w-full rounded-lg border border-border bg-surface px-3" value={draft.providerId} onChange={(e) => { const selected = presets.find((p) => p.providerId === e.target.value)!; resetLookup(); setKey(''); setDraft({ ...draft, providerId: selected.providerId, baseUrl: selected.baseUrl, modelId: forClaude ? selected.modelId : '', name: forClaude && selected.providerId === 'custom' ? '' : selected.name, hasKey: false }); }}>{presets.map((p) => <option key={p.providerId} value={p.providerId}>{forClaude && p.providerId === 'custom' ? t('models:claudeCustomEndpoint') : p.name}{costProviders.includes(catalogId(p.providerId)) ? ` — ${t(`models:providerCost.${catalogId(p.providerId)}`)}` : ''}</option>)}{forClaude && <option disabled value="nvidia">NVIDIA NIM</option>}</select></label>
-        {forClaude && <p className="text-sm text-muted sm:col-span-2">{t('models:nvidiaClaudeUnavailable')} <Link className="vh-link" to="/connections/api?provider=nvidia-build">NVIDIA NIM</Link></p>}
-        <label className="block space-y-2 text-sm" htmlFor={`${id}-name`}><span className="block font-medium">{t('models:connectionName')}</span><Input id={`${id}-name`} data-autofocus dir="auto" value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} {...errorProps('name')} />{fieldError('name')}{duplicateName && <p role="status" className="text-sm text-warning">{t('models:duplicateNameWarning')}</p>}</label>
-        <label className="block space-y-2 text-sm sm:col-span-2" htmlFor={`${id}-url`}><span className="block font-medium">{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" className="ltr-tech" value={draft.baseUrl} onChange={(e) => { const baseUrl = e.target.value; resetLookup(); const changed = origin(draft.baseUrl) !== origin(baseUrl); if (changed) setKey(''); setDraft({ ...draft, baseUrl, hasKey: changed ? false : draft.hasKey }); }} {...errorProps('url')} />{fieldError('url')}</label>
-        {draft.providerId === 'custom' && !forClaude && <div className="flex flex-wrap items-center gap-2 sm:col-span-2 text-sm"><span className="text-muted">{t('models:customPresetsHint')}</span>
-          {[{ id: 'anthropic', baseUrl: 'https://api.anthropic.com' }, { id: 'openai', baseUrl: 'https://api.openai.com/v1' }].map(fill => <Button key={fill.id} size="sm" variant="ghost" type="button" onClick={() => setDraft(current => ({ ...current, baseUrl: fill.baseUrl }))}>{fill.id === 'anthropic' ? 'Anthropic' : 'OpenAI'}</Button>)}
+  const providerPortal = providerManifest && <Button type="button" size="sm" variant="ghost" onClick={() => void openUrl(providerManifest.keyUrl ?? providerManifest.officialUrl).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t(providerManifest.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}</Button>;
+  const modelField = <label className="block space-y-2 text-sm" htmlFor={`${id}-model`}><span className="block font-medium">{t(forClaude ? 'models:modelId' : 'models:optionalModelId')}</span><Input id={`${id}-model`} dir="ltr" className="ltr-tech" value={draft.modelId} maxLength={256} onChange={(e) => { setPreviewReport(null); setConfirmPreview(false); setDraft({ ...draft, modelId: e.target.value }); }} {...errorProps('model')} />{fieldError('model')}</label>;
+  return <Modal open compact title={t(existing ? 'models:editConnection' : 'models:newConnection')} onClose={close} busy={busy} footer={<div className="flex justify-end gap-2"><Button disabled={busy} onClick={close}>{t('common:cancel')}</Button><Button type="submit" form={`${id}-form`} variant="primary" loading={busy}><Save size={16} aria-hidden="true" />{t('models:saveConnection')}</Button></div>}>
+    <form id={`${id}-form`} onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate className="api-notebook-form">
+      <fieldset disabled={busy} className="api-notebook-fields">
+        <label className="block space-y-2 text-sm"><span className="block font-medium">{t('models:provider')}</span><select className="h-10 w-full rounded-lg border border-border bg-surface px-3" value={draft.providerId} onChange={(e) => { const selected = presets.find((p) => p.providerId === e.target.value)!; resetLookup(); setKey(''); setDraft({ ...draft, providerId: selected.providerId, baseUrl: selected.baseUrl, modelId: forClaude ? selected.modelId : '', name: forClaude && selected.providerId === 'custom' ? '' : selected.name, hasKey: false }); }}>{presets.map((p) => <option key={p.providerId} value={p.providerId}>{forClaude && p.providerId === 'custom' ? t('models:claudeCustomEndpoint') : p.name}</option>)}{forClaude && <option disabled value="nvidia">NVIDIA NIM</option>}</select></label>
+        {forClaude && <p className="text-sm text-muted">{t('models:nvidiaClaudeUnavailable')} <Link className="vh-link" to="/connections/api?provider=nvidia-build">NVIDIA NIM</Link></p>}
+        <label className="block space-y-2 text-sm" htmlFor={`${id}-name`}><span className="block font-medium">{t('models:connectionName')}</span><Input id={`${id}-name`} data-autofocus dir={textDirection(draft.name)} value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} {...errorProps('name')} />{fieldError('name')}{duplicateName && <p role="status" className="text-sm text-warning">{t('models:duplicateNameWarning')}</p>}</label>
+        <label className="block space-y-2 text-sm" htmlFor={`${id}-url`}><span className="block font-medium">{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" className="ltr-tech" value={draft.baseUrl} onChange={(e) => { const baseUrl = e.target.value; resetLookup(); const changed = origin(draft.baseUrl) !== origin(baseUrl); if (changed) setKey(''); setDraft({ ...draft, baseUrl, hasKey: changed ? false : draft.hasKey }); }} {...errorProps('url')} />{fieldError('url')}</label>
+        {draft.providerId === 'custom' && !forClaude && <div className="flex flex-wrap items-center gap-2 text-sm"><span className="text-muted">{t('models:customPresetsHint')}</span>
+          {[{ id: 'anthropic', baseUrl: 'https://api.anthropic.com' }, { id: 'openai', baseUrl: 'https://api.openai.com/v1' }].map(fill => <Button key={fill.id} size="sm" variant="ghost" type="button" onClick={() => { resetLookup(); if (origin(draft.baseUrl) !== origin(fill.baseUrl)) setKey(''); setDraft(current => ({ ...current, baseUrl: fill.baseUrl })); }}>{fill.id === 'anthropic' ? 'Anthropic' : 'OpenAI'}</Button>)}
         </div>}
-        {providerManifest && <Button type="button" size="sm" onClick={() => void openUrl(providerManifest.keyUrl ?? providerManifest.officialUrl).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t(providerManifest.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}</Button>}
-        {needsWorkersAccountId && !errors.url && <p className="text-sm text-muted sm:col-span-2">{t('models:workersAccountId')}</p>}
-        <label className="block space-y-2 text-sm" htmlFor={`${id}-model`}><span className="block font-medium">{t(forClaude ? 'models:modelId' : 'models:optionalModelId')}</span><Input id={`${id}-model`} dir="ltr" className="ltr-tech" value={draft.modelId} maxLength={256} onChange={(e) => { setPreviewReport(null); setDraft({ ...draft, modelId: e.target.value }); }} {...errorProps('model')} />{fieldError('model')}{!forClaude && <span className="block text-muted">{t('models:modelSaveTestHint')}</span>}</label>
-        {preset?.requiresKey !== false && <div className="space-y-2 text-sm"><span className="flex items-center gap-2 font-medium" id={`${id}-key-label`}><KeyRound size={16} aria-hidden="true" />{t(existing ? 'models:replaceApiKey' : 'models:apiKey')}</span><span className="relative block"><Input id={`${id}-key`} aria-labelledby={`${id}-key-label`} type={showKey ? 'text' : 'password'} dir="ltr" className="ltr-tech pe-20" autoComplete="new-password" value={key} onChange={(e) => { resetLookup(); setKey(e.target.value); }} {...errorProps('key')} placeholder={existing && draft.hasKey ? t('models:leaveBlankToKeep') : ''} /><Button size="sm" variant="ghost" type="button" className="absolute top-1/2 -translate-y-1/2" style={{ insetInlineEnd: 6 }} aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</Button></span>{fieldError('key')}</div>}
+        {preset?.requiresKey === false && providerPortal && <div>{providerPortal}</div>}
+        {needsWorkersAccountId && !errors.url && <p className="text-sm text-muted">{t('models:workersAccountId')}</p>}
+
+        {preset?.requiresKey !== false && <div className="space-y-2 text-sm"><div className="api-editor-label"><span className="flex items-center gap-2 font-medium" id={`${id}-key-label`}><KeyRound size={16} aria-hidden="true" />{t(existing ? 'models:replaceApiKey' : 'models:apiKey')}</span>{providerPortal}</div><span className="relative block" dir="ltr"><Input id={`${id}-key`} aria-labelledby={`${id}-key-label`} type={showKey ? 'text' : 'password'} dir="ltr" className="ltr-tech pe-11" autoComplete="new-password" value={key} onChange={(e) => { resetLookup(); setKey(e.target.value); }} {...errorProps('key')} placeholder={existing && draft.hasKey ? t('models:leaveBlankToKeep') : ''} /><Button size="sm" variant="ghost" type="button" className="absolute top-1/2 -translate-y-1/2" style={{ insetInlineEnd: 6 }} aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</Button></span>{fieldError('key')}</div>}
       </fieldset>
-      {!forClaude && draft.providerId !== WORKERS_AI && <ModelLookup key={lookupRevision} load={usingSavedKey ? () => ipc.providerConnectionModels(connection.id) : preview}
-        onSelect={modelId => { setPreviewReport(null); setDraft(current => ({ ...current, modelId })); }} />}
+      <section className="api-editor-model">
+
+        {officialModelList ? <>{modelField}<Button type="button" size="sm" onClick={() => void openUrl(officialModelList).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}</Button></> : <ModelLookup field={modelField} key={lookupRevision} load={usingSavedKey ? () => ipc.providerConnectionModels(connection.id) : preview}
+        onSelect={modelId => { setPreviewReport(null); setConfirmPreview(false); setDraft(current => ({ ...current, modelId })); }} />}
+      </section>
       {!forClaude && usingSavedKey && <p role="status" className="text-sm text-muted">{t('models:savedKeyInUse')}</p>}
-      {!forClaude && <div className="space-y-2"><div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={!draft.modelId.trim() || busy} title={!draft.modelId.trim() ? t('models:testNeedsModel') : undefined} aria-describedby={!draft.modelId.trim() ? `${id}-test-hint` : undefined} onClick={() => setConfirmPreview(true)}>{t('models:testConnection')}</Button>
-        {!draft.modelId.trim() && <span id={`${id}-test-hint`} className="text-sm text-muted">{t('models:testNeedsModel')}</span>}</div>
+      {!forClaude && draft.modelId.trim() && <div className="space-y-2">
+        <Button size="sm" disabled={busy} onClick={() => setConfirmPreview(true)}>{t('models:testConnection')}</Button>
         {confirmPreview && <div role="alert" className="space-y-2"><p>{t('models:testConsent')}</p><Button size="sm" onClick={() => setConfirmPreview(false)}>{t('common:cancel')}</Button><Button size="sm" variant="primary" loading={busy} onClick={() => void (async () => {
           const validation: Record<string, string> = {}; const url = urlError(); if (url) validation.url = url;
           if (!draft.modelId.trim()) validation.model = t('connectionsUx:modelInvalid');
@@ -312,16 +323,26 @@ function OpenCodeEditor({ connection, existing, onClose, onSaved }: { connection
   const [draft, setDraft] = useState({ ...connection, name: existing ? connection.name : '' });
   const [key, setKey] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [lookupRevision, setLookupRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const hostChanged = origin(draft.baseUrl) !== origin(connection.baseUrl);
   const hasSavedKey = existing && connection.hasKey && !hostChanged;
+  const officialModelList = draft.providerId === WORKERS_AI
+    ? bundledProviders.find(provider => provider.id === WORKERS_AI)?.modelsDocUrl
+    : undefined;
+  const previewModels = async () => {
+    const baseUrl = draft.baseUrl.trim();
+    if (hasSavedKey && !key.trim() && baseUrl === connection.baseUrl) return ipc.providerConnectionModels(connection.id);
+    return ipc.providerConnectionPreviewModels(draft.providerId, baseUrl, key.trim() || undefined);
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
     const next: Record<string, string> = {};
     if (!draft.name.trim()) next.name = t('connectionsUx:required');
+    if (/[\u0000-\u001f\u007f]/.test(draft.modelId)) next.model = t('connectionsUx:modelInvalid');
     try {
       const url = new URL(draft.baseUrl.trim());
       const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -332,15 +353,24 @@ function OpenCodeEditor({ connection, existing, onClose, onSaved }: { connection
     if (Object.keys(next).length) return;
     setBusy(true); setError(null);
     try {
-      const saved = await ipc.providerConnectionSave({ ...draft, name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), hasKey: hasSavedKey || !!key.trim() }, key.trim() || undefined);
+      const saved = await ipc.providerConnectionSave({ ...draft, name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), modelId: draft.modelId.trim(), hasKey: hasSavedKey || !!key.trim() }, key.trim() || undefined);
       setKey(''); onSaved(saved); onClose();
     } catch (cause) { setError(cause); } finally { setBusy(false); }
   };
-  return <Modal open title={t(existing ? 'models:openCodeEditProvider' : 'models:openCodeAddProvider')} onClose={onClose} busy={busy} footer={<div className="flex justify-end gap-2"><Button onClick={onClose} disabled={busy}>{t('common:cancel')}</Button><Button form={`${id}-form`} type="submit" variant="primary" loading={busy}>{t('common:save')}</Button></div>}>
+  return <Modal open compact title={t(existing ? 'models:openCodeEditProvider' : 'models:openCodeAddProvider')} onClose={onClose} busy={busy} footer={<div className="flex justify-end gap-2"><Button onClick={onClose} disabled={busy}>{t('common:cancel')}</Button><Button form={`${id}-form`} type="submit" variant="primary" loading={busy}>{t('common:save')}</Button></div>}>
     <form id={`${id}-form`} className="vh-open-provider-form" onSubmit={event => void submit(event)} noValidate>
       <label htmlFor={`${id}-name`}><span>{t('models:openCodeProviderName')}</span><Input id={`${id}-name`} data-autofocus value={draft.name} maxLength={120} placeholder="Acme AI" onChange={event => setDraft({ ...draft, name: event.target.value })} aria-invalid={!!errors.name} />{errors.name && <span role="alert" className="text-danger">{errors.name}</span>}</label>
-      <label htmlFor={`${id}-url`}><span>{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" value={draft.baseUrl} placeholder="https://api.example.com/v1" onChange={event => { setKey(''); setDraft({ ...draft, baseUrl: event.target.value }); }} aria-invalid={!!errors.url} />{errors.url && <span role="alert" className="text-danger">{errors.url}</span>}</label>
-      <label htmlFor={`${id}-key`}><span>{t('models:apiKey')}</span><span className="vh-open-key"><Input id={`${id}-key`} dir="ltr" type={showKey ? 'text' : 'password'} autoComplete="new-password" value={key} placeholder={hasSavedKey ? t('models:leaveBlankToKeep') : 'sk-...'} onChange={event => setKey(event.target.value)} aria-invalid={!!errors.key} /><Button variant="ghost" size="sm" aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} /> : <Eye size={16} />}</Button></span>{errors.key && <span role="alert" className="text-danger">{errors.key}</span>}</label>
+      <label htmlFor={`${id}-url`}><span>{t('models:baseUrl')}</span><Input id={`${id}-url`} dir="ltr" value={draft.baseUrl} placeholder="https://api.example.com/v1" onChange={event => { setKey(''); setLookupRevision(current => current + 1); setDraft({ ...draft, baseUrl: event.target.value }); }} aria-invalid={!!errors.url} />{errors.url && <span role="alert" className="text-danger">{errors.url}</span>}</label>
+      <label htmlFor={`${id}-key`}><span>{t('models:apiKey')}</span><span className="vh-open-key"><Input id={`${id}-key`} dir="ltr" type={showKey ? 'text' : 'password'} autoComplete="new-password" value={key} placeholder={hasSavedKey ? t('models:leaveBlankToKeep') : 'sk-...'} onChange={event => { setKey(event.target.value); setLookupRevision(current => current + 1); }} aria-invalid={!!errors.key} /><Button variant="ghost" size="sm" aria-label={t(showKey ? 'models:hideKey' : 'models:showKey')} aria-pressed={showKey} onClick={() => setShowKey(value => !value)}>{showKey ? <EyeOff size={16} /> : <Eye size={16} />}</Button></span>{errors.key && <span role="alert" className="text-danger">{errors.key}</span>}</label>
+      <section className="api-editor-model">
+        <label htmlFor={id + '-model'} className="block space-y-1 text-sm font-medium">
+          <span>{t('models:optionalModelId')}</span>
+          <Input id={id + '-model'} dir="ltr" value={draft.modelId} maxLength={256} onChange={event => setDraft({ ...draft, modelId: event.target.value })} aria-invalid={!!errors.model} />
+          {errors.model && <span role="alert" className="text-danger">{errors.model}</span>}
+        </label>
+        {officialModelList ? <Button type="button" size="sm" onClick={() => void openUrl(officialModelList).catch(setError)}><ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}</Button> : <ModelLookup key={lookupRevision} load={previewModels}
+          onSelect={modelId => setDraft(current => ({ ...current, modelId }))} />}
+      </section>
       {error != null && <ErrorNotice error={error} />}
     </form>
   </Modal>;
@@ -419,6 +449,7 @@ export function ModelsPage() {
   const [params, setParams] = useSearchParams();
   const lang = contentLanguage(i18n.language);
   const selected = params.get('provider') ?? '';
+  const selectedConnection = params.get('connection') ?? '';
   const [connections, setConnections] = useState<ProviderConnection[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [noteDraft, setNoteDraft] = useState('');
@@ -437,13 +468,23 @@ export function ModelsPage() {
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState('');
   const operation = useRef(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const selectProvider = (id: string, button?: HTMLButtonElement) => {
-    if (button) trigger.current = button;
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const lastConnection = useRef<string | null>(null);
+  const wasShowingDetail = useRef(false);
+  const selectProvider = (id: string, connectionId?: string) => {
     setNoteEditing(false);
     setMessage('');
     setReports({});
-    setParams(id ? { provider: id } : {}, { replace: !id });
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('provider');
+      next.delete('connection');
+      if (id) next.set('provider', id);
+      if (connectionId) next.set('connection', connectionId);
+      return next;
+    }, { replace: !id });
   };
   const reload = async () => {
     setLoading(true);
@@ -479,110 +520,170 @@ export function ModelsPage() {
       Number(b.connections.length > 0) - Number(a.connections.length > 0) ||
       a.name.localeCompare(b.name));
   }, [providers, connections, notes]);
-  const row = rows.find(item => item.id === selected);
+  const providerRow = rows.find(item => item.id === selected);
+  const activeConnection = selectedConnection
+    ? providerRow?.connections.find(connection => connection.id === selectedConnection)
+    : providerRow?.connections[0];
+  const row = selectedConnection && !activeConnection ? undefined : providerRow;
   const provider = row?.provider;
-  const preset = row ? PRESETS.find(item => catalogId(item.providerId) === row.id) : undefined;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const detailId = useId();
   useEffect(() => {
-    if (!row || loading) return;
-    const frame = requestAnimationFrame(() => headingRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [row?.id, loading]);
+    if (loading) return;
+    if (row) {
+      lastConnection.current = activeConnection?.id ?? null;
+      wasShowingDetail.current = true;
+      const frame = requestAnimationFrame(() => headingRef.current?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
+    if (wasShowingDetail.current) {
+      wasShowingDetail.current = false;
+      const frame = requestAnimationFrame(() => {
+        const previousEntry = Array.from(listRef.current?.querySelectorAll('button') ?? [])
+          .find(button => button.dataset.connection === lastConnection.current);
+        (previousEntry ?? listHeadingRef.current)?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [row?.id, activeConnection?.id, loading]);
 
-  const startNew = (providerId?: string) => { setEditing(false); setError(null); setDraft({ ...makeConnection(PRESETS.find((p) => p.providerId === providerId) ?? PRESETS.find((p) => p.providerId === 'custom')!), modelId: '' }); };
+  const startNew = (providerId?: string) => {
+    const preset = PRESETS.find(item => item.providerId === providerId) ?? CUSTOM_PRESET;
+    setAdding(false);
+    setEditing(false);
+    setError(null);
+    setDraft({ ...makeConnection(preset), modelId: '' });
+  };
   const act = async (fn: () => Promise<void>) => { if (operation.current) return; operation.current = true; setBusy(true); setError(null); setMessage(''); try { await fn(); } catch (cause) { setError(cause); } finally { operation.current = false; setBusy(false); } };
   const savedRows = rows.filter(item => item.connections.length > 0);
   const suggested = rows.filter(item => item.provider && PRESETS.some(preset => catalogId(preset.providerId) === item.id));
-  return <div className="mx-auto w-full max-w-[1200px] space-y-8">
-    <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:noAutomaticInjection')} />}
-      actions={<Button variant="primary" onClick={() => setAdding(value => !value)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
-    <div className="space-y-2 rounded-lg border border-border p-3 text-sm"><p>{t('models:customAppSetupHint')}</p><div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => startNew()}>{t('models:customAppSetupAction')}</Button><Link className="vh-button vh-button-secondary" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link></div></div>
+  const keyStatus = (connection: ProviderConnection) => t(
+    PRESETS.find(preset => preset.providerId === connection.providerId)?.requiresKey === false
+      ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing',
+  );
+  const connection = activeConnection;
+  const officialModelList = connection?.providerId === WORKERS_AI ? provider?.modelsDocUrl : undefined;
+  const compatibility = provider ? apps.flatMap(app => {
+    const status = provider.supportedApps[app.id];
+    return status && status !== 'unknown' ? [{ app, status }] : [];
+  }) : [];
+
+  return <div className="api-notebook">
+    <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:customAppSetupHint')} />}
+      actions={<Button ref={addButtonRef} variant="primary" aria-haspopup="dialog" disabled={loading} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
     {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
-      <section className="space-y-3" aria-labelledby="saved-connections-title" data-testid="saved-connections">
-        <h2 id="saved-connections-title" className="font-bold">{t('models:savedConnections')}</h2>
-        {savedRows.length ? <ul className="space-y-3">
-          {savedRows.flatMap(item => item.connections.map(connection => <li key={connection.id} className="rounded-lg border border-border p-3" data-testid={`connection-row-${connection.id}`}>
-            <div className="flex flex-wrap items-center gap-3">
-              <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
-              <strong className="min-w-0" dir="auto">{connection.name}</strong>
-              <div className="flex min-w-0 flex-1 items-center gap-2" style={{ minWidth: 'min(100%, 12rem)' }}><code dir="ltr" className="min-w-0 break-all">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={`${t('common:copy')} ${t('models:baseUrl')}`} /></div>
-              {connection.hasKey && <div className="flex items-center gap-2"><code aria-label={t('models:keyStored')}>••••••••••••</code><Button size="sm" variant="ghost" aria-label={`${t('common:copy')} ${t('models:apiKey')}`} onClick={() => void act(async () => { await ipc.providerConnectionCopyKey(connection.id); setMessage(t('common:copied')); })}><Copy size={16} aria-hidden="true" /></Button></div>}
-              <Button size="sm" onClick={event => selectProvider(item.id, event.currentTarget)}>{t('ux:details')}</Button>
-              <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button>
-              <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button>
-              <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'claude-code' }); }}>{t('models:manageClaude')}</Button>
-              <Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button>
-              <Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" /></Button>
-            </div>
-          </li>))}
-        </ul> : <p className="text-sm text-muted">{t('models:noConnections')}</p>}
-      </section>
-      {adding && <section className="space-y-3" aria-labelledby="suggested-providers-title">
-        <h2 id="suggested-providers-title" className="font-bold">{t('models:suggestedProviders')}</h2>
-        <ul className="model-workspace-list" data-testid="provider-list">
-          {suggested.map(item => <li key={item.id}>
-            <button type="button" className="model-provider-row"
-              data-testid={`provider-${item.id}`} onClick={() => { const preset = PRESETS.find(p => catalogId(p.providerId) === item.id); if (preset) startNew(preset.providerId); }}>
-              <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
-              <span className="model-provider-body">
-                <bdi className="model-provider-name">{item.name}</bdi>
-                <span className="model-provider-meta">{costProviders.includes(item.id)
-                  ? t(`models:providerCost.${item.id}`)
-                  : t(item.id === 'ollama' ? 'models:filters.local' : item.id === 'cerebras' ? 'models:startingCredit' : `ux:${item.provider!.freeAccess}`)}</span>
-              </span>
-            </button>
-          </li>)}
-        </ul>
-        <Button onClick={() => startNew()}>{t('models:tryCustom')}</Button>
-      </section>}
-      {row && <section className="model-workspace-detail space-y-5" aria-labelledby={detailId}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="model-detail-head">
-            <ProviderLogo id={provider?.logo ?? row.id} name={row.name} />
-            <h2 id={detailId} ref={headingRef} tabIndex={-1} className="text-lg font-bold" dir="auto">{row.name}</h2>
+      <div className="api-notebook-layout" data-detail={Boolean(row)} data-empty={!connections.length && !row}>
+        <section ref={listRef} className="api-notebook-list" aria-labelledby="saved-connections-title" data-testid="saved-connections">
+          <div className="api-notebook-list-heading">
+            <h2 ref={listHeadingRef} tabIndex={-1} id="saved-connections-title">{t('models:savedConnections')}</h2>
+            <span className="api-notebook-count">{new Intl.NumberFormat(i18n.language).format(connections.length)}</span>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => { selectProvider(''); trigger.current?.focus(); }}>{t('common:close')}</Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {preset && <Button variant="primary" size="sm" onClick={() => startNew(preset.providerId)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>}
-          {provider && <>
-            <Button size="sm" onClick={() => void act(async () => { await openUrl(provider.keyUrl ?? provider.officialUrl); })}>
+          {savedRows.length ? <ul className="api-notebook-entries">
+            {savedRows.flatMap(item => item.connections.map(entry => <li key={entry.id} data-testid={`connection-row-${entry.id}`}>
+              <button type="button" className="api-notebook-entry" aria-pressed={connection?.id === entry.id}
+                data-connection={entry.id} onClick={() => selectProvider(item.id, entry.id)}>
+                <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
+                <span className="api-notebook-entry-content">
+                  <strong dir={textDirection(entry.name)}>{entry.name}</strong>
+                  <span dir="ltr" className="api-notebook-host">{origin(entry.baseUrl) ?? entry.baseUrl}</span>
+                  <span className="api-notebook-key-state">{keyStatus(entry)}</span>
+                </span>
+              </button>
+            </li>))}
+          </ul> : <p className="api-notebook-list-empty">{t('models:noConnections')}</p>}
+        </section>
+
+        {row ? <section className="model-workspace-detail api-notebook-detail" aria-labelledby={detailId}>
+          <div className="api-notebook-detail-nav">
+            <Button size="sm" variant="ghost" onClick={() => selectProvider('')}><List size={16} aria-hidden="true" />{t('models:notebookBack')}</Button>
+          </div>
+          <div className="api-notebook-detail-heading">
+            <div className="model-detail-head">
+              <ProviderLogo id={provider?.logo ?? row.id} name={row.name} />
+              <div className="min-w-0">
+                <h2 id={detailId} ref={headingRef} tabIndex={-1} dir={textDirection(connection?.name ?? row.name)}>{connection?.name ?? row.name}</h2>
+                {connection && <p className="api-notebook-caption"><bdi>{provider?.name ?? PRESETS.find(preset => preset.providerId === connection.providerId)?.name ?? connection.providerId}</bdi><span>{keyStatus(connection)}</span></p>}
+              </div>
+            </div>
+            {provider && <Button size="sm" variant="ghost" onClick={() => void act(async () => { await openUrl(provider.keyUrl ?? provider.officialUrl); })}>
               <ExternalLink size={15} aria-hidden="true" />{t(provider.requiresApiKey ? 'models:openKeyPortal' : 'models:openProvider')}
-            </Button>
-            <Tooltip text={contentText(provider.notes, lang)} />
-          </>}
-        </div>
-            <section className="space-y-2"><h3 className="font-bold">{t('models:note')}</h3>{noteEditing ? <><textarea aria-label={t('models:note')} className="vh-input w-full" rows={4} dir="auto" value={noteDraft} onChange={event => setNoteDraft(event.target.value)} /><div className="flex gap-2"><Button size="sm" onClick={() => setNoteEditing(false)}>{t('common:cancel')}</Button><Button size="sm" variant="primary" loading={busy} onClick={() => void act(async () => { setNotes(await ipc.providerNoteSave(row.id, noteDraft)); setNoteEditing(false); })}>{t('common:save')}</Button></div></> : <><p className="whitespace-pre-wrap" dir="auto">{notes[row.id] || t('models:noNote')}</p><Button size="sm" onClick={() => { setNoteDraft(notes[row.id] ?? ''); setNoteEditing(true); }}>{t('common:edit')}</Button></>}</section>
-            {row.connections.length > 0 && <section className="space-y-3"><h3 className="font-bold">{t('models:savedConnections')}</h3><div className="vh-record-list">{row.connections.map((connection) => {
-        const preset = PRESETS.find((p) => p.providerId === connection.providerId); const provider = providers.find((p) => p.id === catalogId(connection.providerId));
-        const officialModelList = connection.providerId === WORKERS_AI ? provider?.modelsDocUrl : undefined;
-        const compatibility = provider ? apps.flatMap((app) => { const status = provider.supportedApps[app.id]; return status && status !== 'unknown' ? [{ app, status }] : []; }) : [];
-        return <Card key={connection.id} className="space-y-4" data-testid={`connection-${connection.id}`}>
-          <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold" dir="auto">{connection.name}</h3><p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">{connection.modelId && <code dir="ltr" className="break-all">{connection.modelId}</code>}<span aria-hidden="true">·</span><span dir="ltr">{origin(connection.baseUrl)}</span></p><div className="mt-2 flex flex-wrap gap-2"><Badge tone="muted">{preset?.name ?? connection.providerId}</Badge><Badge tone={preset?.requiresKey === false || connection.hasKey ? 'success' : 'warning'}>{t(preset?.requiresKey === false ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing')}</Badge></div></div><div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button><Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'claude-code' }); }}>{t('models:manageClaude')}</Button><Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button><Button size="sm" variant="danger" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button></div></div>
-          {officialModelList ? (
-            <Button size="sm" disabled={busy} onClick={() => void act(async () => { await openUrl(officialModelList); })}>
-              <ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}
-            </Button>
-          ) : connection.providerId !== WORKERS_AI && (
-            <ModelLookup key={lookupRevisions[connection.id] ?? 0} initial={snapshots[connection.id]} load={() => ipc.providerConnectionModels(connection.id)} />
-          )}
-          <Disclosure title={t('ux:details')} className="vh-inline-disclosure">
-          <div className="grid gap-3 sm:grid-cols-2"><div className="min-w-0"><div className="text-sm text-muted">{t('models:baseUrl')}</div><div className="mt-1 flex items-start gap-2"><code dir="ltr" className="min-w-0 flex-1 break-all text-sm">{connection.baseUrl}</code><CopyButton text={connection.baseUrl} label={t('common:copy')} /></div></div><div className="min-w-0"><div className="text-sm text-muted">{t('models:modelId')}</div><div className="mt-1 flex items-start gap-2">{connection.modelId ? <><code dir="ltr" className="min-w-0 flex-1 break-all text-sm">{connection.modelId}</code><CopyButton text={connection.modelId} label={t('common:copy')} /></> : <span className="text-sm text-muted">{t('models:noModelSelected')}</span>}</div></div></div>
-          {connection.modelId && <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-medium">{t('models:whereToUse')}</summary><p className="mt-3 text-sm leading-7 text-muted">{t('models:manualSetup', { provider: preset?.name ?? connection.providerId, model: connection.modelId })}</p><ul className="mt-3 space-y-2 text-sm">{compatibility.length ? compatibility.map(({ app, status }) => <li key={app.id}><Link className="text-primary underline underline-offset-4" to={`/app/${app.id}`}>{app.name}</Link> — {t(`models:compatibilityStatus.${status}`)}</li>) : <li className="text-muted">{t('models:noVerifiedTools')}</li>}</ul></details>}
+            </Button>}
+          </div>
+          {!connection && provider && <p className="text-sm text-muted" dir={textDirection(contentText(provider.notes, lang))}>{contentText(provider.notes, lang)}</p>}
+
+          {connection && <div className="api-notebook-record" key={connection.id} data-testid={`connection-${connection.id}`}>
+            <dl className="api-notebook-fields-list">
+              <div><dt>{t('models:baseUrl')}</dt><dd><code dir="ltr">{connection.baseUrl}</code><CopyButton iconOnly text={connection.baseUrl} label={t('models:copyConnectionUrl')} /></dd></div>
+              <div><dt>{t('models:modelId')}</dt><dd>{connection.modelId
+                ? <><code dir="ltr">{connection.modelId}</code><CopyButton iconOnly text={connection.modelId} label={t('models:copyModelId')} /></>
+                : <span className="text-muted">{t('models:noModelSelected')}</span>}</dd></div>
+              <div><dt>{t('models:apiKey')}</dt><dd>{connection.hasKey
+                ? <><code dir="ltr" aria-label={t('models:keyStored')}>••••••••••••</code><Button size="sm" variant="ghost" aria-label={t('models:copyConnectionKey')} onClick={() => void act(async () => { await ipc.providerConnectionCopyKey(connection.id); setMessage(t('common:copied')); })}><Copy size={16} aria-hidden="true" /></Button></>
+                : <span className="text-muted">{keyStatus(connection)}</span>}</dd></div>
+            </dl>
+            <div className="api-notebook-actions">
+              <Button size="sm" disabled={busy || !connection.modelId.trim()} title={!connection.modelId.trim() ? t('models:testNeedsModel') : undefined} onClick={() => { setError(null); setTesting(connection); }}><Zap size={16} aria-hidden="true" />{t('models:testConnection')}</Button>
+              <Button size="sm" onClick={() => { setEditing(true); setDraft({ ...connection }); }}>{t('common:edit')}</Button>
+            </div>
+            {reports[connection.id] && <ConnectionReport report={reports[connection.id]!} />}
+
+            {officialModelList ? <Button size="sm" disabled={busy} onClick={() => void act(async () => { await openUrl(officialModelList); })}>
+                <ExternalLink size={15} aria-hidden="true" />{t('models:openOfficialModels')}
+              </Button> : connection.providerId !== WORKERS_AI && <ModelLookup key={lookupRevisions[connection.id] ?? 0}
+                initial={snapshots[connection.id]} load={() => ipc.providerConnectionModels(connection.id)} />}
+            <Disclosure title={t('models:notebookModelsAndApps')} className="api-notebook-disclosure">
+              <div className="api-notebook-actions">
+                <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'opencode' }); }}>{t('models:manageOpenCode')}</Button>
+                <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'chatgpt' }); }}>{t('models:manageCodex')}</Button>
+                <Button size="sm" onClick={() => { setError(null); setInstalling({ connection, appId: 'claude-code' }); }}>{t('models:manageClaude')}</Button>
+              </div>
+              {connection.modelId && <details>
+                <summary className="cursor-pointer text-sm font-medium">{t('models:whereToUse')}</summary>
+                <p className="mt-2 text-sm text-muted">{t('models:manualSetup', { provider: provider?.name ?? connection.providerId, model: connection.modelId })}</p>
+                <ul className="mt-2 space-y-2 text-sm">{compatibility.length ? compatibility.map(({ app, status }) => <li key={app.id}><Link className="vh-link" to={`/app/${app.id}`}>{app.name}</Link> · {t(`models:compatibilityStatus.${status}`)}</li>) : <li className="text-muted">{t('models:noVerifiedTools')}</li>}</ul>
+              </details>}
+            </Disclosure>
+          </div>}
+
+          <Disclosure key={row.id} title={t('models:note')} className="api-notebook-disclosure" onToggle={open => { if (!open) setNoteEditing(false); }}>
+            {noteEditing ? <>
+              <textarea aria-label={t('models:note')} className="vh-input w-full" rows={4} dir={textDirection(noteDraft)} value={noteDraft} onChange={event => setNoteDraft(event.target.value)} />
+              <div className="api-notebook-actions"><Button size="sm" onClick={() => setNoteEditing(false)}>{t('common:cancel')}</Button><Button size="sm" variant="primary" loading={busy} onClick={() => void act(async () => { setNotes(await ipc.providerNoteSave(row.id, noteDraft)); setNoteEditing(false); })}>{t('common:save')}</Button></div>
+            </> : <>
+              <p className="api-notebook-note" dir={textDirection(notes[row.id] || t('models:noNote'))}>{notes[row.id] || t('models:noNote')}</p>
+              <Button size="sm" onClick={() => { setNoteDraft(notes[row.id] ?? ''); setNoteEditing(true); }}>{t('common:edit')}</Button>
+            </>}
           </Disclosure>
-          {reports[connection.id] && <ConnectionReport report={reports[connection.id]!} />}
-        </Card>;
-      })}</div></section>}
-      </section>}
+          {connection && <div className="api-notebook-delete">
+            <Button size="sm" variant="ghost" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button>
+          </div>}
+        </section> : connections.length > 0 && <p className="api-notebook-prompt">{t('models:notebookSelectConnection')}</p>}
+      </div>
+      <Link className="vh-link api-notebook-app-link" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
     </>}
-    {draft && <ConnectionEditor key={draft.id} connection={draft} existing={editing} otherNames={connections.filter(item => item.id !== draft.id).map(item => item.name.trim())} onClose={() => setDraft(null)} onSaved={(saved, lookupChanged) => {
+    {adding && <Modal open compact title={t('models:suggestedProviders')} onClose={() => setAdding(false)}>
+      <ul className="model-workspace-list" data-testid="provider-list">
+        {suggested.map(item => <li key={item.id}>
+          <button type="button" className="model-provider-row" data-testid={`provider-${item.id}`} onClick={() => startNew(PRESETS.find(preset => catalogId(preset.providerId) === item.id)?.providerId)}>
+            <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
+            <span className="model-provider-body">
+              <bdi className="model-provider-name">{item.name}</bdi>
+              <span className="model-provider-meta">{costProviders.includes(item.id)
+                ? t(`models:providerCost.${item.id}`)
+                : t(item.id === 'ollama' ? 'models:filters.local' : item.id === 'cerebras' ? 'models:startingCredit' : `ux:${item.provider!.freeAccess}`)}</span>
+            </span>
+          </button>
+        </li>)}
+      </ul>
+      <div className="mt-4"><Button onClick={() => startNew()}>{t('models:customAppSetupAction')}</Button></div>
+    </Modal>}
+    {draft && <ConnectionEditor key={draft.id} connection={draft} existing={editing} otherNames={connections.filter(item => item.id !== draft.id).map(item => item.name.trim())} onClose={() => { setDraft(null); if (!editing) addButtonRef.current?.focus(); }} onSaved={(saved, lookupChanged) => {
       setConnections(saved);
       setAdding(false);
       const savedConnection = saved.find(item => item.id === draft.id);
-      if (savedConnection) selectProvider(savedConnection.providerId === 'custom' ? `custom:${savedConnection.baseUrl.replace(/\/$/, '')}` : catalogId(savedConnection.providerId));
+      if (savedConnection) selectProvider(savedConnection.providerId === 'custom' ? `custom:${savedConnection.baseUrl.replace(/\/$/, '')}` : catalogId(savedConnection.providerId), savedConnection.id);
       if (lookupChanged) {
         setSnapshots(({ [draft.id]: _, ...remaining }) => remaining);
         setLookupRevisions(current => ({ ...current, [draft.id]: (current[draft.id] ?? 0) + 1 }));
@@ -590,7 +691,7 @@ export function ModelsPage() {
       setReports({});
       setMessage(t('connectionsUx:connectionSaved'));
     }} />}
-    <Modal open={!!deleting} title={t('connectionsUx:deleteConnection')} onClose={() => setDeleting(null)} busy={busy}><p className="text-sm leading-7">{t('connectionsUx:deleteConnectionHint', { name: deleting?.name })}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setDeleting(null)}>{t('common:cancel')}</Button><Button variant="danger" loading={busy} onClick={() => void act(async () => { if (!deleting) return; setConnections(await ipc.providerConnectionDelete(deleting.id)); setReports((current) => { const next = { ...current }; delete next[deleting.id]; return next; }); setDeleting(null); setMessage(t('connectionsUx:connectionDeleted')); })}>{t('common:delete')}</Button></div></Modal>
+    <Modal open={!!deleting} title={t('connectionsUx:deleteConnection')} onClose={() => setDeleting(null)} busy={busy}><p className="text-sm leading-7">{t('connectionsUx:deleteConnectionHint', { name: deleting?.name })}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setDeleting(null)}>{t('common:cancel')}</Button><Button variant="danger" loading={busy} onClick={() => void act(async () => { if (!deleting) return; setConnections(await ipc.providerConnectionDelete(deleting.id)); if (connection?.id === deleting.id) selectProvider(''); setReports((current) => { const next = { ...current }; delete next[deleting.id]; return next; }); setDeleting(null); setMessage(t('connectionsUx:connectionDeleted')); })}>{t('common:delete')}</Button></div></Modal>
     <Modal open={!!testing} title={t('models:testConnection')} onClose={() => setTesting(null)} busy={busy}><p className="text-sm leading-7">{t('models:testConsent')}</p>{error != null && <ErrorNotice error={error} />}<div className="mt-5 flex justify-end gap-2"><Button disabled={busy} onClick={() => setTesting(null)}>{t('common:cancel')}</Button><Button variant="primary" loading={busy} onClick={() => void act(async () => { if (!testing) return; const report = await ipc.providerConnectionTest(testing.id); setReports((current) => ({ ...current, [testing.id]: report })); setTesting(null); })}>{t('common:confirm')}</Button></div></Modal>
     {installing && (installing.appId === 'claude-code' ? <ClaudeConnectionModal connection={installing.connection} onClose={() => setInstalling(null)} /> : <InstallOnAppModal connection={installing.connection} appId={installing.appId} onClose={() => setInstalling(null)} />)}
   </div>;

@@ -42,7 +42,7 @@ Connection metadata is kept in `%APPDATA%\com.ahmadkhanloo.vibehub\provider-conn
 
 Closing the window hides VibeHub in the Windows notification area. Select its tray icon to reopen it, or choose **Quit / خروج** from the tray menu to exit completely. The tray menu also lists one **· RTL** entry for every detected app that has an RTL launcher, so a Persian-text run is one click away without reopening the window; running apps are marked with a dot. VibeHub runs as a single instance — launching it again focuses the existing window. Tray interaction in the installed beta has not yet been independently verified.
 
-The latest stable release is [v0.4.6](https://github.com/ahmadkhanloo/VibeHub/releases/tag/v0.4.6). The screenshots below may show an earlier interface.
+The latest stable release is [v0.4.7](https://github.com/ahmadkhanloo/VibeHub/releases/tag/v0.4.7). The screenshots below may show an earlier interface.
 
 ## Screenshots
 

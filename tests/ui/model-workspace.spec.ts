@@ -10,21 +10,25 @@ for (const lang of ['en', 'fa']) {
     await mockNative(page, 'model-discovery', lang);
     await page.goto('/models?provider=nvidia-build');
     await expect(page.getByTestId('connection-nvidia-1')).toBeVisible();
-    await expect(page.getByTestId('connection-nvidia-2')).toBeVisible();
+    await expect(page.getByTestId('connection-row-nvidia-2')).toBeVisible();
     const detail = page.locator('.model-workspace-detail');
-    await detail.getByRole('button', { name: /^(Edit|ویرایش)$/ }).first().click();
+    const summary = detail.locator('summary').filter({ hasText: /^(My note|یادداشت من)$/ });
+    const note = detail.locator('details').filter({ has: page.locator('summary').filter({ hasText: /^(My note|یادداشت من)$/ }) });
+    await summary.click();
+    await note.getByRole('button', { name: /^(Edit|ویرایش)$/ }).click();
     await detail.locator('textarea').fill('NVIDIA note یادداشت');
     await detail.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
     await page.reload();
+    await summary.click();
     await expect(detail).toContainText('NVIDIA note یادداشت');
     await expect(page.getByTestId('connection-row-nvidia-1')).toBeVisible();
     await expect(page.getByTestId('connection-row-nvidia-2')).toBeVisible();
-    await detail.getByRole('button', { name: /^(Edit|ویرایش)$/ }).first().click();
+    await note.getByRole('button', { name: /^(Edit|ویرایش)$/ }).click();
     await detail.locator('textarea').fill('Updated note');
     await detail.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
     await expect(detail).toContainText('Updated note');
     await page.getByRole('button', { name: /^(Add connection|افزودن اتصال)$/ }).first().click();
-    await page.getByRole('button', { name: /^(Try a custom URL|آزمایش آدرس دلخواه)$/ }).click();
+    await page.getByRole('button', { name: /^(Add a custom API|افزودن API دلخواه)$/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.locator('input[id$="-url"]').fill('https://fixture.invalid/v1');
     await dialog.locator('input[id$="-model"]').fill('fixture-model');
@@ -42,7 +46,7 @@ test('provider choices open on demand at narrow widths', async ({ page }) => {
   await expect(page.getByTestId('provider-list')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   await page.getByTestId('provider-nvidia-build').click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('input[type="password"]')).toBeVisible();
 });
 
 test('provider links retain the detail view', async ({ page }) => {
@@ -58,7 +62,7 @@ test('editing a saved keyed connection reuses the vault key for its model list',
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api?provider=nvidia-build');
   const detail = page.locator('.model-workspace-detail');
-  // The card's Edit button opens the connection editor (the first Edit in the panel belongs to the note section).
+  // The card's Edit button opens the connection editor, independently of the note section.
   const card = page.getByTestId('connection-nvidia-1');
   await card.getByRole('button', { name: /^(Edit|ویرایش)$/ }).click();
   const dialog = page.getByRole('dialog');
@@ -98,3 +102,37 @@ test('adding two connections to the same provider creates distinct records', asy
   await expect(saved.getByText('Groq work')).toBeVisible();
   await expect(saved.getByText('Groq personal')).toBeVisible();
 });
+
+for (const language of ['fa', 'en']) {
+  test(`notebook selection fits each width and returns focus: ${language}`, async ({ page }) => {
+    const name = 'Gateway درگاه ' + 'نام‌بلند'.repeat(16);
+    await page.addInitScript(savedName => sessionStorage.setItem('vibehub.fixture.connections', JSON.stringify([
+      { id: 'long', providerId: 'nvidia', name: savedName, baseUrl: 'https://example.test/' + 'endpoint'.repeat(20), modelId: 'owner/' + 'model'.repeat(24), hasKey: true },
+    ])), name);
+    await mockNative(page, 'model-discovery', language);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/connections/api');
+    const list = page.getByTestId('saved-connections');
+    const entry = list.getByRole('button');
+    await entry.focus();
+    await page.keyboard.press('Enter');
+    const detail = page.getByTestId('connection-long');
+    const heading = page.getByRole('heading', { name, exact: true });
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveAttribute('dir', 'rtl');
+    await expect(list).toBeVisible();
+    await expect(detail).toBeVisible();
+    for (const width of [1280, 960, 390]) {
+      await page.setViewportSize({ width, height: 860 });
+      await expect.poll(() => page.locator('.api-notebook-layout').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
+    await expect(list).toBeHidden();
+    await expect(detail).toBeVisible();
+    await page.getByRole('button', { name: language === 'fa' ? 'بازگشت به اتصال‌ها' : 'Back to connections' }).click();
+    await expect(entry).toBeFocused();
+    await expect(detail).toHaveCount(0);
+    await page.goto('/connections/api?provider=nvidia-build&connection=missing');
+    await expect(list).toBeVisible();
+    await expect(detail).toHaveCount(0);
+  });
+}

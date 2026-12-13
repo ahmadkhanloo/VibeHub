@@ -186,7 +186,7 @@ export function VerificationBadge({
     </Badge>
   );
 }
-export function CopyButton({ text, label }: { text: string; label?: string }) {
+export function CopyButton({ text, label, iconOnly = false }: { text: string; label?: string; iconOnly?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -198,6 +198,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
         size="sm"
         variant="ghost"
         aria-label={label ?? t("common:copy")}
+        title={iconOnly ? label : undefined}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text);
@@ -215,7 +216,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
         ) : (
           <Copy size={15} aria-hidden="true" />
         )}
-        {label && <span>{copied ? t("common:copied") : label}</span>}
+        {label && !iconOnly && <span>{copied ? t("common:copied") : label}</span>}
       </Button>
       <span className="sr-only" role="status">
         {copied ? t("common:copied") : failed ? t("common:failed") : ""}
@@ -355,6 +356,7 @@ export function Modal({
   children,
   busy = false,
   footer,
+  compact = false,
 }: {
   open: boolean;
   title: string;
@@ -363,6 +365,7 @@ export function Modal({
   busy?: boolean;
   /** Rendered in a sticky footer bar so primary actions stay visible in long dialogs. */
   footer?: ReactNode;
+  compact?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -398,7 +401,7 @@ export function Modal({
         if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
         else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
       }}
-      className={"vh-dialog" + (footer != null ? " vh-dialog-footered" : "")}
+      className={"vh-dialog" + (compact ? " vh-dialog-compact" : "") + (footer != null ? " vh-dialog-footered" : "")}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) closeRef.current();

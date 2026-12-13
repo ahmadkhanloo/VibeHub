@@ -181,7 +181,7 @@ test("model editor retains Persian draft when changing locale", async ({
   await page.goto("/connections/api?view=providers");
   await page.getByRole("button", { name: "Add connection", exact: true }).click();
   await page
-    .getByRole("button", { name: "Try a custom URL", exact: true })
+    .getByRole("button", { name: "Add a custom API", exact: true })
     .click();
   await page.getByLabel("Display name").fill("اتصال آزمایشی");
   await page.evaluate(async () => {
@@ -189,7 +189,7 @@ test("model editor retains Persian draft when changing locale", async ({
     i18n.changeLanguage("fa");
   });
   await expect(page.getByLabel("نام دلخواه")).toHaveValue("اتصال آزمایشی");
-  await expect(page.getByLabel("نام دلخواه")).toHaveAttribute("dir", "auto");
+  await expect(page.getByLabel("نام دلخواه")).toHaveAttribute("dir", "rtl");
 });
 for (const scenario of ["ready", "empty", "failed", "partial"])
   test(
@@ -207,12 +207,9 @@ for (const scenario of ["ready", "empty", "failed", "partial"])
 test("dialogs cancel without writes and restore focus", async ({ page }) => {
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
-  await page.getByRole("button", { name: "Add connection", exact: true }).click();
-  const button = page.getByRole("button", {
-    name: "Try a custom URL",
-    exact: true,
-  });
+  const button = page.getByRole("button", { name: "Add connection", exact: true });
   await button.click();
+  await page.getByRole("button", { name: "Add a custom API", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
@@ -434,14 +431,14 @@ test("reset preferences is explicit and preserves native connection inventory", 
     ),
   ).toHaveLength(0);
 });
-test("single model deletion cancels without touching any connection", async ({
+test("connection deletion cancels without changing the saved connection", async ({
   page,
 }) => {
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
-  await page.getByTestId("connection-row-connection-local").getByRole("button", { name: "Details" }).click();
+  await page.getByTestId("connection-row-connection-local").getByRole("button").click();
   await page
-    .getByTestId("connection-connection-local")
+    .getByRole("region", { name: "Local Ollama" })
     .getByRole("button", { name: "Delete connection Local Ollama" })
     .click();
   await page
@@ -470,7 +467,7 @@ test("keyboard tabs follow RTL order and dialog Tab stays inside", async ({
   ).toHaveAttribute("aria-selected", "true");
   await page.goto("/connections/api?view=providers");
   await page.getByRole("button", { name: "افزودن اتصال", exact: true }).click();
-  await page.getByRole("button", { name: "آزمایش آدرس دلخواه", exact: true }).click();
+  await page.getByRole("button", { name: "افزودن API دلخواه", exact: true }).click();
   await expect(page.getByLabel("نام دلخواه")).toBeFocused();
   const dialog = page.getByRole("dialog");
   for (let i = 0; i < 12; i++) {

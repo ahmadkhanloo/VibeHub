@@ -8,13 +8,14 @@ test('free API presets are listed and Workers AI requires an account ID', async 
   await expect(page.getByTestId('provider-groq')).toBeVisible();
   await expect(page.getByTestId('provider-cloudflare-workers-ai')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Try a custom URL', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a custom API', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const provider = dialog.getByRole('combobox');
   const baseUrl = dialog.getByLabel('Base URL');
   await provider.selectOption('groq');
   await expect(baseUrl).toHaveValue('https://api.groq.com/openai/v1');
   await provider.selectOption('cloudflare-workers-ai');
+  await expect(dialog.getByRole('button', { name: 'Open official model list' })).toBeVisible();
   await expect(baseUrl).toHaveValue('https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1');
   await dialog.getByRole('button', { name: 'Save connection' }).click();
   await expect(baseUrl).toHaveAttribute('aria-invalid', 'true');
@@ -40,7 +41,7 @@ test('API test requires confirmation and unauthenticated local models do not cla
     };
   });
   await page.goto('/connections/api?view=providers');
-  await page.getByTestId('connection-row-connection-local').getByRole('button', { name: 'Details' }).click();
+  await page.getByTestId('connection-row-connection-local').getByRole('button').click();
   await page.getByRole('button',{name:'Test connection',exact:true}).click();
   expect(await page.evaluate(() => (window as any).__mock.calls.filter((c: any) => c.cmd === 'provider_connection_test').length)).toBe(0);
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -58,7 +59,7 @@ for (const lang of ['en', 'fa']) {
     await mockNative(page, 'model-discovery', lang);
     await page.goto('/connections/api?view=providers');
     await page.getByRole('button', { name: /^(Add connection|افزودن اتصال)$/ }).click();
-    await page.getByRole('button', { name: /^(Try a custom URL|آزمایش آدرس دلخواه)$/ }).click();
+    await page.getByRole('button', { name: /^(Add a custom API|افزودن API دلخواه)$/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('combobox')).toHaveValue('custom');
     const url = dialog.locator('input[id$="-url"]');
@@ -87,8 +88,9 @@ for (const lang of ['en', 'fa']) {
     await expect(dialog).toBeHidden();
     await page.reload();
 
-    await page.getByTestId('saved-connections').getByRole('button', { name: /^(Details|جزئیات)$/ }).last().click();
-    const card = page.locator('[data-testid^=connection-]').filter({ hasText: 'OpenAI-compatible' }).filter({ has: page.getByRole('button', { name: /Test connection|تست اتصال/ }) });
+    const card = page.locator('.api-notebook-record');
+    const models = card.getByText(/^(Models and apps|مدل‌ها و برنامه‌ها)$/);
+    await models.click();
     await expect(card.getByRole('button', { name: /Test connection|\u062a\u0633\u062a \u0627\u062a\u0635\u0627\u0644/ })).toBeDisabled();
     await card.getByRole('button', { name: get }).click();
     await expect(card.getByText('fixture-0', { exact: true })).toBeVisible();
@@ -108,6 +110,7 @@ for (const lang of ['en', 'fa']) {
       .map((call: any) => Object.keys(call.args)))).toEqual([['id'], ['id'], ['id']]);
     const savedTime = await card.locator('bdi').first().textContent();
     await page.reload();
+    await models.click();
     await expect(card.getByText('fixture-new', { exact: true })).toBeVisible();
     await expect(card.locator('bdi').first()).toHaveText(savedTime ?? '');
     await expect(card.getByRole('button', { name: refresh })).toBeVisible();

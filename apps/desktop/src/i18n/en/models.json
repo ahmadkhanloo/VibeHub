@@ -1,4 +1,10 @@
 {
+  "notebookBack": "Back to connections",
+  "notebookModelsAndApps": "Models and apps",
+  "notebookSelectConnection": "Select a connection to view its details.",
+  "copyConnectionUrl": "Copy base URL",
+  "copyModelId": "Copy model ID",
+  "copyConnectionKey": "Copy API key",
   "suggestedProviders": "Suggested providers",
   "startingCredit": "Starting credit",
   "title": "API notebook",

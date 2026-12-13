@@ -23,6 +23,7 @@ test('new tutorials arrive from the feed, survive offline reload and reject malf
   await page.goto('/guides/extensions');
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fixture Extension', exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'New tutorials and news have been downloaded.' })).toBeVisible();
   const before = await page.evaluate(() => localStorage.getItem('vibehub.content.v1'));
   await page.evaluate(() => { (window as any).__mock.badLearning = true; });
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
