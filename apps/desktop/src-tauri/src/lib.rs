@@ -265,13 +265,13 @@ async fn provider_connection_delete(app: tauri::AppHandle, id: String) -> Result
 }
 
 #[tauri::command]
-async fn provider_connection_installs(app: tauri::AppHandle, id: String) -> Result<Value> {
+async fn provider_connection_installs(app: tauri::AppHandle, id: String, app_id: Option<String>) -> Result<Value> {
     system::blocking(move || {
         let _lock = storage::SETTINGS_LOCK
             .lock()
             .map_err(|_| "Settings lock failed")?;
         let (connection, _) = model_list_connection(&app, &id)?;
-        app_provider_install::installs(&connection)
+        app_provider_install::installs_for(&connection, app_id.as_deref())
     })
     .await
 }
@@ -299,6 +299,7 @@ async fn provider_connection_uninstall(
     app: tauri::AppHandle,
     id: String,
     app_id: String,
+    model_id: Option<String>,
 ) -> Result<Value> {
     system::blocking(move || {
         let _lock = storage::SETTINGS_LOCK
@@ -309,7 +310,12 @@ async fn provider_connection_uninstall(
         let model = model_list_connection(&app, &id)
             .ok()
             .map(|(connection, _)| connection["modelId"].as_str().unwrap_or_default().to_string());
-        app_provider_install::uninstall(&app_id, &id, model.as_deref())?;
+        if let Some(model_id) = model_id {
+            if app_id != "opencode" { return Err("providerInstall:unsupportedApp".into()); }
+            app_provider_install::remove_model(&id, &model_id)?;
+        } else {
+            app_provider_install::uninstall(&app_id, &id, model.as_deref())?;
+        }
         Ok(json!({ "ok": true }))
     })
     .await

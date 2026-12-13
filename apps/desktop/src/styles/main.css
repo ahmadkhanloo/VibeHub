@@ -257,6 +257,10 @@ a.vh-app-identity:hover h2{color:var(--primary);}
 .vh-open-provider-head h3{font-weight:700;}
 .vh-open-provider-url{display:block;color:var(--muted);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate;}
 .vh-open-provider-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.vh-open-installed{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;min-width:0;}
+.vh-open-installed ul{max-height:210px;overflow:auto;border:1px solid var(--border);border-radius:8px;}
+.vh-open-installed li{padding:5px 10px;}
+.vh-open-installed li+li{border-top:1px solid var(--border);}
 .vh-open-models{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;}
 .vh-open-model-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.875rem;}
 .vh-open-model-controls>label{white-space:nowrap;}

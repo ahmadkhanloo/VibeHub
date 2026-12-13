@@ -59,7 +59,7 @@ claude --model "provider-model-id"
 }
 ```
 
-**也可以使用 VibeHub。** 在 0.4.3 版的 API 笔记本中保存地址、密钥和模型 ID，选择“在 OpenCode 或 Codex 中设置”，然后选择 OpenCode。Codex 需单独设置。密钥以明文写入目标配置文件，备份也可能包含密钥。
+**也可以使用 VibeHub。** 在 API 笔记本中保存地址和密钥，选择“管理 OpenCode”获取并添加一个或多个模型，也可移除已添加的模型。“管理 Codex”是独立操作，使用连接中保存的模型 ID。应用连接时，密钥以明文写入目标配置文件，备份也可能包含密钥。
 
 在启动 OpenCode 的进程中设置密钥。 CLI 示例：
 
