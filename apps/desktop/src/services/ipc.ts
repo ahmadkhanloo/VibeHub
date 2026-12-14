@@ -314,6 +314,7 @@ export interface CodexAccount {
   windows: { bucket: string; name: string; remaining: number | null; minutes: number | null; resetsAt: number | null }[];
 }
 export interface AccountsSnapshot {
+  cliActiveIds?: string[];
   previousId?: string | null;
   errorCode?: string | null;
   quotaBatchReady?: boolean; quotaBatchCode?: string | null;

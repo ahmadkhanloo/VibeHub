@@ -562,6 +562,7 @@ export function ModelsPage() {
       ? 'connectionsUx:noKeyNeeded' : connection.hasKey ? 'models:keyStored' : 'models:keyMissing',
   );
   const connection = activeConnection;
+  const creating = adding || Boolean(draft && !editing);
   const officialModelList = connection?.providerId === WORKERS_AI ? provider?.modelsDocUrl : undefined;
   const compatibility = provider ? apps.flatMap(app => {
     const status = provider.supportedApps[app.id];
@@ -574,7 +575,7 @@ export function ModelsPage() {
     {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
-      <div className="api-notebook-layout" data-detail={Boolean(row)} data-empty={!connections.length && !row}>
+      <div className="api-notebook-layout" hidden={creating} data-detail={Boolean(row)} data-empty={!connections.length && !row}>
         <section ref={listRef} className="api-notebook-list" aria-labelledby="saved-connections-title" data-testid="saved-connections">
           <div className="api-notebook-list-heading">
             <h2 ref={listHeadingRef} tabIndex={-1} id="saved-connections-title">{t('models:savedConnections')}</h2>
@@ -661,7 +662,7 @@ export function ModelsPage() {
           </div>}
         </section> : connections.length > 0 && <p className="api-notebook-prompt">{t('models:notebookSelectConnection')}</p>}
       </div>
-      <Link className="vh-link api-notebook-app-link" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
+      <Link className="vh-link api-notebook-app-link" hidden={creating} to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
     </>}
     {adding && <Modal open compact title={t('models:suggestedProviders')} onClose={() => setAdding(false)}>
       <ul className="model-workspace-list" data-testid="provider-list">

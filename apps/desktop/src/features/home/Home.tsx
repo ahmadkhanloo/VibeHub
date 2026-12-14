@@ -133,7 +133,7 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
     </>} />
     {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} showDetails onRetry={() => void ctx.refresh()} />}
     {!terminal && displayed.length > 1 && <p className="vh-reorder-hint">{t('tools:reorderShort')}</p>}
-    <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
+    <section ref={inventoryRef} className="vh-app-inventory" id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
       data-dragging={dragging ?? undefined}
       onDragStart={event => { if (!terminal) event.preventDefault(); }}
       onPointerDown={event => {
@@ -186,14 +186,14 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
         move(id, target - index);
       }}>
       {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards>
-        {showCodex && <InventoryRow data-testid="tool-codex-cli" actions={<>
+        {showCodex && <InventoryRow className={cliReady === false ? "vh-catalog-tile" : "vh-installed-tile"} data-testid="tool-codex-cli" actions={<>
           {cliReady === false
             ? <Link className="vh-button vh-button-secondary" to="/guides/chatgpt">{t('tools:installationGuide')}</Link>
             : <><RunTerminalButton command="codex" projectTitle="Codex" /><ChooseCodexAccountButton /></>}
           {control}
         </>}>
-          <Link className="vh-app-identity" to="/guides/chatgpt"><AppLogo appId="codex" name="Codex" size={32} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>
-          {cliReady === false && <p className="vh-app-summary">{t('tools:codexCliDescription')}</p>}
+          <Link className="vh-app-identity" to="/guides/chatgpt"><AppLogo appId="codex" name="Codex" size={48} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>
+          <p className="vh-app-summary">{t('tools:codexCliDescription')}</p>
         </InventoryRow>}
         {displayed.map((app, index) => {
           const tool = installed.get(app.id);

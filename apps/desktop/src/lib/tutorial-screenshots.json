@@ -609,5 +609,15 @@
     "height": 328,
     "sourceVersion": "Python 3.14",
     "captureDescription": "Python unittest passing after the arithmetic error is corrected, in PowerShell."
+  },
+  {
+    "id": "python-project-layout",
+    "file": "diagrams/python-project-layout.webp",
+    "sourcePage": "https://realpython.com/python-application-layouts/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-14",
+    "kind": "diagram",
+    "width": 960,
+    "height": 362
   }
 ]

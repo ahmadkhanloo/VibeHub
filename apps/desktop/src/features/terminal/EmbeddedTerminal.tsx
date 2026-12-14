@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
-import { Terminal } from '@xterm/xterm';
+import { Terminal, type ITheme } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { Buffer } from 'buffer';
 import { Relay } from './rtlfix/relay.mjs';
@@ -13,6 +13,33 @@ export interface TerminalTab {
   codexAccountId?: string;
   cwd?: string;
   themed: boolean;
+}
+
+const ANSI_THEME = {
+  light: {
+    black: '#333333', red: '#a82f36', green: '#306330', yellow: '#775500',
+    blue: '#2453a2', magenta: '#813e8f', cyan: '#21656c', white: '#53565d',
+    brightBlack: '#62666b', brightRed: '#ad2437', brightGreen: '#346c36', brightYellow: '#805600',
+    brightBlue: '#2458b2', brightMagenta: '#883e94', brightCyan: '#1b6874', brightWhite: '#303339',
+  },
+  dark: {
+    black: '#25282b', red: '#e68588', green: '#a0ca8d', yellow: '#e5c27b',
+    blue: '#8faeec', magenta: '#cba1db', cyan: '#8acbd0', white: '#d9dce2',
+    brightBlack: '#89919a', brightRed: '#f0a2a3', brightGreen: '#b3db9f', brightYellow: '#f0d496',
+    brightBlue: '#a6c5fa', brightMagenta: '#e2b8ea', brightCyan: '#a0dde1', brightWhite: '#f3f5f8',
+  },
+};
+
+function terminalColors(element: HTMLElement): ITheme {
+  const styles = getComputedStyle(element);
+  const background = styles.getPropertyValue('--terminal-background').trim();
+  const foreground = styles.getPropertyValue('--terminal-text').trim();
+  const accent = styles.getPropertyValue('--terminal-accent').trim();
+  return {
+    ...ANSI_THEME[document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'],
+    background, foreground, cursor: accent, cursorAccent: background,
+    selectionBackground: accent, selectionForeground: background,
+  };
 }
 
 export function TerminalSession({ onError, onExit, tab, visible }: { onError: (cause: unknown) => void; onExit: (id: number) => void; tab: TerminalTab; visible: boolean }) {
@@ -32,7 +59,17 @@ export function TerminalSession({ onError, onExit, tab, visible }: { onError: (c
       }).catch(report);
     };
     const pendingInput: string[] = [];
-    const term = new Terminal({ cursorBlink: true, fontFamily: 'VibeHub Nerd, Consolas, monospace', fontSize: 14, lineHeight: 1.2, theme: { background: '#0c1019', foreground: '#e3e8f4', cursor: '#b28aff', selectionBackground: '#7556af88' }, scrollback: 5000 });
+    const element = host.current;
+    const term = new Terminal({
+      cursorBlink: true, fontFamily: 'VibeHub Nerd, Consolas, monospace', fontSize: 14, lineHeight: 1.2,
+      theme: terminalColors(element), minimumContrastRatio: 4.5, scrollback: 5000,
+    });
+    let themeFrame = 0;
+    const themeObserver = new MutationObserver(() => {
+      cancelAnimationFrame(themeFrame);
+      themeFrame = requestAnimationFrame(() => { term.options.theme = terminalColors(element); });
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-theme', 'data-accent'] });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host.current);
@@ -102,7 +139,7 @@ export function TerminalSession({ onError, onExit, tab, visible }: { onError: (c
       report(cause);
     });
     return () => {
-      disposed = true; clearTimeout(flushTimer); resize.disconnect(); input.dispose(); term.dispose();
+      disposed = true; clearTimeout(flushTimer); resize.disconnect(); themeObserver.disconnect(); cancelAnimationFrame(themeFrame); input.dispose(); term.dispose();
       instance.current = null;
       void startup.then(async () => { if (started) await invoke('embedded_terminal_stop', { sessionId }); }).catch(report);
     };

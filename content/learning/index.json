@@ -637,6 +637,30 @@
       "contentPath": "content/learning/articles/programming-basics"
     },
     {
+      "id": "python-project-layout",
+      "category": "start",
+      "kind": "guide",
+      "order": 510,
+      "title": {
+        "fa": "ساختار پروژهٔ پایتون",
+        "en": "Python project layout",
+        "zh": "Python 项目结构"
+      },
+      "summary": {
+        "fa": "با مثال بودجه، جای کد و آزمون را مشخص کنید و بین چیدمان ساده و src/ انتخاب کنید.",
+        "en": "Use the budget exercise to place code and tests and choose between flat and src layouts.",
+        "zh": "以预算练习为例，安排代码与测试，选择扁平布局或 src 布局。"
+      },
+      "checkedAt": "2026-12-14",
+      "sourceUrl": "https://realpython.com/python-application-layouts/",
+      "relatedIds": [
+        "programming-basics",
+        "testing-basics",
+        "clean-code"
+      ],
+      "contentPath": "content/learning/articles/python-project-layout"
+    },
+    {
       "id": "testing-basics",
       "category": "testing",
       "kind": "guide",

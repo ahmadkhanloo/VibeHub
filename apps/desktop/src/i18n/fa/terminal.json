@@ -1,6 +1,17 @@
 {
   "title": "ترمینال و فارسی‌نویسی",
   "embedded": {
+    "actions": "اقدام‌ها",
+    "openSession": "باز کردن نشست",
+    "projectAndSettings": "پروژه و تنظیمات",
+    "closeTerminal": "بستن کامل ترمینال",
+    "closeAllSessions": "پایان همهٔ نشست‌ها",
+    "closeTerminalHint": "همهٔ نشست‌های ترمینال پایان می‌یابند و خروجی آن‌ها پاک می‌شود.",
+    "expandSessions": "باز کردن فهرست نشست‌ها",
+    "collapseSessions": "جمع‌کردن فهرست نشست‌ها",
+    "sessionFolder": "پوشهٔ آغاز نشست",
+    "sessionActive": "نشست فعال",
+    "sessionEnded": "نشست پایان یافته",
     "commands": "دستورهای مهم",
     "copyCommand": "کپی {{command}}",
     "quick": {

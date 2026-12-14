@@ -33,6 +33,7 @@
   "saved": "已保存的帐户",
   "empty": "没有保存的帐户",
   "emptyHint": "登录或导入您的本地 Codex 帐户即可开始。",
+  "activeInCli": "正在 Codex CLI 中运行",
   "active": "在本地 Codex 凭证中处于活动状态",
   "quotaUnknown": "配额信息未知。刷新检查一下。",
   "window": "{{minutes}} 分钟窗口",

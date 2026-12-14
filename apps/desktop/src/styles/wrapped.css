@@ -124,7 +124,6 @@
 @media (max-width: 575px) { .vh-helper-list .vh-tool-tile { flex-wrap: wrap; gap: 0; } .vh-helper-list .vh-tool-inline-actions { padding-block: 0 12px; } }
 .vh-app-logo { border-radius: 10px; }
 .vh-learning-nav, .vh-learning-collection, .vh-tool-card, .vh-dialog { border-radius: var(--r-surface); }
-.vh-terminal-drawer-header { background: var(--surface-alt); }
 
 /* In the default palette the bright lime is reserved for selected actions;
    darker green remains available for readable text on the light surface. */
@@ -149,33 +148,35 @@
   .vh-inventory-row, .vh-inventory-columns { padding-inline: 12px; }
 }
 
-/* Desktop app launch deck. Terminal tools keep their compact rows. */
-#inventory-desktop .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(17.5rem,calc((100% - 24px) / 3))),1fr));gap:12px;align-items:stretch;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-row,
-#inventory-desktop .vh-inventory-cards .vh-inventory-row:last-child,
-[dir='ltr'] #inventory-desktop .vh-inventory-cards .vh-inventory-row,
-[dir='ltr'] #inventory-desktop .vh-inventory-cards .vh-inventory-row:last-child{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:165px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-row:hover{border-color:var(--control-border);background:var(--surface);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item{display:flex;align-items:flex-start;width:100%;padding-inline-end:28px;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-more{position:absolute;inset-block-start:12px;inset-inline-end:12px;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-identity,
-#inventory-desktop .vh-inventory-cards .vh-installed-tile .vh-inventory-identity{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;}
-#inventory-desktop .vh-inventory-cards .vh-app-identity{min-height:48px;flex:none;}
-#inventory-desktop .vh-inventory-cards .vh-app-logo{border:1px solid var(--border);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-meta,
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-summary{margin-inline-start:0;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.55;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-actions{display:flex;max-width:none;width:100%;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--border);justify-content:flex-start;flex-wrap:wrap;}
-#inventory-desktop .vh-inventory-cards .vh-launch-compact{width:100%;}
-#inventory-desktop .vh-inventory-cards .vh-launch-actions{width:100%;justify-content:flex-start;}
-#inventory-desktop .vh-inventory-cards .vh-launch-actions>.vh-button-primary{flex:1;}
-#inventory-desktop .vh-inventory-cards .vh-account-button{margin-inline-start:auto;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-extra{margin:0;}
-@media(max-width:600px){#inventory-desktop .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
+/* Shared launch cards for desktop apps and terminal tools. */
+.vh-app-inventory .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(17.5rem,calc((100% - 24px) / 3))),1fr));gap:12px;align-items:stretch;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row,
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row:last-child,
+[dir='ltr'] .vh-app-inventory .vh-inventory-cards .vh-inventory-row,
+[dir='ltr'] .vh-app-inventory .vh-inventory-cards .vh-inventory-row:last-child{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:165px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row:hover{border-color:var(--control-border);background:var(--surface);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item{display:flex;align-items:flex-start;width:100%;}
+.vh-app-inventory .vh-inventory-item:has(.vh-inventory-more){padding-inline-end:28px;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-more{position:absolute;inset-block-start:12px;inset-inline-end:12px;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-identity,
+.vh-app-inventory .vh-inventory-cards .vh-installed-tile .vh-inventory-identity{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;}
+.vh-app-inventory .vh-inventory-cards .vh-app-identity{min-height:48px;flex:none;}
+.vh-app-inventory .vh-inventory-cards .vh-app-logo{border:1px solid var(--border);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-meta,
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-summary{margin-inline-start:0;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.55;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-actions{display:flex;max-width:none;width:100%;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--border);justify-content:flex-start;flex-wrap:wrap;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-compact{width:100%;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions{width:100%;justify-content:flex-start;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions>.vh-button-primary{flex:1;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions:has(.vh-account-button)>.vh-button-primary{flex:1 1 4.5rem;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions>.vh-account-button{flex:0 0 auto;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-extra{margin:0;}
+@media(max-width:600px){.vh-app-inventory .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
 @media(max-width:520px){
-  #inventory-desktop .vh-inventory-cards{grid-template-columns:minmax(0,1fr);}
-  #inventory-desktop .vh-inventory-cards .vh-inventory-item{width:auto;min-width:0;flex-basis:auto;}
-  #inventory-desktop .vh-inventory-cards .vh-inventory-actions,
-  #inventory-desktop .vh-inventory-cards .vh-launch-actions{min-width:0;max-width:100%;}
-  #inventory-desktop .vh-inventory-cards .vh-launch-actions{flex-wrap:wrap;}
+  .vh-app-inventory .vh-inventory-cards{grid-template-columns:minmax(0,1fr);}
+  .vh-app-inventory .vh-inventory-cards .vh-inventory-item{width:auto;min-width:0;flex-basis:auto;}
+  .vh-app-inventory .vh-inventory-cards .vh-inventory-actions,
+  .vh-app-inventory .vh-inventory-cards .vh-launch-actions{min-width:0;max-width:100%;}
+  .vh-app-inventory .vh-inventory-cards .vh-launch-actions{flex-wrap:wrap;}
 }

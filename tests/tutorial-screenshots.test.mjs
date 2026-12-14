@@ -5,17 +5,20 @@ import test from 'node:test';
 
 const root = resolve(import.meta.dirname, '..');
 
-test('tutorial screenshots have packaged WebP assets, source provenance and valid Markdown references', async () => {
+test('tutorial visuals have packaged WebP assets, source provenance and valid Markdown references', async () => {
   const entries = JSON.parse(await readFile(join(root, 'apps/desktop/src/lib/tutorial-screenshots.json'), 'utf8'));
   const files = new Set();
   for (const entry of entries) {
-    assert.match(entry.file, /^screenshots\/[a-z0-9-]+\.webp$/);
+    assert.match(entry.file, /^(?:screenshots|diagrams)\/[a-z0-9-]+\.webp$/);
     assert.ok(!files.has(entry.file), `Duplicate screenshot ${entry.file}`);
     files.add(entry.file);
     assert.equal(new URL(entry.sourcePage).protocol, 'https:');
     if (entry.kind === 'local-screenshot') {
       assert.equal(entry.sourceImage, null);
       assert.ok(entry.captureDescription?.trim(), 'A local capture needs a description of its environment');
+    } else if (entry.kind === 'diagram') {
+      assert.ok(entry.file.startsWith('diagrams/'));
+      assert.equal(entry.sourceImage, null);
     } else {
       assert.equal(new URL(entry.sourceImage).protocol, 'https:');
     }
@@ -33,15 +36,15 @@ test('tutorial screenshots have packaged WebP assets, source provenance and vali
       assert.doesNotMatch(text, /!\[(?:Educational workflow schematic|نقشهٔ آموزشی مسیر کار)/, name);
       for (const match of text.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)) {
         const asset = match[2].split('/tutorials/')[1];
-        if (!asset?.startsWith('screenshots/')) continue;
+        if (!asset || !/^(?:screenshots|diagrams)\//.test(asset)) continue;
         assert.ok(match[1].trim(), `Missing description in ${name}`);
-        assert.ok(files.has(asset), `Unregistered screenshot ${asset}`);
+        assert.ok(files.has(asset), `Unregistered tutorial visual ${asset}`);
         await readFile(resolve(root, folder, name, '..', match[2]));
         referenced.add(asset);
       }
     }
   }
-  assert.deepEqual(referenced, files, 'Every packaged screenshot should be used in a lesson');
+  assert.deepEqual(referenced, files, 'Every packaged tutorial visual should be used in a lesson');
 });
 
 test('the Claude Code handbook includes bilingual feature screenshots and official sources', async () => {

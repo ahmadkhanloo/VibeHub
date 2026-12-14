@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
-use tauri::{ipc::Channel, State};
+use tauri::{ipc::Channel, Emitter, State};
 
 struct Session {
     master: Box<dyn MasterPty + Send>,
@@ -20,6 +20,30 @@ impl Drop for Session {
 
 #[derive(Default)]
 pub struct TerminalState(Mutex<HashMap<u32, Session>>);
+
+static CODEX_SESSIONS: LazyLock<Mutex<HashMap<u32, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn codex_account_ids(sessions: &HashMap<u32, String>) -> Vec<String> {
+    let mut ids: Vec<_> = sessions.values().cloned().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+pub(crate) fn active_codex_account_ids() -> Vec<String> {
+    codex_account_ids(&CODEX_SESSIONS.lock().unwrap_or_else(|error| error.into_inner()))
+}
+
+fn update_codex_session(app: &tauri::AppHandle, session_id: u32, account_id: Option<String>) {
+    let mut sessions = CODEX_SESSIONS.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(id) = account_id {
+        sessions.insert(session_id, id);
+    } else {
+        sessions.remove(&session_id);
+    }
+    let _ = app.emit("codex-cli-sessions-changed", codex_account_ids(&sessions));
+}
 
 fn shell_command(command_text: Option<&str>, themed: bool, cwd: Option<&Path>) -> CommandBuilder {
     let mut command = CommandBuilder::new("powershell.exe");
@@ -52,11 +76,12 @@ pub async fn embedded_terminal_start(
     if cwd.is_some_and(|path| !path.is_absolute() || !path.is_dir()) {
         return Err("Project directory is unavailable".into());
     }
-    let (command, profile) = match codex_account_id {
+    let (command, profile) = match codex_account_id.clone() {
         Some(id) if command_text.is_none() => {
             let cwd = cwd.map(Path::to_path_buf);
+            let handle = app.clone();
             let (command, profile) = super::system::blocking(move || {
-                super::accounts::isolated_cli_command(&app, &id, cwd.as_deref())
+                super::accounts::isolated_cli_command(&handle, &id, cwd.as_deref())
             }).await?;
             (command, Some(profile))
         }
@@ -84,9 +109,15 @@ pub async fn embedded_terminal_start(
         }
     });
     let killer = child.clone_killer();
+    if let Some(account_id) = codex_account_id {
+        update_codex_session(&app, session_id, Some(account_id));
+    }
     std::thread::spawn(move || {
         let _ = child.wait();
         drop(profile);
+        if isolated {
+            update_codex_session(&app, session_id, None);
+        }
         // An empty message signals exit after the account lease is available again.
         let _ = exit_output.send(Vec::new());
     });

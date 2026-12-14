@@ -215,8 +215,10 @@ export function AppShell() {
       </a>
       <header className="vh-topbar" data-native={native || undefined}>
         <SearchButton />
-        <Button ref={terminalToggle} size="sm" variant={terminalOpen ? 'primary' : 'ghost'} className="vh-terminal-topbar-button" onClick={() => setTerminalOpen(value => !value)} aria-pressed={terminalOpen} aria-label={t('nav:terminal')} title={t('nav:terminal')}>
-          <Terminal size={16} aria-hidden="true" />{t('nav:terminal')}
+        <Button ref={terminalToggle} size="sm" variant={terminalOpen ? 'primary' : 'ghost'} className="vh-terminal-topbar-button"
+          onClick={() => setTerminalOpen(value => !value)} aria-expanded={terminalOpen}
+          aria-controls={terminalOpen ? 'terminal-drawer' : undefined} aria-label={t('nav:terminal')} title={t('nav:terminal')}>
+          <Terminal size={16} aria-hidden="true" /><span>{t('nav:terminal')}</span>
         </Button>
         <span className="vh-topbar-drag" data-tauri-drag-region aria-hidden="true" />
         <details className="vh-language-toggle" dir="ltr" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
@@ -297,7 +299,10 @@ export function AppShell() {
               </Suspense>
             </div>
           </main>
-          <TerminalDrawer open={terminalOpen} request={terminalRequest} onClose={() => { setTerminalOpen(false); terminalToggle.current?.focus(); }} />
+          <TerminalDrawer open={terminalOpen} request={terminalRequest} onClose={() => {
+            setTerminalOpen(false);
+            requestAnimationFrame(() => terminalToggle.current?.focus());
+          }} />
         </div>
       </div>
     </div>

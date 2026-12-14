@@ -25,8 +25,7 @@ export function InstalledAppCard({ app, tool, account, reorderable = false, orde
     <summary title={t('tools:moreAppActions', { name })} aria-label={t('tools:moreAppActions', { name })}><Ellipsis size={17} aria-hidden="true" /></summary>
     <div className="vh-inventory-menu-panel">{orderControls}<Button className="vh-inventory-remove" size="sm" variant="ghost" onClick={event => { event.currentTarget.closest('details')!.open = false; setRemoveError(null); setRemoveOpen(true); }}><Trash2 size={16} aria-hidden="true" />{t('tools:removeApp', { name })}</Button></div>
   </details>}</>} actions={<>
-    <LaunchControls id={id} name={name} compact runCliInTerminal={app.kind === 'cli_agent'} />
-    {account}
+    <LaunchControls id={id} name={name} compact runCliInTerminal={app.kind === 'cli_agent'} accountAction={account} />
     {app.kind !== 'cli_agent' && <>
       <Modal open={removeOpen} title={t('tools:removeApp', { name })} onClose={() => setRemoveOpen(false)}>
         <p>{t('tools:removeAppHint', { name })}</p>
@@ -37,7 +36,7 @@ export function InstalledAppCard({ app, tool, account, reorderable = false, orde
     </>}
   </>}>
     <Link className="vh-app-identity" to={`/app/${id}`} aria-label={t('prepare') + ' ' + name} title={tool.version ? name + ' · ' + tool.version : name}>
-      <AppLogo appId={id} name={name} size={reorderable ? 48 : 32} cli={app.kind === 'cli_agent'} />
+      <AppLogo appId={id} name={name} size={48} cli={app.kind === 'cli_agent'} />
       <div className="vh-app-name">
         <h2><bdi>{name}</bdi>{status && <span className="vh-inventory-status" role="status">{t(status)}</span>}</h2>
         {tool.version && <span className="vh-app-version"><bdi>{tool.version}</bdi></span>}
