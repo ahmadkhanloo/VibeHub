@@ -1,4 +1,8 @@
 {
+  "runAccountCli": "使用此账号运行 Codex CLI",
+  "chooseCliAccount": "选择 Codex CLI 账号",
+  "cliSessionTitle": "Codex CLI · {{name}}",
+  "runNamedCli": "以 {{name}} 身份运行 Codex CLI",
   "noActive": "没有活跃的已保存帐户",
   "savedCount": "{{total}} 已保存帐户",
   "manageAccounts": "管理账户",
@@ -50,6 +54,10 @@
   "switching": "关闭原来的应用程序，应用帐户并重新打开它......",
   "deleteConfirm": "从 VibeHub 中删除此已保存的帐户吗？保留本地登录的 Codex 会话。",
   "errors": {
+    "cliIsolationUnsupported": "请将 Codex CLI 更新到 0.160 或更高版本后，再启动独立账号。",
+    "cliDesktopAccount": "此账号已在桌面应用中使用。请为 CLI 选择其他账号。",
+    "cliInUse": "此账号正在 Codex CLI 会话中使用。请先关闭该会话。",
+    "cliLaunchFailed": "无法打开 Codex CLI 会话。",
     "cliMissing": "未找到支持的 Codex CLI。",
     "protocol": "应用服务返回了不受支持的响应。",
     "storage": "无法保存或读取帐户数据。",

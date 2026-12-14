@@ -9,12 +9,12 @@ use tauri::{ipc::Channel, State};
 struct Session {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
-    child: Box<dyn portable_pty::Child + Send + Sync>,
+    killer: Box<dyn portable_pty::ChildKiller + Send + Sync>,
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        let _ = self.killer.kill();
     }
 }
 
@@ -45,30 +45,52 @@ fn shell_command(command_text: Option<&str>, themed: bool, cwd: Option<&Path>) -
 
 #[tauri::command]
 pub async fn embedded_terminal_start(
-    state: State<'_, TerminalState>, session_id: u32, output: Channel<Vec<u8>>,
-    cols: u16, rows: u16, command_text: Option<String>, themed: bool, cwd: Option<String>,
+    app: tauri::AppHandle, state: State<'_, TerminalState>, session_id: u32, output: Channel<Vec<u8>>,
+    cols: u16, rows: u16, command_text: Option<String>, themed: bool, cwd: Option<String>, codex_account_id: Option<String>,
 ) -> Result<(), String> {
     let cwd = cwd.as_deref().map(Path::new);
     if cwd.is_some_and(|path| !path.is_absolute() || !path.is_dir()) {
         return Err("Project directory is unavailable".into());
     }
+    let (command, profile) = match codex_account_id {
+        Some(id) if command_text.is_none() => {
+            let cwd = cwd.map(Path::to_path_buf);
+            let (command, profile) = super::system::blocking(move || {
+                super::accounts::isolated_cli_command(&app, &id, cwd.as_deref())
+            }).await?;
+            (command, Some(profile))
+        }
+        Some(_) => return Err("accounts:configuration".into()),
+        None => (shell_command(command_text.as_deref(), themed, cwd), None),
+    };
     let mut sessions = state.0.lock().map_err(|e| e.to_string())?;
     if sessions.contains_key(&session_id) { return Err("Terminal is already open".into()); }
     let pair = native_pty_system().openpty(PtySize { rows: rows.max(2), cols: cols.max(2), pixel_width: 0, pixel_height: 0 }).map_err(|e| e.to_string())?;
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
-    let mut child = pair.slave.spawn_command(shell_command(command_text.as_deref(), themed, cwd)).map_err(|e| e.to_string())?;
+    let isolated = profile.is_some();
+    let mut child = pair.slave.spawn_command(command).map_err(|error| {
+        if isolated { "accounts:cliLaunchFailed".into() } else { error.to_string() }
+    })?;
     drop(pair.slave);
     let writer = pair.master.take_writer().map_err(|e| {
         let _ = child.kill();
         e.to_string()
     })?;
+    let exit_output = output.clone();
     std::thread::spawn(move || {
         let mut bytes = [0u8; 8192];
         while let Ok(n) = reader.read(&mut bytes) {
             if n == 0 || output.send(bytes[..n].to_vec()).is_err() { break; }
         }
     });
-    sessions.insert(session_id, Session { master: pair.master, writer, child });
+    let killer = child.clone_killer();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+        drop(profile);
+        // An empty message signals exit after the account lease is available again.
+        let _ = exit_output.send(Vec::new());
+    });
+    sessions.insert(session_id, Session { master: pair.master, writer, killer });
     Ok(())
 }
 

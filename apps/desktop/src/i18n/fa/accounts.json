@@ -1,4 +1,8 @@
 {
+  "runAccountCli": "اجرای Codex CLI با این حساب",
+  "chooseCliAccount": "انتخاب حساب Codex CLI",
+  "cliSessionTitle": "Codex CLI برای {{name}}",
+  "runNamedCli": "اجرای Codex CLI با حساب {{name}}",
   "noActive": "هیچ حساب ذخیره‌شده‌ای فعال نیست",
   "savedCount": "{{total}} حساب ذخیره‌شده",
   "manageAccounts": "مدیریت حساب‌ها",
@@ -50,6 +54,10 @@
   "switching": "اپ اصلی بسته می‌شود، حساب اعمال می‌شود و بعد اپ دوباره باز می‌شود…",
   "deleteConfirm": "این حساب ذخیره‌شده از وایب‌هاب حذف شود؟ نشست فعلی Codex محلی حفظ می‌شود.",
   "errors": {
+    "cliIsolationUnsupported": "برای اجرای حساب مستقل، Codex CLI را به نسخهٔ ۰٫۱۶۰ یا جدیدتر به‌روز کنید.",
+    "cliDesktopAccount": "این حساب در اپ دسکتاپ فعال است. برای CLI حساب دیگری را انتخاب کنید.",
+    "cliInUse": "این حساب در یک نشست Codex CLI در حال استفاده است. ابتدا آن نشست را ببندید.",
+    "cliLaunchFailed": "نشست Codex CLI باز نشد.",
     "cliMissing": "Codex CLI سازگار پیدا نشد.",
     "protocol": "پاسخ سرویس اپ با قالب پشتیبانی‌شده سازگار نیست.",
     "storage": "خواندن یا ذخیره اطلاعات حساب ممکن نشد.",

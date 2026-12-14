@@ -89,3 +89,72 @@ test('top bar terminal button opens and closes the bottom drawer', async ({ page
   await page.getByRole('button', { name: 'Collapse terminal' }).click();
   await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toHaveCount(0);
 });
+
+test('the accounts page and Codex CLI launcher open the selected account without switching desktop', async ({ page }) => {
+  await mockNative(page, 'ide-cli', 'en');
+  await page.addInitScript(() => {
+    const host = window as any, original = host.__TAURI_INTERNALS__.invoke;
+    host.isTauri = true;
+    host.__TAURI_INTERNALS__.transformCallback = () => 1;
+    host.__TAURI_INTERNALS__.metadata = { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } };
+    host.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
+      if (command === 'plugin:window|is_maximized') return false;
+      if (command === 'plugin:event|listen' || command === 'plugin:event|unlisten') return 1;
+      if (command === 'plugin:dialog|open') return 'C:/Projects/Codex sessions';
+      if (command === 'codex_accounts') {
+        host.__mock.calls.push({ cmd: command, args });
+        return {
+          cliReady: true,
+          activeId: 'account-desktop',
+          settings: { enabled: false, threshold: 1 },
+          accounts: [
+            { id: 'account-desktop', name: 'Desktop', windows: [] },
+            { id: 'account-cli', name: 'Work CLI', windows: [] },
+            { id: 'account-extra', name: 'Lab CLI', windows: [] },
+          ],
+        };
+      }
+      if (!command.startsWith('embedded_terminal_')) return original(command, args);
+      const { output, ...plain } = args;
+      host.__mock.calls.push({ cmd: command, args: plain });
+      return null;
+    };
+  });
+
+  await page.goto('/accounts?app=chatgpt');
+  const desktop = page.getByTestId('account-account-desktop');
+  const cli = page.getByTestId('account-account-cli');
+  const run = 'Run Codex CLI with this account';
+  await expect(desktop.getByRole('button', { name: run })).toBeDisabled();
+  await cli.getByRole('button', { name: run }).click();
+
+  const starts = () => page.evaluate(() => (window as any).__mock.calls
+    .filter((call: any) => call.cmd === 'embedded_terminal_start')
+    .map((call: any) => call.args));
+  const drawer = page.getByRole('region', { name: 'Built-in PowerShell terminal' });
+  await expect(drawer.getByRole('button', { name: 'Codex CLI · Work CLI' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(starts).toEqual([
+    expect.objectContaining({ codexAccountId: 'account-cli', commandText: null, cwd: 'C:/Projects/Codex sessions', themed: false }),
+  ]);
+  await expect(desktop).toHaveAttribute('data-active', 'true');
+
+  await drawer.getByRole('button', { name: 'Collapse terminal' }).click();
+  await cli.getByRole('button', { name: run }).click();
+  await expect(drawer.getByRole('button', { name: 'Codex CLI · Work CLI' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await starts()).toHaveLength(1);
+
+  await page.getByRole('link', { name: 'Terminal tools', exact: true }).click();
+  await page.getByTestId('tool-codex-cli').getByRole('button', { name: 'Choose a Codex CLI account' }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a Codex CLI account' });
+  await expect(picker.getByRole('button', { name: 'Run Codex CLI as Desktop' })).toBeDisabled();
+  await picker.getByRole('button', { name: 'Run Codex CLI as Lab CLI' }).click();
+  await expect(drawer.getByRole('button', { name: 'Codex CLI · Lab CLI' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(starts).toEqual([
+    expect.objectContaining({ codexAccountId: 'account-cli', commandText: null }),
+    expect.objectContaining({ codexAccountId: 'account-extra', commandText: null }),
+  ]);
+  await drawer.getByRole('button', { name: 'End active session' }).click();
+  await expect(drawer.getByRole('button', { name: 'Codex CLI · Work CLI' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => (window as any).__mock.calls.filter((call: any) =>
+    call.cmd === 'codex_accounts' && call.args.action !== 'list'))).toEqual([]);
+});

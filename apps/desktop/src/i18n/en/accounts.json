@@ -1,4 +1,8 @@
 {
+  "runAccountCli": "Run Codex CLI with this account",
+  "chooseCliAccount": "Choose a Codex CLI account",
+  "cliSessionTitle": "Codex CLI · {{name}}",
+  "runNamedCli": "Run Codex CLI as {{name}}",
   "noActive": "No active saved account",
   "savedCount": "{{total}} saved accounts",
   "manageAccounts": "Manage accounts",
@@ -50,6 +54,10 @@
   "switching": "Closing the original app, applying the account and reopening it…",
   "deleteConfirm": "Remove this saved account from VibeHub? The local signed-in Codex session is kept.",
   "errors": {
+    "cliIsolationUnsupported": "Update Codex CLI to version 0.160 or newer to launch an independent account.",
+    "cliDesktopAccount": "This account is active in the desktop app. Choose a different account for CLI.",
+    "cliInUse": "This account is in use in a Codex CLI session. Close that session first.",
+    "cliLaunchFailed": "Could not open the Codex CLI session.",
     "cliMissing": "Supported Codex CLI was not found.",
     "protocol": "The app service returned an unsupported response.",
     "storage": "Account data could not be saved or read.",

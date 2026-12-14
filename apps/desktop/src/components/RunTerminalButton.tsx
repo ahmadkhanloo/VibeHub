@@ -8,7 +8,22 @@ interface RunRequest {
   projectTitle?: string;
 }
 
-export type TerminalRequest = RunRequest | { showCommands: true };
+interface CodexAccountRequest {
+  codexAccount: { id: string; name: string };
+}
+
+export type TerminalRequest = RunRequest | CodexAccountRequest | { showCommands: true } | { chooseCodexAccount: true };
+
+export function openCodexAccountTerminal(id: string, name: string) {
+  window.dispatchEvent(new CustomEvent<TerminalRequest>('vibehub:open-terminal', { detail: { codexAccount: { id, name } } }));
+}
+
+export function ChooseCodexAccountButton() {
+  const { t } = useTranslation('accounts');
+  return <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new CustomEvent<TerminalRequest>('vibehub:open-terminal', { detail: { chooseCodexAccount: true } }))}>
+    {t('chooseCliAccount')}
+  </Button>;
+}
 
 export function ShowTerminalCommandsButton() {
   const { t } = useTranslation('terminal');
