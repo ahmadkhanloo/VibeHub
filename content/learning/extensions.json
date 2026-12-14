@@ -310,7 +310,7 @@
     "order": 10,
     "name": "GitHub",
     "kind": "plugin",
-    "source": "https://github.com/github/github-mcp-server",
+    "source": "https://github.com/openai/plugins/blob/main/plugins/github/README.md",
     "checked": "2026-10-27",
     "summary": {
       "en": "Work with repositories, issues and pull requests.",
@@ -348,7 +348,7 @@
     "order": 20,
     "name": "Figma",
     "kind": "plugin",
-    "source": "https://github.com/openai/plugins/tree/main/plugins/figma",
+    "source": "https://github.com/openai/plugins/blob/main/plugins/figma/README.md",
     "checked": "2026-10-27",
     "summary": {
       "en": "Use design context and supported Figma workflows.",
@@ -439,8 +439,8 @@
       "en": "Installed Harness. The plugin only reads local session stats; no tokens or network."
     },
     "install": {
-      "fa": "دستورهای عمومی در مقالهٔ افزونه‌های Harness: dsh plugin --profile desktop add dsh-context به‌روزرسانی: dsh plugin --profile desktop update dsh-context@latest از داخل برنامه هم در Plugin Market با جست‌وجوی dsh-context نصب می‌شود.",
-      "en": "Shared commands live in the Harness plugins guide: dsh plugin --profile desktop add dsh-context Update with: dsh plugin --profile desktop update dsh-context@latest Inside the app, install from Plugin Market by searching dsh-context."
+      "en": "Run the installation command shown below for the DSH web profile. Follow the source guide for the desktop host.",
+      "fa": "دستور زیر را برای پروفایل وب DSH اجرا کنید. برای میزبان دسکتاپ راهنمای منبع را دنبال کنید."
     },
     "use": {
       "fa": "پس از نصب و بازکردن دوبارهٔ Harness، دستور /context را در گفتگو بزنید؛ پانل Context را از نوار کناری باز کنید و برای زیرایجنت‌ها تب Fleet را ببینید.",
@@ -477,8 +477,8 @@
       "en": "A helper model in the Harness model list. The material is sent to that model's provider; its terms and privacy apply to the content."
     },
     "install": {
-      "fa": "دستورهای عمومی در مقالهٔ افزونه‌های Harness: dsh plugin --profile desktop add github:q8atnight/dsh-squeeze",
-      "en": "Shared commands live in the Harness plugins guide: dsh plugin --profile desktop add github:q8atnight/dsh-squeeze"
+      "en": "Ask the DSH agent to install the release bundle https://github.com/q8atnight/dsh-squeeze/releases/download/v2.1.0/dsh-squeeze-2.1.0.tgz with its plugin manager.",
+      "fa": "از ایجنت DSH بخواهید بستهٔ انتشار https://github.com/q8atnight/dsh-squeeze/releases/download/v2.1.0/dsh-squeeze-2.1.0.tgz را با مدیر پلاگین نصب کند."
     },
     "use": {
       "fa": "در تنظیمات افزونه مدل پیش‌فرض و تا دو مدل دیگر با لقب (مثل quick و careful) و سطح تفکر تعیین کنید؛ سپس بخواهید ایجنت دربارهٔ یک URL یا فایل squeeze را با پرسش مشخص صدا بزند: squeeze url: <لینک> prompt: <پرسش>. خط وضعیت مدل پاسخ‌دهنده، زمان و حجم منبع را نشان می‌دهد.",
@@ -515,8 +515,8 @@
       "en": "Node.js 18+ with npx and an installed Chrome or Chromium. The first start downloads @playwright/mcp via npx (30-60s)."
     },
     "install": {
-      "fa": "دستورهای عمومی در مقالهٔ افزونه‌های Harness: dsh plugin --profile desktop add github:akash-digitavision/dsh-playwright از داخل برنامه هم در Plugin Market با جست‌وجوی dsh-playwright.",
-      "en": "Shared commands live in the Harness plugins guide: dsh plugin --profile desktop add github:akash-digitavision/dsh-playwright Inside the app, search dsh-playwright in Plugin Market."
+      "en": "Run the installation command shown below for the DSH web profile. Follow the source guide for the desktop host.",
+      "fa": "دستور زیر را برای پروفایل وب DSH اجرا کنید. برای میزبان دسکتاپ راهنمای منبع را دنبال کنید."
     },
     "use": {
       "fa": "از ایجنت بخواهید با browser_navigate صفحه‌ای را باز و با browser_snapshot اسنپ‌شات بگیرد؛ ابزارها با پیشوند mcp__playwright__ در دسترس‌اند و browser_click و browser_type روی عناصر همان اسنپ‌شات کار می‌کنند.",
@@ -553,8 +553,8 @@
       "en": "Batch assessment runs with the current session's model and spends tokens and quota. The plugin's conversation history is AES-256-GCM encrypted under ~/.dsh-workspace-hygiene/private; the password is never stored."
     },
     "install": {
-      "fa": "دستورهای عمومی در مقالهٔ افزونه‌های Harness: dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene",
-      "en": "Shared commands live in the Harness plugins guide: dsh plugin --profile desktop add github:taoshi1999/dsh-workspace-hygiene"
+      "en": "Run the installation command shown below for the DSH web profile. Follow the source guide for the desktop host.",
+      "fa": "دستور زیر را برای پروفایل وب DSH اجرا کنید. برای میزبان دسکتاپ راهنمای منبع را دنبال کنید."
     },
     "use": {
       "fa": "پانل افزونه را باز کنید و Refresh بزنید؛ برای هر فایل پیشنهاد نگه‌داشتن (با نام و پوشهٔ پیشنهادی)، حذف یا بی‌تصمیمی می‌آید و می‌پذیرید، ویرایش یا رد می‌کنید. در حالت automatic پیشنهادها در پایان هر دور می‌آید؛ ابزار ثبت‌شدهٔ ایجنت هم workspace_hygiene_review است.",
@@ -629,8 +629,8 @@
       "en": "Free lanes rely on per-egress-IP public quota; one real 429 opens a multi-hour wait window. Request bodies go to the lane's provider; not suitable for sensitive work."
     },
     "install": {
-      "fa": "نسخهٔ پین‌شدهٔ مستندشده در README: dsh plugin --profile web add @ebony-vinyl/dsh-our-free-model@2.8.5 دستورهای عمومی نصب و حذف در مقالهٔ افزونه‌های Harness.",
-      "en": "The README's pinned install: dsh plugin --profile web add @ebony-vinyl/dsh-our-free-model@2.8.5 Shared commands live in the Harness plugins guide."
+      "en": "Run the installation command shown below for the DSH web profile. Follow the source guide for the desktop host.",
+      "fa": "دستور زیر را برای پروفایل وب DSH اجرا کنید. برای میزبان دسکتاپ راهنمای منبع را دنبال کنید."
     },
     "use": {
       "fa": "پس از نصب و بازکردن دوبارهٔ Harness، لاین‌ها در انتخاب‌گر مدل ظاهر می‌شوند. در کنسول افزونه وضعیت لاین‌ها، داشبورد مصرف و لاگ‌ها را ببینید؛ «تلاش پس از تغییر خروجی» پنجرهٔ 429 را می‌بندد، «تست خروجی» اتصال را بی‌هزینه می‌سنجد و برای هر لاین می‌توان پروکسی خروجی http/https/socks5 گذاشت.",
@@ -643,6 +643,44 @@
     "troubleshoot": {
       "fa": "اگر مدلی نبود، پنجرهٔ سهمیهٔ همان لاین را بررسی و با تغییر خروجی یک‌بار تلاش کنید؛ کانال‌های حساب به ورود همان سرویس وابسته‌اند و می‌توانند قطع شوند. افزونهٔ شخص ثالث است؛ منبع و تغییرهای نسخه را مرور کنید و سهمیهٔ رایگان، API رایگان نامحدود نیست.",
       "en": "If a model is missing, check that lane's quota window and retry once after changing egress; account channels depend on that service's login and can go offline. It is third-party; review the source and release notes, and remember free quota is not unlimited free API."
+    }
+  },
+  {
+    "id": "emil-skills",
+    "topic": "ui",
+    "level": "beginner",
+    "order": 15,
+    "name": "Emil Kowalski Skills",
+    "kind": "skill",
+    "source": "https://github.com/emilkowalski/skills",
+    "checked": "2026-12-14",
+    "summary": {
+      "fa": "راهنماهای طراحی رابط و ساخت و بازبینی انیمیشن برای ایجنت‌ها.",
+      "en": "Design and animation skills for building and reviewing interfaces."
+    },
+    "compatibility": {
+      "fa": "ایجنت‌های پشتیبانی‌شده توسط skills CLI و Claude Code.",
+      "en": "Agents supported by the skills CLI and Claude Code."
+    },
+    "prerequisites": {
+      "fa": "Node.js نسخهٔ 22.20 یا بالاتر و npm برای اجرای npx.",
+      "en": "Node.js 22.20 or newer and npm for npx."
+    },
+    "install": {
+      "fa": "دستور نصب مجموعه را در ترمینال اجرا کنید و اسکیل‌ها و ایجنت موردنظر را انتخاب کنید. در Claude Code می‌توانید marketplace و پلاگین emil را نیز نصب کنید.",
+      "en": "Run the installation command in a terminal and select skills and agents. Claude Code also supports the emil marketplace plugin."
+    },
+    "use": {
+      "fa": "برای راهنمای هر اسکیل به https://aiforui.dev/skills مراجعه کنید.",
+      "en": "See https://aiforui.dev/skills for individual skill guides."
+    },
+    "remove": {
+      "fa": "اسکیل‌ها را از مسیر نصب میزبان حذف کنید.",
+      "en": "Remove skills from the host installation location."
+    },
+    "troubleshoot": {
+      "fa": "وجود Node.js و دسترسی ایجنت به مسیر اسکیل‌ها را بررسی کنید.",
+      "en": "Check Node.js and the agent skill path."
     }
   }
 ]

@@ -251,6 +251,8 @@ export const ipc = {
 
 /** Machine-level facts about the helper tools the workspace advertises. */
 export interface ToolchainStatus {
+  personalSkills?: Record<string, string[]>;
+  emilHosts?: string[];
   repowise: { installed: boolean; version: string | null };
   browsers: { edge: boolean; chrome: boolean };
   plugins: { superpowers: boolean };

@@ -912,9 +912,27 @@ try {
             $uiuxProMax = [bool](& $skillPresent 'ui-ux-pro-max')
             $unslop = [bool](& $skillPresent 'unslop')
             $stageshow = [bool](& $skillPresent 'stageshow')
+            # Report personal skill folders by host. Project folders and plugin caches
+            # require a project or host context and are intentionally not inferred.
+            $skillRoots = @{
+                agents = '.agents\skills'; codex = '.codex\skills';
+                claude = '.claude\skills'; zcode = '.zcode\skills'
+            }
+            $skillIds = @('frontend-design','webapp-testing','pdf','docx','xlsx','pptx','skill-creator')
+            $personalSkills = @{}
+            foreach ($id in $skillIds) {
+                $personalSkills[$id] = @($skillRoots.Keys | Where-Object {
+                    Test-Path -LiteralPath (Join-Path $env:USERPROFILE (Join-Path $skillRoots[$_] "$id\SKILL.md"))
+                })
+            }
+            $emilHosts = @($skillRoots.Keys | Where-Object {
+                Test-Path -LiteralPath (Join-Path $env:USERPROFILE (Join-Path $skillRoots[$_] 'emil-design-eng\SKILL.md'))
+            })
             # DSH counts as present when either its profile home or its CLI exists.
             $dsh = (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.dsh')) -or [bool](Get-Command dsh -ErrorAction SilentlyContinue)
             @{
+                personalSkills = $personalSkills
+                emilHosts = $emilHosts
                 repowise = $repowise
                 browsers = @{
                     # Playwright's config can reuse an installed browser instead of

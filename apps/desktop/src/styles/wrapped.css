@@ -180,3 +180,20 @@
   .vh-app-inventory .vh-inventory-cards .vh-launch-actions{min-width:0;max-width:100%;}
   .vh-app-inventory .vh-inventory-cards .vh-launch-actions{flex-wrap:wrap;}
 }
+
+.vh-helper-list .vh-tool-tile { align-items: stretch; flex-direction: column; gap: 0; }
+.vh-helper-list .vh-tool-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 0 12px; }
+.vh-helper-status { display: inline-block; margin-block-start: 6px; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: var(--surface-alt); color: var(--muted); }
+.vh-helper-status.is-installed { color: #167347; background: #d9f4e4; }
+.vh-helper-status.is-missing { color: #8a4b00; background: #fff0cc; }
+
+.vh-helper-details summary { cursor: pointer; list-style: none; }
+.vh-helper-details summary::-webkit-details-marker { display: none; }
+.vh-helper-detail-body { display: grid; gap: 10px; padding: 0 16px 16px; overflow-wrap: anywhere; }
+
+.vh-helper-list { align-items: start; }
+.vh-helper-details summary { position: relative; padding-inline-end: 40px; }
+.vh-helper-details summary::after { content: '⌄'; position: absolute; inset-inline-end: 16px; top: 14px; color: var(--muted); font-size: 18px; }
+.vh-helper-details[open] summary::after { transform: rotate(180deg); }
+.vh-helper-detail-body { font-weight: 400; }
+.vh-helper-detail-body code { white-space: pre-wrap; overflow-wrap: anywhere; }
