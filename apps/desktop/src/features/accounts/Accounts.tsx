@@ -1,9 +1,10 @@
-import { Ellipsis, RefreshCw, Settings2 } from 'lucide-react';
+import { Ellipsis, RefreshCw, Settings2, Terminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Card, EmptyState, ErrorNotice, Input, Modal, Spinner, Toggle } from '@/components/ui';
 import { ipc, type AccountsAction, type AccountsSnapshot, type CodexAccount } from '@/services/ipc';
+import { openCodexAccountTerminal } from '@/components/RunTerminalButton';
 import { contentLanguage } from '@/lib/content-language';
 
 function SubscriptionTiming({ value }: { value: string }) {
@@ -264,6 +265,11 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
           </div>)}</dl>}
           <div className="vh-account-actions flex gap-2">
             <Button size="sm" disabled={busy || !data.cliReady} onClick={() => void act('refresh', { id: account.id })}>{t('refresh')}</Button>
+            <Button size="sm" onClick={() => openCodexAccountTerminal(account.id, account.name)}
+              disabled={busy || !data.cliReady || data.loginPending || account.id === data.activeId || accountError === 'loginRequired'}
+              title={account.id === data.activeId ? t('errors.cliDesktopAccount') : undefined}>
+              <Terminal size={16} aria-hidden="true" />{t('runAccountCli')}
+            </Button>
             {account.id !== pending?.id && <Button variant="primary" disabled={busy || !data.cliReady} onClick={() => void act('switch', { id: account.id })}>{t(account.id === data.activeId ? 'applyAccount' : 'switch')}</Button>}
           </div>
         </Card>;

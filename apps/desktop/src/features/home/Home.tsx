@@ -7,7 +7,7 @@ import { useCatalog } from '@/lib/catalog';
 import { AppLogo } from '@/components/AppLogo';
 import { CatalogRow } from '@/components/CatalogRow';
 import { InstalledAppCard } from '@/components/InstalledAppCard';
-import { RunTerminalButton } from '@/components/RunTerminalButton';
+import { ChooseCodexAccountButton, RunTerminalButton } from '@/components/RunTerminalButton';
 import { HELPER_CATEGORIES, HelperCatalogGuide, ToolCards, useToolchainStatus } from '@/components/ToolCards';
 import { InventoryList, InventoryRow } from '@/components/Inventory';
 import { Button, EmptyState, ErrorNotice, PageHeader, Spinner } from '@/components/ui';
@@ -189,7 +189,7 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
         {showCodex && <InventoryRow data-testid="tool-codex-cli" actions={<>
           {cliReady === false
             ? <Link className="vh-button vh-button-secondary" to="/guides/chatgpt">{t('tools:installationGuide')}</Link>
-            : <RunTerminalButton command="codex" projectTitle="Codex" />}
+            : <><RunTerminalButton command="codex" projectTitle="Codex" /><ChooseCodexAccountButton /></>}
           {control}
         </>}>
           <Link className="vh-app-identity" to="/guides/chatgpt"><AppLogo appId="codex" name="Codex" size={32} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>

@@ -21,6 +21,14 @@ use tauri_plugin_notification::NotificationExt;
 /// Account flows depend on the app-server protocol, not the marketing version:
 /// any CLI at or above this floor is accepted, older builds are refused.
 const SUPPORTED: &str = "0.148.0";
+const ISOLATED_CLI_MIN: (u64, u64, u64) = (0, 160, 0);
+const ISOLATED_AUTH_ARGS: [&str; 4] = [
+    "-c",
+    "cli_auth_credentials_store=\"keyring\"",
+    "--enable",
+    "secret_auth_storage",
+];
+const CLI_AUTH_OVERRIDES: [&str; 3] = ["OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN"];
 const DEFAULT_THRESHOLD: f64 = 1.0;
 static BROKER: Mutex<Option<Broker>> = Mutex::new(None);
 // The accounts page polls `list` every 15s and each poll used to re-probe the
@@ -52,7 +60,7 @@ fn error_code(reason: &str) -> String {
             "loginRequired" | "network" | "timeout" | "requestFailed" | "protocol" |
             "externalChanged" | "unsupportedVersion" | "configuration" | "storage" |
             "vault" | "busy" | "desktopAmbiguous" | "rateLimited" | "accessDenied" |
-            "quotaAuthRejected"
+            "quotaAuthRejected" | "cliInUse"
         ) => code.to_owned(),
         _ => "requestFailed".to_owned(),
     }
@@ -150,12 +158,7 @@ impl Rpc {
         let mut command = Command::new(binary);
         command.args(["app-server", "--listen", "stdio://"]);
         if isolated {
-            command.args([
-                "-c",
-                "cli_auth_credentials_store=\"keyring\"",
-                "--enable",
-                "secret_auth_storage",
-            ]);
+            command.args(ISOLATED_AUTH_ARGS);
         }
         command
             .env("CODEX_HOME", home)
@@ -164,7 +167,7 @@ impl Rpc {
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         // A shell's API key or access-token override must never select a different account.
-        for key in ["OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN"] {
+        for key in CLI_AUTH_OVERRIDES {
             command.env_remove(key);
         }
         if let Some(url) = proxy["proxyUrl"].as_str() {
@@ -355,6 +358,18 @@ fn global_home() -> Result<PathBuf> {
         .map(|p| PathBuf::from(p).join(".codex"))
         .ok_or_else(|| err("storage"))
 }
+fn profile_lease(home: &Path) -> Result<fs::File> {
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(home.join("profile.lock"))
+        .map_err(|_| err("storage"))?;
+    file.try_lock().map_err(|_| err("cliInUse"))?;
+    Ok(file)
+}
+
 fn keyring_entry(home: &Path) -> Result<keyring::Entry> {
     let canonical = home.canonicalize().map_err(|_| err("storage"))?;
     let digest = format!(
@@ -694,6 +709,56 @@ impl Broker {
             &self.proxy,
         )
     }
+    fn isolated_cli(&self, id: &str, cwd: Option<&Path>, proxy: &Value) -> Result<(portable_pty::CommandBuilder, fs::File)> {
+        self.index(id)?;
+        let cli = self.cli.as_ref().ok_or_else(|| err("cliMissing"))?;
+        if cli.version < ISOLATED_CLI_MIN {
+            return Err(err("cliIsolationUnsupported"));
+        }
+        if self.login.is_some() {
+            return Err(err("busy"));
+        }
+        let desktop = read_global(&self.global)?;
+        if self.state["activeId"] == id || identity(&desktop).is_ok_and(|(active, _)| active == id) {
+            return Err(err("cliDesktopAccount"));
+        }
+        let home = self.home(id)?;
+        if !home.is_dir() {
+            return Err(err("loginRequired"));
+        }
+        let canonical = home.canonicalize().map_err(|_| err("storage"))?;
+        if canonical.parent() != Some(self.root.canonicalize().map_err(|_| err("storage"))?.as_path())
+            || self.global.canonicalize().is_ok_and(|global| global == canonical)
+        {
+            return Err(err("configuration"));
+        }
+        let profile = profile_lease(&home)?;
+        let auth = read_vault(&home)?.ok_or_else(|| err("loginRequired"))?;
+        if identity(&auth)?.0 != id {
+            return Err(err("externalChanged"));
+        }
+        let mut command = portable_pty::CommandBuilder::new(&cli.path);
+        command.args(ISOLATED_AUTH_ARGS);
+        // A shared daemon can have a different account cached even when CODEX_HOME is set.
+        command.arg("--no-daemon");
+        command.env("CODEX_HOME", &home);
+        command.env("TERM", "xterm-256color");
+        command.cwd(cwd.unwrap_or(&home));
+        for key in CLI_AUTH_OVERRIDES {
+            command.env_remove(key);
+        }
+        if let Some(url) = proxy["proxyUrl"].as_str() {
+            for key in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"] {
+                command.env(key, url);
+            }
+            command.env("NO_PROXY", "localhost,127.0.0.1,::1");
+        } else if proxy["direct"] == true {
+            for key in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"] {
+                command.env_remove(key);
+            }
+        }
+        Ok((command, profile))
+    }
     fn reconcile(&mut self) -> Result<bool> {
         if !self.global.is_dir() {
             return Ok(false);
@@ -706,6 +771,14 @@ impl Broker {
         let id = identity(&auth).ok().map(|x| x.0);
         // A token refresh rewrites auth.json without changing the account; only a
         // different identity is an external change the user must review.
+        let _profile = match id.as_deref().filter(|id| self.index(id).is_ok()) {
+            Some(id) => {
+                let home = self.home(id)?;
+                fs::create_dir_all(&home).map_err(|_| err("storage"))?;
+                Some(profile_lease(&home)?)
+            }
+            None => None,
+        };
         let same_account = id
             .as_deref()
             .is_some_and(|current| self.state["activeIdentity"].as_str() == Some(current));
@@ -750,6 +823,7 @@ impl Broker {
         }
         let home = self.home(&id)?;
         fs::create_dir_all(&home).map_err(|_| err("storage"))?;
+        let _profile = profile_lease(&home)?;
         write_vault(&home, &auth)?;
         if self.index(&id).is_err() {
             let name: String = if name.trim().is_empty() {
@@ -864,6 +938,9 @@ impl Broker {
         } else {
             self.home(id)?
         };
+        let profile_home = self.home(id)?;
+        fs::create_dir_all(&profile_home).map_err(|_| err("storage"))?;
+        let _profile = profile_lease(&profile_home)?;
         let mut quota_error: Option<String> = None;
         let result: Result<()> = (|| {
             let read_auth = || {
@@ -936,7 +1013,9 @@ impl Broker {
         if self.desktop["ambiguous"] == true {
             return Err(err("desktopAmbiguous"));
         }
-        let next = read_vault(&self.home(id)?)?.ok_or_else(|| err("loginRequired"))?;
+        let home = self.home(id)?;
+        let _profile = profile_lease(&home)?;
+        let next = read_vault(&home)?.ok_or_else(|| err("loginRequired"))?;
         if identity(&next)?.0 != id {
             return Err(err("externalChanged"));
         }
@@ -1369,6 +1448,18 @@ fn candidate(state: &Value, timestamp: i64) -> Option<String> {
     best.and_then(|(a, _)| a["id"].as_str().map(str::to_owned))
 }
 
+pub fn isolated_cli_command(app: &tauri::AppHandle, id: &str, cwd: Option<&Path>) -> Result<(portable_pty::CommandBuilder, fs::File)> {
+    let mut guard = BROKER.try_lock().map_err(|_| err("busy"))?;
+    if guard.is_none() {
+        *guard = Some(Broker::new(app)?);
+    }
+    let broker = guard.as_mut().unwrap();
+    let _lease = broker.lease()?;
+    broker.reload()?;
+    let proxy = super::launch_request(app, "chatgpt", None).map_err(|_| err("configuration"))?;
+    broker.isolated_cli(id, cwd, &proxy)
+}
+
 pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Value> {
     // ponytail: one broker serializes at most 16 local accounts; split locks if parallel refresh is needed.
     let mut guard = BROKER.try_lock().map_err(|_| err("busy"))?;
@@ -1429,6 +1520,9 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
             }
             let target_id = if let Some(id) = payload["id"].as_str() {
                 broker.index(id)?;
+                let home = broker.home(id)?;
+                fs::create_dir_all(&home).map_err(|_| err("storage"))?;
+                let _profile = profile_lease(&home)?;
                 Some(id.to_owned())
             } else if broker.state["accounts"].as_array().unwrap().len() >= 16 {
                 return Err(err("tooMany"));
@@ -1554,7 +1648,9 @@ pub fn handle(app: &tauri::AppHandle, action: &str, payload: Value) -> Result<Va
         "delete" => {
             let id = payload["id"].as_str().unwrap_or("");
             let i = broker.index(id)?;
-            delete_vault(&broker.home(id)?)?;
+            let home = broker.home(id)?;
+            let _profile = profile_lease(&home)?;
+            delete_vault(&home)?;
             broker.state["accounts"].as_array_mut().unwrap().remove(i);
             if broker.state["activeId"] == id {
                 broker.state["activeId"] = Value::Null;
@@ -1683,6 +1779,56 @@ mod tests {
         let claims = URL_SAFE_NO_PAD.encode(json!({"sub":"fixture","email":"fixture@example.invalid","https://api.openai.com/auth":{"chatgpt_account_id":workspace,"chatgpt_plan_type":"plus"}}).to_string());
         json!({"tokens":{"account_id":workspace,"id_token":format!("e30.{claims}.e30"),"access_token":"synthetic-access","refresh_token":"synthetic-refresh"},"last_refresh":"2026-10-27T00:00:00Z"})
     }
+    #[test]
+    fn isolated_launch_uses_only_the_chosen_account_home_and_protects_it() {
+        let global = Sandbox::new();
+        let profiles = Sandbox::new();
+        let project = Sandbox::new();
+        let desktop = synthetic_auth("desktop");
+        let selected = synthetic_auth("selected");
+        let desktop_id = identity(&desktop).unwrap().0;
+        let selected_id = identity(&selected).unwrap().0;
+        storage::write(&global.0.join("auth.json"), &desktop).unwrap();
+        let broker = Broker {
+            path: profiles.0.join("accounts.json"),
+            root: profiles.0.clone(),
+            global: global.0.clone(),
+            cli: Some(Cli { path: PathBuf::from("codex.exe"), version: ISOLATED_CLI_MIN }),
+            cli_broken: false,
+            state: json!({"accounts":[{"id":desktop_id},{"id":selected_id}],"activeId":desktop_id}),
+            login: None,
+            proxy: json!({}),
+            desktop: json!({}),
+            cleaned_orphans: true,
+        };
+        let profile = Sandbox(broker.home(&selected_id).unwrap());
+        fs::create_dir_all(&profile.0).unwrap();
+        write_vault(&profile.0, &selected).unwrap();
+        let state_before = broker.state.clone();
+        let desktop_before = fs::read(global.0.join("auth.json")).unwrap();
+        let (command, lease) = broker.isolated_cli(&selected_id, Some(&project.0), &json!({})).unwrap();
+        assert_eq!(command.get_env("CODEX_HOME"), Some(profile.0.as_os_str()));
+        assert_eq!(command.get_cwd().map(|dir| dir.as_os_str()), Some(project.0.as_os_str()));
+        assert_eq!(command.get_argv()[0], "codex.exe");
+        assert!(command.get_argv().iter().any(|arg| arg == "--no-daemon"));
+        assert!(command.get_argv().iter().any(|arg| arg == "secret_auth_storage"));
+        assert!(command.get_argv().iter().any(|arg| arg == "cli_auth_credentials_store=\"keyring\""));
+        for key in CLI_AUTH_OVERRIDES {
+            assert!(command.get_env(key).is_none());
+        }
+        assert_eq!(broker.isolated_cli(&selected_id, None, &json!({})).err(), Some(err("cliInUse")));
+        assert_eq!(broker.isolated_cli(&desktop_id, None, &json!({})).err(), Some(err("cliDesktopAccount")));
+        assert_eq!(broker.isolated_cli("account-not-saved", None, &json!({})).err(), Some(err("unknownAccount")));
+        assert_eq!(broker.state, state_before);
+        assert_eq!(fs::read(global.0.join("auth.json")).unwrap(), desktop_before);
+        assert_eq!(read_vault(&profile.0).unwrap(), Some(selected));
+        assert!(!profile.0.join("auth.json").exists());
+        drop(lease);
+        assert!(broker.isolated_cli(&selected_id, None, &json!({})).is_ok());
+        write_vault(&profile.0, &desktop).unwrap();
+        assert_eq!(broker.isolated_cli(&selected_id, None, &json!({})).err(), Some(err("externalChanged")));
+    }
+
     #[test]
     fn json_import_validates_schema_size_and_never_echoes_secrets() {
         let auth = synthetic_auth("json");

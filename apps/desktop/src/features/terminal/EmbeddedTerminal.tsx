@@ -10,11 +10,12 @@ export interface TerminalTab {
   id: number;
   title: string;
   command?: string;
+  codexAccountId?: string;
   cwd?: string;
   themed: boolean;
 }
 
-export function TerminalSession({ onError, tab, visible }: { onError: (cause: unknown) => void; tab: TerminalTab; visible: boolean }) {
+export function TerminalSession({ onError, onExit, tab, visible }: { onError: (cause: unknown) => void; onExit: (id: number) => void; tab: TerminalTab; visible: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<Terminal>(null);
   const errorHandler = useRef(onError);
@@ -66,6 +67,10 @@ export function TerminalSession({ onError, tab, visible }: { onError: (cause: un
     const output = new Channel<number[]>();
     output.onmessage = bytes => {
       if (disposed) return;
+      if (!bytes.length) {
+        onExit(sessionId);
+        return;
+      }
       if (relayFailed) { term.write(new Uint8Array(bytes)); return; }
       try {
         const rendered = relay.push(Buffer.from(bytes));
@@ -87,18 +92,21 @@ export function TerminalSession({ onError, tab, visible }: { onError: (cause: un
     const startup = Promise.resolve().then(async () => {
       if (disposed) return;
       const initialSize = size;
-      await invoke('embedded_terminal_start', { sessionId, output, ...initialSize, commandText: tab.command ?? null, cwd: tab.cwd ?? null, themed: tab.themed });
+      await invoke('embedded_terminal_start', { sessionId, output, ...initialSize, commandText: tab.command ?? null, cwd: tab.cwd ?? null, themed: tab.themed, ...(tab.codexAccountId ? { codexAccountId: tab.codexAccountId } : {}) });
       started = true;
       if (disposed) return;
       if (size !== initialSize) void invoke('embedded_terminal_resize', { sessionId, ...size }).catch(report);
       if (pendingInput.length) send(pendingInput.splice(0).join(''));
-    }).catch(report);
+    }).catch(cause => {
+      if (!disposed) onExit(sessionId);
+      report(cause);
+    });
     return () => {
       disposed = true; clearTimeout(flushTimer); resize.disconnect(); input.dispose(); term.dispose();
       instance.current = null;
       void startup.then(async () => { if (started) await invoke('embedded_terminal_stop', { sessionId }); }).catch(report);
     };
-  }, [tab]);
+  }, [tab, onExit]);
   useEffect(() => {
     if (visible) instance.current?.focus();
   }, [visible]);
