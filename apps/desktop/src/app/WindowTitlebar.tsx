@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauri } from '@tauri-apps/api/core';
-import { Minus, Square, X } from 'lucide-react';
+import { Copy, Minus, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 /** The custom window chrome exists only inside the Tauri window, never in the browser preview. */
@@ -21,19 +21,34 @@ export function WindowControls() {
   useEffect(() => {
     if (!native) return;
     const window = getCurrentWindow();
+    let disposed = false;
     let unlisten: (() => void) | undefined;
-    void window.isMaximized().then(setMaximized);
-    void window.onResized(() => void window.isMaximized().then(setMaximized)).then(fn => { unlisten = fn; });
-    return () => unlisten?.();
+    const syncMaximized = async () => {
+      const current = await window.isMaximized();
+      if (!disposed) setMaximized(current);
+    };
+    void syncMaximized().catch(console.error);
+    void window.onResized(() => void syncMaximized().catch(console.error)).then(fn => {
+      if (disposed) fn();
+      else unlisten = fn;
+    }).catch(console.error);
+    return () => { disposed = true; unlisten?.(); };
   }, [native]);
 
   if (!native) return null;
   const window = getCurrentWindow();
+  const maximizeLabel = t(maximized ? 'windowRestore' : 'windowMaximize');
   return (
     <div className="vh-window-controls" onDoubleClick={event => event.stopPropagation()}>
-      <button type="button" aria-label={t('windowMinimize')} onClick={() => void window.minimize()}><Minus size={15} aria-hidden="true" /></button>
-      <button type="button" aria-label={t(maximized ? 'windowRestore' : 'windowMaximize')} onClick={() => void window.toggleMaximize()}><Square size={13} aria-hidden="true" /></button>
-      <button type="button" className="vh-window-close" aria-label={t('windowClose')} onClick={() => void window.close()}><X size={16} aria-hidden="true" /></button>
+      <button type="button" title={t('windowMinimize')} aria-label={t('windowMinimize')} onClick={() => void window.minimize()}>
+        <Minus size={15} aria-hidden="true" />
+      </button>
+      <button type="button" title={maximizeLabel} aria-label={maximizeLabel} onClick={() => void window.toggleMaximize().then(async () => setMaximized(await window.isMaximized())).catch(console.error)}>
+        {maximized ? <Copy size={13} aria-hidden="true" /> : <Square size={13} aria-hidden="true" />}
+      </button>
+      <button type="button" className="vh-window-close" title={t('windowClose')} aria-label={t('windowClose')} onClick={() => void window.close()}>
+        <X size={16} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -44,8 +59,8 @@ export function WindowDragStrip() {
   if (!native) return null;
   const window = getCurrentWindow();
   return (
-    <div className="vh-drag-strip" data-tauri-drag-region onDoubleClick={() => void window.toggleMaximize()}>
-      <span className="vh-drag-strip-spacer" data-tauri-drag-region aria-hidden="true" />
+    <div className="vh-drag-strip">
+      <span className="vh-drag-strip-spacer" data-tauri-drag-region aria-hidden="true" onDoubleClick={() => void window.toggleMaximize()} />
       <WindowControls />
     </div>
   );

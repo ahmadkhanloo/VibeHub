@@ -9,7 +9,7 @@ import { openCodexAccountTerminal, type TerminalRequest } from '@/components/Run
 import { ipc, type AccountsSnapshot } from '@/services/ipc';
 import { contentLanguage } from '@/lib/content-language';
 import { Tooltip } from '@/components/Tooltip';
-import { Button, CopyButton, ErrorNotice, Modal } from '@/components/ui';
+import { Badge, Button, CopyButton, ErrorNotice, Modal } from '@/components/ui';
 import { TerminalSession, type TerminalTab } from './EmbeddedTerminal';
 
 let nextTab = 1;
@@ -324,18 +324,31 @@ export function TerminalDrawer({ open, request, onClose }: {
         : !accountSnapshot ? <p role="status">{t('common:loading')}</p>
         : <>
           {!accountSnapshot.cliReady && <p className="text-sm">{t('accounts:errors.cliMissing')}</p>}
-          <ul className="space-y-2">
-            {accountSnapshot.accounts.map(account => <li key={account.id} className="flex flex-wrap items-center justify-between gap-2">
-              <bdi className="break-all">{account.name}</bdi>
-              <Button size="sm" disabled={!accountSnapshot.cliReady || accountSnapshot.loginPending || accountSnapshot.activeId === account.id || (account.errorCode || account.error) === 'loginRequired'}
-                aria-label={t('accounts:runNamedCli', { name: account.name })}
-                onClick={() => { setAccountPicker(false); openCodexAccountTerminal(account.id, account.name); }}>
-                {accountSnapshot.activeId === account.id ? t('accounts:active') : t('accounts:runAccountCli')}
-              </Button>
-            </li>)}
+          <ul className="vh-cli-account-list">
+            {accountSnapshot.accounts.map(account => {
+              const isDefault = accountSnapshot.activeId === account.id;
+              const cliActive = accountSnapshot.cliActiveIds?.includes(account.id);
+              const launchLabel = t('accounts:runNamedCli', { name: account.name });
+              return <li key={account.id} className="vh-cli-account-row">
+                <div className="vh-cli-account-avatar" aria-hidden="true"><UserRound size={17} /></div>
+                <div className="vh-cli-account-identity">
+                  <strong><bdi>{account.name}</bdi></strong>
+                  {(isDefault || cliActive) && <div className="vh-cli-account-status">
+                    {isDefault && <Badge tone="primary">{t('accounts:active')}</Badge>}
+                    {cliActive && <Badge tone="success">{t('accounts:activeInCli')}</Badge>}
+                  </div>}
+                </div>
+                <Button size="sm" variant="secondary" className="vh-cli-account-run"
+                  disabled={!accountSnapshot.cliReady || accountSnapshot.loginPending || isDefault || (account.errorCode || account.error) === 'loginRequired'}
+                  aria-label={launchLabel} title={isDefault ? t('accounts:errors.cliDesktopAccount') : launchLabel}
+                  onClick={() => { setAccountPicker(false); openCodexAccountTerminal(account.id, account.name); }}>
+                  <TerminalSquare size={15} aria-hidden="true" />{t('accounts:runAccountCli')}
+                </Button>
+              </li>;
+            })}
           </ul>
           {!accountSnapshot.accounts.length && <p className="text-sm">{t('accounts:empty')}</p>}
-          <Link className="vh-link mt-3 inline-block" to="/accounts?app=chatgpt" onClick={() => setAccountPicker(false)}>{t('accounts:title')}</Link>
+          <Link className="vh-link vh-cli-account-manage" to="/accounts?app=chatgpt" onClick={() => setAccountPicker(false)}>{t('accounts:manageAccounts')}</Link>
         </>}
     </Modal>
   </section>;

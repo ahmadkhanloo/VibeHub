@@ -197,3 +197,108 @@
 .vh-helper-details[open] summary::after { transform: rotate(180deg); }
 .vh-helper-detail-body { font-weight: 400; }
 .vh-helper-detail-body code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.vh-window-controls { z-index: 1; }
+.vh-window-controls button { flex: 0 0 46px; }
+.vh-window-controls button:focus-visible { outline-offset: -3px; }
+
+.vh-cli-account-list {
+  border: 1px solid var(--border);
+  border-radius: var(--r-surface);
+}
+.vh-cli-account-list:empty { display: none; }
+.vh-cli-account-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+}
+.vh-cli-account-row + .vh-cli-account-row { border-block-start: 1px solid var(--border); }
+.vh-cli-account-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--r-control);
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.vh-cli-account-identity { display: grid; min-inline-size: 0; gap: var(--s-1); overflow-wrap: anywhere; }
+.vh-cli-account-status { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.vh-cli-account-run { max-inline-size: 10rem; white-space: normal; }
+.vh-cli-account-manage { display: inline-flex; min-block-size: 36px; align-items: center; }
+@media (max-width: 440px) {
+  .vh-cli-account-row { grid-template-columns: auto minmax(0, 1fr); }
+  .vh-cli-account-run { grid-column: 2; justify-self: start; }
+}
+
+/* Shared popup geometry, using the active theme's existing tokens. */
+.vh-dialog {
+  --dialog-gutter: var(--s-6);
+  border-radius: var(--r-overlay);
+}
+.vh-dialog > header {
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--dialog-gutter);
+}
+.vh-dialog > header h2 {
+  min-inline-size: 0;
+  font-size: var(--text-xl);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vh-dialog > header > button {
+  flex-shrink: 0;
+}
+.vh-dialog > div {
+  padding: var(--s-5) var(--dialog-gutter) var(--dialog-gutter);
+  overflow-wrap: anywhere;
+}
+.vh-dialog.vh-dialog-footered > .vh-dialog-footer {
+  padding: var(--s-3) var(--dialog-gutter);
+}
+.vh-dialog .vh-input {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.vh-dialog[open],
+.vh-dialog.vh-dialog-footered > .vh-dialog-body {
+  overscroll-behavior: contain;
+}
+@media (max-width: 575px) {
+  .vh-dialog { --dialog-gutter: var(--s-4); }
+}
+
+.vh-inventory-menu-panel {
+  padding: var(--s-1);
+  border-radius: var(--r-surface);
+  box-shadow: var(--shadow-overlay);
+}
+.vh-inventory-more .vh-inventory-menu-panel {
+  min-inline-size: min(10rem, calc(100vw - 2rem));
+  max-inline-size: min(19rem, calc(100vw - 2rem));
+}
+.vh-inventory-menu-panel .vh-inventory-remove {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+
+.model-editor-label, .model-editor-presets, .model-editor-key-link,
+.model-editor-footer, .model-editor-save, .model-editor-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.model-editor-label { justify-content: space-between; }
+.model-editor-presets .vh-button { min-height: 28px; padding: 2px var(--s-2); }
+.model-editor-key-link { color: var(--primary); font-size: var(--text-sm); }
+.model-editor-key-link:hover { text-decoration: underline; }
+
+.model-editor-footer { flex: 1 1 100%; }
+.model-editor-save { margin-inline-start: auto; }
+.model-editor-confirm { flex: 1 1 100%; }
+.model-editor-confirm p { flex: 1 1 16rem; font-size: var(--text-sm); }
