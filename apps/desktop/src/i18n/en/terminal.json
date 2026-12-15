@@ -1,6 +1,18 @@
 {
   "title": "Terminal & Persian text",
   "embedded": {
+    "resize": "Resize terminal height",
+    "actions": "Terminal actions",
+    "openSession": "Open a session",
+    "projectAndSettings": "Project and settings",
+    "closeTerminal": "Close terminal",
+    "closeAllSessions": "Close all sessions",
+    "closeTerminalHint": "All terminal sessions will end and their output will be cleared.",
+    "expandSessions": "Expand session list",
+    "collapseSessions": "Collapse session list",
+    "sessionFolder": "Session starting folder",
+    "sessionActive": "Active session",
+    "sessionEnded": "Session ended",
     "commands": "Essential commands",
     "copyCommand": "Copy {{command}}",
     "quick": {

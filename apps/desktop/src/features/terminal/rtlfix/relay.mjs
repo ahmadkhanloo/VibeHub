@@ -454,7 +454,9 @@ export class Relay {
     if (!buf.includes(0x1b)) return buf;
     const row = this.scr[this.y];
     const seg = row && row.shown && row.segs ? row.segs.find((g) => this.x >= g.a && this.x < g.b) : null;
-    const flip = Boolean(row && row.shown && (seg ? seg.dir : row.dir) === 1 && (seg || (this.x >= row.b0 && rowHasRtl(row))));
+    const caretDirection = row?.shown && row.cmap ? row.caretDirections[this.x] : -1;
+    const flip = caretDirection >= 0 ? caretDirection === 1
+      : Boolean(row && row.shown && (seg ? seg.dir : row.dir) === 1 && (seg || (this.x >= row.b0 && rowHasRtl(row))));
     let typing = null;
     const column = (x, y) => {
       const r = y >= 0 && y < this.rows ? this.scr[y] : null;
@@ -1859,13 +1861,14 @@ export class Relay {
     const dat = lay.at.slice();
     const cmap = new Int16Array(cols + 1);
     for (let x = 0; x <= cols; x++) cmap[x] = x;
+    const caretDirections = new Int8Array(cols + 1).fill(-1);
     const vmap = new Int16Array(cols);
     const lmap = new Int16Array(cols);
     for (let x = 0; x < cols; x++) {
       vmap[x] = src ? src.org[x] : x;
       lmap[x] = x;
     }
-    const maps = { cmap, vmap, lmap, lch: lay.ch.slice(), segs: [] };
+    const maps = { cmap, caretDirections, vmap, lmap, lch: lay.ch.slice(), segs: [] };
     const cursorX = this.y === y && this.scr[this.y] === row ? this.x : -1;
     let a = 0;
     const below = this.visual && this.scr[y] === row && y + 1 < this.rows ? this.scr[y + 1] : null;
@@ -1897,6 +1900,7 @@ export class Relay {
     }
     row.segs = maps.segs;
     row.cmap = cmap;
+    row.caretDirections = caretDirections;
     row.vmap = vmap;
     row.lmap = lmap;
     row.lch = maps.lch;
@@ -2336,7 +2340,7 @@ function toLogical(ch, at, b0, cells, levels, cols) {
 }
 
 function layoutSegment(row, a, b, whole, dch, dat, maps, cursorX, above, below, cols, visual = false, markCells = false, src = null, epoch = -2, inner = false, ctx = 0, tight = false, keep = -1) {
-  const { cmap, vmap, lmap, lch } = maps;
+  const { cmap, caretDirections, vmap, lmap, lch } = maps;
   let ch = src ? src.ch : row.ch;
   let at = src ? src.at : row.at;
   let org = src ? src.org : null;
@@ -2598,6 +2602,8 @@ function layoutSegment(row, a, b, whole, dch, dat, maps, cursorX, above, below, 
       c = levels[u] & 1 ? vis[u] - 1 : vis[u] + units[u].w;
     }
     cmap[x] = Math.max(0, Math.min(cols - 1, c));
+    // The caret follows the preceding visible cell, including an RTL run in an LTR prompt.
+    caretDirections[x] = u < 0 ? pl : levels[u] & 1;
   }
 
   if (cursorX >= from && cursorX < b1) {

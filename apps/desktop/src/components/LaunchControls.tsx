@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AppPath } from './AppPath';
 import { RtlSetup } from './RtlSetup';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ export function LaunchControls({
   compact = false,
   showRtlRepair = false,
   runCliInTerminal = false,
+  accountAction,
 }: {
   id: string;
   name: string;
@@ -27,6 +29,7 @@ export function LaunchControls({
   compact?: boolean;
   showRtlRepair?: boolean;
   runCliInTerminal?: boolean;
+  accountAction?: ReactNode;
 }) {
   const { t } = useTranslation(['ux', 'workbench']);
   const ctx = useToolContext();
@@ -60,6 +63,7 @@ export function LaunchControls({
       <Button variant="primary" disabled={focusRunning ? busy || focusing : normalBlocked} loading={busy || focusing} aria-label={(focusRunning ? t('focusApp') : repeatCli && state?.phase === 'running' ? t('openAnotherTerminal') : t('run')) + ' ' + name} onClick={() => focusRunning ? focus() : run('normal')}>
         <Play aria-hidden="true" size={15} />{focusRunning ? t('focusApp') : repeatCli && state?.phase === 'running' ? t('openAnotherTerminal') : t('run')}
       </Button>
+      {accountAction}
       {rtlReady && <Button disabled={rtlBlocked} loading={busy && state?.phase === 'running' && state.rtl} aria-label={t('runRtlCompact') + ' ' + name} onClick={() => run('rtl')}><AppLogo appId={rtlLogoId} name={name} size={24} rtl /><bdi dir="ltr">RTL</bdi></Button>}
       {(rtlSetupSupported || rtlNeedsCheck) && (!rtlReady || showRtlRepair) && <RtlSetup key={id} id={id} name={name} available={rtlAvailable} configured={rtlReady} onRetry={rtlNeedsCheck ? ctx.refresh : undefined} onReady={() => void ctx.refresh()} />}
       {installedCli && <RunCliInTerminal app={installedCli} name={name} />}

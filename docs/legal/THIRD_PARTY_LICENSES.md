@@ -8,7 +8,7 @@ VibeHub's own source is MIT licensed (see the root `LICENSE`). Runtime and build
 
 | Component | Use | License / notice |
 |---|---|---|
-| Vazirmatn | Bundled Persian UI font files | SIL Open Font License 1.1; notice is included beside the font files under `apps/desktop/src/assets/fonts/OFL.txt` |
+| Vazirmatn | Bundled Persian UI font files and the derived VibeHub Terminal Arabic fallback | SIL Open Font License 1.1; notice is included beside the font files under `apps/desktop/src/assets/fonts/OFL.txt` |
 
 ## Tool identification marks
 

@@ -6,27 +6,34 @@ test('the ordered learning path and product reference open the right articles', 
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Learning path', level: 1 })).toBeVisible();
   const path = page.getByRole('region', { name: 'Learning path', exact: true }).locator('.vh-learning-row');
-  await expect(path).toHaveCount(13);
+  await expect(path).toHaveCount(14);
   expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual([
     'programming-basics', 'first-project', 'cli-basics', 'desktop-agent-basics',
-    'design-basics', 'testing-basics', 'clean-code', 'git-first-commit', 'git-agent-github', 'skill-basics',
+    'design-basics', 'testing-basics', 'python-project-layout', 'clean-code', 'git-first-commit', 'git-agent-github', 'skill-basics',
     'external-model-api', 'config-deploy', 'release-basics',
   ]);
-  for (const [name, start, count] of [['Beginner', 1, 4], ['Intermediate', 5, 6], ['Advanced', 11, 3]] as const) {
+  for (const [name, start, count] of [['Beginner', 1, 4], ['Intermediate', 5, 7], ['Advanced', 12, 3]] as const) {
     const level = page.getByRole('region', { name, exact: true });
     await expect(level.getByRole('list')).toHaveAttribute('start', String(start));
     await expect(level.getByRole('listitem')).toHaveCount(count);
   }
   await path.first().getByRole('link').click();
-  await expect(page.getByText('Lesson 1 of 13')).toBeVisible();
+  await expect(page.getByText('Lesson 1 of 14')).toBeVisible();
   const courseNav = page.getByRole('navigation', { name: 'Learning path' });
   await expect(courseNav.getByRole('link')).toHaveCount(1);
   await courseNav.getByRole('link', { name: /Next lesson/ }).click();
   await expect(page).toHaveURL(/\/learning\/first-project$/);
-  await expect(page.getByText('Lesson 2 of 13')).toBeVisible();
+  await expect(page.getByText('Lesson 2 of 14')).toBeVisible();
   await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/programming-basics');
   await page.getByRole('link', { name: 'Back to learning' }).click();
   await expect(page.getByRole('link', { name: /Install and manage skills/ })).toBeVisible();
+  await path.getByRole('link', { name: /Python project layout/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pick a layout' })).toBeVisible();
+  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/testing-basics');
+  await page.getByRole('button', { name: /Enlarge: Flat and src layouts/ }).click();
+  await expect(page.getByRole('dialog', { name: /Flat and src layouts/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Back to learning' }).click();
   await path.getByRole('link', { name: /Connect an external model/ }).click();
   await expect(page.getByRole('heading', { name: /Claude Code CLI: use an Anthropic Messages gateway/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /OpenCode: connect a listed provider/ })).toBeVisible();
@@ -74,7 +81,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
   await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(13);
+  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(14);
   await page.getByLabel('Learning categories').selectOption({ label: 'New topic' });
   await expect(page).toHaveURL(/category=new-topic/);
   await expect(page.getByRole('link', { name: /New lesson/ })).toBeVisible();
@@ -97,7 +104,7 @@ for (const language of ['fa', 'en'] as const) {
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })
       .getByTestId('learning-row');
-    await expect(rows).toHaveCount(13);
+    await expect(rows).toHaveCount(14);
     const links = await page.getByTestId('learning-row').getByRole('link')
       .evaluateAll(items => items.map(item => item.getAttribute('href')!));
     for (const href of links) {

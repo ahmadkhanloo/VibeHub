@@ -70,6 +70,7 @@ test('Terminal and helper tools have separate sidebar destinations and contextua
   await expect(page.getByText('npm i -D @playwright/test', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   const drawer = page.getByRole('region', { name: 'Built-in PowerShell terminal' });
+  await drawer.getByRole('button', { name: 'Terminal actions' }).click();
   await drawer.getByRole('button', { name: 'Essential commands' }).click();
   await expect(drawer.getByRole('region', { name: 'Essential commands' })).toContainText('git status');
   await expect(drawer.getByRole('button', { name: 'Copy git status' })).toBeVisible();

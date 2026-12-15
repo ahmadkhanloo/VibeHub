@@ -2,6 +2,7 @@ import { Ellipsis, RefreshCw, Settings2, Terminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { listen } from '@tauri-apps/api/event';
 import { Badge, Button, Card, EmptyState, ErrorNotice, Input, Modal, Spinner, Toggle } from '@/components/ui';
 import { ipc, type AccountsAction, type AccountsSnapshot, type CodexAccount } from '@/services/ipc';
 import { openCodexAccountTerminal } from '@/components/RunTerminalButton';
@@ -39,6 +40,18 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
   }, []);
 
   const [data, setData] = useState<AccountsSnapshot | null>(null);
+  const [liveCliIds, setLiveCliIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    const subscription = listen<string[]>('codex-cli-sessions-changed', event => {
+      if (active) setLiveCliIds(event.payload);
+    });
+    void subscription.catch(() => undefined);
+    return () => {
+      active = false;
+      void subscription.then(unlisten => unlisten()).catch(() => undefined);
+    };
+  }, []);
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(''), [threshold, setThreshold] = useState(1);
@@ -216,6 +229,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
         <div className="vh-account-scroll" role="group" aria-label={t('saved')} tabIndex={0}><div className="vh-account-grid">{orderedAccounts.map(account => {
           const outcome = batchResults[account.id];
           const accountError = account.errorCode || account.error;
+          const cliActive = (liveCliIds ?? data.cliActiveIds)?.includes(account.id);
           const showBatchOutcome = outcome && outcome !== accountError && outcome !== account.quotaErrorCode;
           return <Card key={account.id} className="vh-account-card" as="section" data-active={account.id === data.activeId || undefined} data-testid={`account-${account.id}`}>
           <div className="vh-account-profile">
@@ -224,8 +238,9 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
               <h3 className="min-w-0 flex-1 break-words text-base font-bold"><bdi>{account.name}</bdi></h3>
               <Button size="sm" variant="ghost" disabled={busy} aria-label={t('accountActions', { name: account.name })} aria-haspopup="dialog" onClick={() => setMenuAccount(account)}><Ellipsis size={17} aria-hidden="true" /></Button>
             </div>
-            {(account.id === data.activeId || account.plan) && <div className="vh-account-badges flex flex-wrap gap-1">
+            {(account.id === data.activeId || cliActive || account.plan) && <div className="vh-account-badges flex flex-wrap gap-1">
               {account.id === data.activeId && <Badge tone="primary">{t('active')}</Badge>}
+              {cliActive && <Badge tone="success"><Terminal size={13} aria-hidden="true" />{t('activeInCli')}</Badge>}
               {account.plan && <Badge><bdi>{account.plan}</bdi></Badge>}
             </div>}
             {/* Identity and freshness share one quiet line; the card's story is its status. */}

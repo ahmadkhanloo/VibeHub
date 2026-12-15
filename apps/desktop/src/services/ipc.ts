@@ -156,7 +156,7 @@ export const ipc = {
   focusEditor: (editorId: string) => invoke<EditorLaunchOutcome>('focus_editor', { editorId }),
   focusApp: (appId: string) => invoke<LaunchOutcome>('launch_app', { req: { appId, rtl: false, focus: true } }),
   launchApp: (req: LaunchRequest) => invoke<LaunchOutcome>('launch_app', { req }),
-  launchStates: (appIds: string[]) => invoke<Record<string, LaunchState>>('launch_states', { appIds }),
+  launchStates: (appIds: string[]) => invoke<Record<string, LaunchState | null>>('launch_states', { appIds }),
   launchState: (appId: string) => invoke<LaunchState>('launch_state', { appId }),
   traySync: (apps: { id: string; name: string; running?: boolean }[]) => invoke<void>('tray_update', { apps }),
   stopRtl: (appId: string) => invoke<boolean>('stop_rtl', { appId }),
@@ -251,6 +251,8 @@ export const ipc = {
 
 /** Machine-level facts about the helper tools the workspace advertises. */
 export interface ToolchainStatus {
+  personalSkills?: Record<string, string[]>;
+  emilHosts?: string[];
   repowise: { installed: boolean; version: string | null };
   browsers: { edge: boolean; chrome: boolean };
   plugins: { superpowers: boolean };
@@ -314,6 +316,7 @@ export interface CodexAccount {
   windows: { bucket: string; name: string; remaining: number | null; minutes: number | null; resetsAt: number | null }[];
 }
 export interface AccountsSnapshot {
+  cliActiveIds?: string[];
   previousId?: string | null;
   errorCode?: string | null;
   quotaBatchReady?: boolean; quotaBatchCode?: string | null;

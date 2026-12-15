@@ -17,3 +17,17 @@ test('terminal relay shapes streamed Persian and maps arrow keys', () => {
   assert.equal(relay.input(Buffer.from('\x1b[D')).toString(), '\x1b[C');
   assert.equal(relay.input(Buffer.from('\x1b[C')).toString(), '\x1b[D');
 });
+
+test('terminal relay maps arrow keys within a Persian run after a PowerShell command', () => {
+  const relay = new Relay({ cols: 80, rows: 5, cursor: [0, 0] });
+  const map = (sequence) => relay.input(Buffer.from(sequence)).toString();
+  relay.push(Buffer.from("PS C:\\> Write-Output 'سلام دنیا"));
+  relay.tick();
+  assert.equal(map('\x1b[C'), '\x1b[D');
+  assert.equal(map('\x1b[D'), '\x1b[C');
+
+  relay.push(Buffer.from("' # comment"));
+  relay.tick();
+  assert.equal(map('\x1b[C'), '\x1b[C');
+  assert.equal(map('\x1b[D'), '\x1b[D');
+});

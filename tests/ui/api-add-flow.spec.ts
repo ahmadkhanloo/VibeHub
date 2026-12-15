@@ -8,11 +8,16 @@ test('add menu opens a provider form and saved credentials expose copy actions',
   await mockNative(page, 'model-discovery');
   await page.goto('/connections/api');
   const add = page.getByRole('button', { name: 'Add connection', exact: true });
+  const saved = page.getByTestId('saved-connections');
+  await expect(saved).toBeVisible();
   await add.click();
+  await expect(saved).toBeHidden();
   await page.getByRole('button', { name: 'Add a custom API' }).click();
+  await expect(saved).toBeHidden();
   await expect(page.getByRole('dialog').getByRole('combobox').first()).toHaveValue('custom');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('provider-list')).toHaveCount(0);
+  await expect(saved).toBeVisible();
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   await page.getByTestId('provider-nvidia-build').click();
   const providerEditor = page.getByRole('dialog');
@@ -72,7 +77,9 @@ test('notebook manages OpenCode models separately from Codex', async ({ page }) 
   await codex.getByRole('button', { name: 'Uninstall', exact: true }).click();
   await expect(codex.getByRole('button', { name: 'Uninstall', exact: true })).toHaveCount(0);
   await codex.getByRole('button', { name: 'Close' }).click();
+  await expect(codex).toBeHidden();
   await page.getByRole('link', { name: 'Set up API in OpenCode' }).click();
+  await expect(page).toHaveURL(/\/app\/opencode\?tab=api/);
   const row = page.getByTestId('opencode-connection-api-custom');
   await expect(row.getByRole('button', { name: 'Remove fixture-1 from OpenCode' })).toBeVisible();
   await row.getByRole('button', { name: 'Remove provider from OpenCode' }).click();

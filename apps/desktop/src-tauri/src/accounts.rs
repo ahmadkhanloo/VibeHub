@@ -1239,6 +1239,7 @@ impl Broker {
             "previousId":self.state["previousId"],"settings":self.state["settings"],"lastSwitch":self.state["lastSwitch"],"notice":self.state["notice"],"noticeAt":self.state["noticeAt"]});
         value["errorCode"] = self.state["summaryErrorCode"].clone();
         value["cliReady"] = json!(self.cli.is_some());
+        value["cliActiveIds"] = json!(super::embedded_terminal::active_codex_account_ids());
         value["cliBroken"] = json!(self.cli.is_none() && self.cli_broken);
         value["quotaBatchReady"] = json!(self.batch_ready());
         value["cliVersion"] = self

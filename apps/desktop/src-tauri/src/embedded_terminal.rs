@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
-use tauri::{ipc::Channel, State};
+use tauri::{ipc::Channel, Emitter, State};
 
 struct Session {
     master: Box<dyn MasterPty + Send>,
@@ -20,6 +20,30 @@ impl Drop for Session {
 
 #[derive(Default)]
 pub struct TerminalState(Mutex<HashMap<u32, Session>>);
+
+static CODEX_SESSIONS: LazyLock<Mutex<HashMap<u32, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn codex_account_ids(sessions: &HashMap<u32, String>) -> Vec<String> {
+    let mut ids: Vec<_> = sessions.values().cloned().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+pub(crate) fn active_codex_account_ids() -> Vec<String> {
+    codex_account_ids(&CODEX_SESSIONS.lock().unwrap_or_else(|error| error.into_inner()))
+}
+
+fn update_codex_session(app: &tauri::AppHandle, session_id: u32, account_id: Option<String>) {
+    let mut sessions = CODEX_SESSIONS.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(id) = account_id {
+        sessions.insert(session_id, id);
+    } else {
+        sessions.remove(&session_id);
+    }
+    let _ = app.emit("codex-cli-sessions-changed", codex_account_ids(&sessions));
+}
 
 fn shell_command(command_text: Option<&str>, themed: bool, cwd: Option<&Path>) -> CommandBuilder {
     let mut command = CommandBuilder::new("powershell.exe");
@@ -52,11 +76,12 @@ pub async fn embedded_terminal_start(
     if cwd.is_some_and(|path| !path.is_absolute() || !path.is_dir()) {
         return Err("Project directory is unavailable".into());
     }
-    let (command, profile) = match codex_account_id {
+    let (command, profile) = match codex_account_id.clone() {
         Some(id) if command_text.is_none() => {
             let cwd = cwd.map(Path::to_path_buf);
+            let handle = app.clone();
             let (command, profile) = super::system::blocking(move || {
-                super::accounts::isolated_cli_command(&app, &id, cwd.as_deref())
+                super::accounts::isolated_cli_command(&handle, &id, cwd.as_deref())
             }).await?;
             (command, Some(profile))
         }
@@ -84,9 +109,15 @@ pub async fn embedded_terminal_start(
         }
     });
     let killer = child.clone_killer();
+    if let Some(account_id) = codex_account_id {
+        update_codex_session(&app, session_id, Some(account_id));
+    }
     std::thread::spawn(move || {
         let _ = child.wait();
         drop(profile);
+        if isolated {
+            update_codex_session(&app, session_id, None);
+        }
         // An empty message signals exit after the account lease is available again.
         let _ = exit_output.send(Vec::new());
     });
@@ -98,7 +129,28 @@ pub async fn embedded_terminal_start(
 pub async fn embedded_terminal_write(state: State<'_, TerminalState>, session_id: u32, data: String) -> Result<(), String> {
     let mut sessions = state.0.lock().map_err(|e| e.to_string())?;
     let session = sessions.get_mut(&session_id).ok_or("Terminal is not open")?;
-    session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())
+    write_terminal_input(&mut session.writer, &data).map_err(|e| e.to_string())
+}
+
+fn write_terminal_input(writer: &mut impl Write, data: &str) -> std::io::Result<()> {
+    let mut encoded = Vec::new();
+    let mut start = 0;
+    if cfg!(windows) {
+        for (index, character) in data.char_indices() {
+            if matches!(character, '\u{0660}'..='\u{0669}' | '\u{06f0}'..='\u{06f9}') {
+                encoded.extend_from_slice(&data.as_bytes()[start..index]);
+                // ConPTY can translate these UTF-8 digits into Alt key events, which
+                // PSReadLine drops. Send a Win32 Unicode key record with no virtual key.
+                write!(encoded, "\x1b[0;0;{};1;0;1_", character as u32)?;
+                start = index + character.len_utf8();
+            }
+        }
+    }
+    if start == 0 {
+        return writer.write_all(data.as_bytes());
+    }
+    encoded.extend_from_slice(&data.as_bytes()[start..]);
+    writer.write_all(&encoded)
 }
 
 #[tauri::command]
@@ -168,14 +220,17 @@ mod tests {
                 if n == 0 { break; }
                 all.extend_from_slice(&buffer[..n]);
                 *captured_thread.lock().unwrap() = all.clone();
-                if String::from_utf8_lossy(&all).contains("VH_PTY_RESULT_42") && String::from_utf8_lossy(&all).contains("سلام") { let _ = tx.send(()); break; }
+                if String::from_utf8_lossy(&all).contains("VH_PTY_RESULT_True") { let _ = tx.send(()); break; }
             }
         });
         std::thread::sleep(std::time::Duration::from_secs(2));
         // PowerShell asks the terminal for its cursor position at startup.
         writer.write_all(b"\x1b[1;1R").unwrap();
         std::thread::sleep(std::time::Duration::from_millis(500));
-        writer.write_all(b"Write-Output (('VH_PTY_' + 'RESULT_42') + [char]0x0633 + [char]0x0644 + [char]0x0627 + [char]0x0645)\r").unwrap();
+        write_terminal_input(
+            &mut writer,
+            "Write-Output ('VH_PTY_' + 'RESULT_' + ('سلام ۱۲۳ ٤٥٦ 789' -ceq ('سلام ' + [char]0x6f1 + [char]0x6f2 + [char]0x6f3 + ' ' + [char]0x664 + [char]0x665 + [char]0x666 + ' 789')))\r",
+        ).unwrap();
         let received = rx.recv_timeout(std::time::Duration::from_secs(20));
         let _ = child.kill();
         let contents = captured.lock().unwrap();

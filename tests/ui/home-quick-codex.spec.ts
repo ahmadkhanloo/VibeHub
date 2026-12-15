@@ -43,3 +43,45 @@ test('running state appears beside the app name without an installation column',
   await tile.getByRole('button', { name: 'Run ZCode' }).click();
   await expect(tile.locator('h2 .vh-inventory-status')).toContainText('Running');
 });
+
+test('terminal tools share the app tiles and ChatGPT places account management beside launch', async ({ page }) => {
+  await mockNative(page, 'ide-cli', 'en');
+  await page.addInitScript(() => {
+    const host = window as any;
+    const invoke = host.__TAURI_INTERNALS__.invoke;
+    host.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
+      const result = await invoke(command, args);
+      if (command === 'detect_apps') {
+        return [...result, { id: 'chatgpt', installed: true, path: 'C:/Fixtures/ChatGPT.exe', via: 'fixture' }];
+      }
+      return result;
+    };
+  });
+
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto('/');
+  const card = page.getByTestId('app-tile-chatgpt');
+  const launch = card.getByRole('button', { name: 'Run ChatGPT / Codex', exact: true });
+  const accounts = card.getByRole('link', { name: 'Manage accounts', exact: true });
+  const expectAdjacent = async () => {
+    await expect(launch).toBeVisible();
+    await expect(accounts).toBeVisible();
+    const [run, manage] = await Promise.all([launch.boundingBox(), accounts.boundingBox()]);
+    expect(Math.abs(run!.y + run!.height / 2 - manage!.y - manage!.height / 2)).toBeLessThan(3);
+    expect(run!.x + run!.width).toBeLessThanOrEqual(manage!.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  };
+  await expectAdjacent();
+  const appCardDirection = await card.evaluate(element => getComputedStyle(element).flexDirection);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expectAdjacent();
+
+  await page.getByRole('link', { name: 'Terminal tools', exact: true }).click();
+  const codex = page.getByTestId('tool-codex-cli');
+  const claude = page.getByTestId('app-tile-claude-code');
+  await expect(codex).toBeVisible();
+  await expect(claude).toBeVisible();
+  expect(await codex.evaluate(element => getComputedStyle(element).flexDirection)).toBe(appCardDirection);
+  expect(await claude.evaluate(element => getComputedStyle(element).flexDirection)).toBe(appCardDirection);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

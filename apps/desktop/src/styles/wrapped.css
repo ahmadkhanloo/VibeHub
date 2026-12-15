@@ -124,7 +124,6 @@
 @media (max-width: 575px) { .vh-helper-list .vh-tool-tile { flex-wrap: wrap; gap: 0; } .vh-helper-list .vh-tool-inline-actions { padding-block: 0 12px; } }
 .vh-app-logo { border-radius: 10px; }
 .vh-learning-nav, .vh-learning-collection, .vh-tool-card, .vh-dialog { border-radius: var(--r-surface); }
-.vh-terminal-drawer-header { background: var(--surface-alt); }
 
 /* In the default palette the bright lime is reserved for selected actions;
    darker green remains available for readable text on the light surface. */
@@ -149,33 +148,157 @@
   .vh-inventory-row, .vh-inventory-columns { padding-inline: 12px; }
 }
 
-/* Desktop app launch deck. Terminal tools keep their compact rows. */
-#inventory-desktop .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(17.5rem,calc((100% - 24px) / 3))),1fr));gap:12px;align-items:stretch;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-row,
-#inventory-desktop .vh-inventory-cards .vh-inventory-row:last-child,
-[dir='ltr'] #inventory-desktop .vh-inventory-cards .vh-inventory-row,
-[dir='ltr'] #inventory-desktop .vh-inventory-cards .vh-inventory-row:last-child{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:165px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-row:hover{border-color:var(--control-border);background:var(--surface);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item{display:flex;align-items:flex-start;width:100%;padding-inline-end:28px;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-more{position:absolute;inset-block-start:12px;inset-inline-end:12px;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-identity,
-#inventory-desktop .vh-inventory-cards .vh-installed-tile .vh-inventory-identity{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;}
-#inventory-desktop .vh-inventory-cards .vh-app-identity{min-height:48px;flex:none;}
-#inventory-desktop .vh-inventory-cards .vh-app-logo{border:1px solid var(--border);}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-meta,
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-summary{margin-inline-start:0;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-item .vh-app-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.55;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-actions{display:flex;max-width:none;width:100%;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--border);justify-content:flex-start;flex-wrap:wrap;}
-#inventory-desktop .vh-inventory-cards .vh-launch-compact{width:100%;}
-#inventory-desktop .vh-inventory-cards .vh-launch-actions{width:100%;justify-content:flex-start;}
-#inventory-desktop .vh-inventory-cards .vh-launch-actions>.vh-button-primary{flex:1;}
-#inventory-desktop .vh-inventory-cards .vh-account-button{margin-inline-start:auto;}
-#inventory-desktop .vh-inventory-cards .vh-inventory-extra{margin:0;}
-@media(max-width:600px){#inventory-desktop .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
+/* Shared launch cards for desktop apps and terminal tools. */
+.vh-app-inventory .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(17.5rem,calc((100% - 24px) / 3))),1fr));gap:12px;align-items:stretch;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row,
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row:last-child,
+[dir='ltr'] .vh-app-inventory .vh-inventory-cards .vh-inventory-row,
+[dir='ltr'] .vh-app-inventory .vh-inventory-cards .vh-inventory-row:last-child{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:165px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-row:hover{border-color:var(--control-border);background:var(--surface);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item{display:flex;align-items:flex-start;width:100%;}
+.vh-app-inventory .vh-inventory-item:has(.vh-inventory-more){padding-inline-end:28px;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-more{position:absolute;inset-block-start:12px;inset-inline-end:12px;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-identity,
+.vh-app-inventory .vh-inventory-cards .vh-installed-tile .vh-inventory-identity{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;}
+.vh-app-inventory .vh-inventory-cards .vh-app-identity{min-height:48px;flex:none;}
+.vh-app-inventory .vh-inventory-cards .vh-app-logo{border:1px solid var(--border);}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-meta,
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-summary{margin-inline-start:0;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-item .vh-app-summary{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.55;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-actions{display:flex;max-width:none;width:100%;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--border);justify-content:flex-start;flex-wrap:wrap;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-compact{width:100%;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions{width:100%;justify-content:flex-start;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions>.vh-button-primary{flex:1;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions:has(.vh-account-button)>.vh-button-primary{flex:1 1 4.5rem;}
+.vh-app-inventory .vh-inventory-cards .vh-launch-actions>.vh-account-button{flex:0 0 auto;}
+.vh-app-inventory .vh-inventory-cards .vh-inventory-extra{margin:0;}
+@media(max-width:600px){.vh-app-inventory .vh-inventory-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
 @media(max-width:520px){
-  #inventory-desktop .vh-inventory-cards{grid-template-columns:minmax(0,1fr);}
-  #inventory-desktop .vh-inventory-cards .vh-inventory-item{width:auto;min-width:0;flex-basis:auto;}
-  #inventory-desktop .vh-inventory-cards .vh-inventory-actions,
-  #inventory-desktop .vh-inventory-cards .vh-launch-actions{min-width:0;max-width:100%;}
-  #inventory-desktop .vh-inventory-cards .vh-launch-actions{flex-wrap:wrap;}
+  .vh-app-inventory .vh-inventory-cards{grid-template-columns:minmax(0,1fr);}
+  .vh-app-inventory .vh-inventory-cards .vh-inventory-item{width:auto;min-width:0;flex-basis:auto;}
+  .vh-app-inventory .vh-inventory-cards .vh-inventory-actions,
+  .vh-app-inventory .vh-inventory-cards .vh-launch-actions{min-width:0;max-width:100%;}
+  .vh-app-inventory .vh-inventory-cards .vh-launch-actions{flex-wrap:wrap;}
 }
+
+.vh-helper-list .vh-tool-tile { align-items: stretch; flex-direction: column; gap: 0; }
+.vh-helper-list .vh-tool-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 0 12px; }
+.vh-helper-status { display: inline-block; margin-block-start: 6px; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: var(--surface-alt); color: var(--muted); }
+.vh-helper-status.is-installed { color: #167347; background: #d9f4e4; }
+.vh-helper-status.is-missing { color: #8a4b00; background: #fff0cc; }
+
+.vh-helper-details summary { cursor: pointer; list-style: none; }
+.vh-helper-details summary::-webkit-details-marker { display: none; }
+.vh-helper-detail-body { display: grid; gap: 10px; padding: 0 16px 16px; overflow-wrap: anywhere; }
+
+.vh-helper-list { align-items: start; }
+.vh-helper-details summary { position: relative; padding-inline-end: 40px; }
+.vh-helper-details summary::after { content: '⌄'; position: absolute; inset-inline-end: 16px; top: 14px; color: var(--muted); font-size: 18px; }
+.vh-helper-details[open] summary::after { transform: rotate(180deg); }
+.vh-helper-detail-body { font-weight: 400; }
+.vh-helper-detail-body code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.vh-window-controls { z-index: 1; }
+.vh-window-controls button { flex: 0 0 46px; }
+.vh-window-controls button:focus-visible { outline-offset: -3px; }
+
+.vh-cli-account-list {
+  border: 1px solid var(--border);
+  border-radius: var(--r-surface);
+}
+.vh-cli-account-list:empty { display: none; }
+.vh-cli-account-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+}
+.vh-cli-account-row + .vh-cli-account-row { border-block-start: 1px solid var(--border); }
+.vh-cli-account-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--r-control);
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.vh-cli-account-identity { display: grid; min-inline-size: 0; gap: var(--s-1); overflow-wrap: anywhere; }
+.vh-cli-account-status { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.vh-cli-account-run { max-inline-size: 10rem; white-space: normal; }
+.vh-cli-account-manage { display: inline-flex; min-block-size: 36px; align-items: center; }
+@media (max-width: 440px) {
+  .vh-cli-account-row { grid-template-columns: auto minmax(0, 1fr); }
+  .vh-cli-account-run { grid-column: 2; justify-self: start; }
+}
+
+/* Shared popup geometry, using the active theme's existing tokens. */
+.vh-dialog {
+  --dialog-gutter: var(--s-6);
+  border-radius: var(--r-overlay);
+}
+.vh-dialog > header {
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--dialog-gutter);
+}
+.vh-dialog > header h2 {
+  min-inline-size: 0;
+  font-size: var(--text-xl);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vh-dialog > header > button {
+  flex-shrink: 0;
+}
+.vh-dialog > div {
+  padding: var(--s-5) var(--dialog-gutter) var(--dialog-gutter);
+  overflow-wrap: anywhere;
+}
+.vh-dialog.vh-dialog-footered > .vh-dialog-footer {
+  padding: var(--s-3) var(--dialog-gutter);
+}
+.vh-dialog .vh-input {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.vh-dialog[open],
+.vh-dialog.vh-dialog-footered > .vh-dialog-body {
+  overscroll-behavior: contain;
+}
+@media (max-width: 575px) {
+  .vh-dialog { --dialog-gutter: var(--s-4); }
+}
+
+.vh-inventory-menu-panel {
+  padding: var(--s-1);
+  border-radius: var(--r-surface);
+  box-shadow: var(--shadow-overlay);
+}
+.vh-inventory-more .vh-inventory-menu-panel {
+  min-inline-size: min(10rem, calc(100vw - 2rem));
+  max-inline-size: min(19rem, calc(100vw - 2rem));
+}
+.vh-inventory-menu-panel .vh-inventory-remove {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+
+.model-editor-label, .model-editor-presets, .model-editor-key-link,
+.model-editor-footer, .model-editor-save, .model-editor-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.model-editor-label { justify-content: space-between; }
+.model-editor-presets .vh-button { min-height: 28px; padding: 2px var(--s-2); }
+.model-editor-key-link { color: var(--primary); font-size: var(--text-sm); }
+.model-editor-key-link:hover { text-decoration: underline; }
+
+.model-editor-footer { flex: 1 1 100%; }
+.model-editor-save { margin-inline-start: auto; }
+.model-editor-confirm { flex: 1 1 100%; }
+.model-editor-confirm p { flex: 1 1 16rem; font-size: var(--text-sm); }

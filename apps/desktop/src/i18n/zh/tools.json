@@ -1,4 +1,7 @@
 {
+  "specKitName": "Spec Kit",
+  "emilPartial": "检测到部分技能（{{hosts}} 中的 emil-design-eng）",
+  "skillDetected": "在 {{hosts}} 中找到技能文件夹",
   "helperSetup": "设置说明",
   "codexCliDescription": "Codex 命令行助手，用于在终端中处理项目。",
   "helperKind": {

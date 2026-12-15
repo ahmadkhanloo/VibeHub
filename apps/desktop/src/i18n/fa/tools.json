@@ -1,4 +1,7 @@
 {
+  "specKitName": "Spec Kit",
+  "emilPartial": "بخشی از مجموعه شناسایی شد (emil-design-eng در {{hosts}})",
+  "skillDetected": "پوشهٔ اسکیل در {{hosts}} پیدا شد",
   "helperSetup": "راهنمای راه‌اندازی",
   "codexCliDescription": "دستیار خط فرمان Codex برای کار با پروژه‌ها در ترمینال.",
   "helperKind": { "tool": "ابزار", "skill": "اسکیل", "plugin": "افزونه" },
