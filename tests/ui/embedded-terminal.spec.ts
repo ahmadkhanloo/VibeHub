@@ -15,7 +15,7 @@ test('terminal keeps Persian sessions and launches both CLIs in the selected pro
       if (!command.startsWith('embedded_terminal_')) return original(command, args);
       host.__mock.calls.push({ cmd: command, args });
       if (command === 'embedded_terminal_start') {
-        args.output.onmessage(Array.from(new TextEncoder().encode('سلام دنیا')));
+        args.output.onmessage(Array.from(new TextEncoder().encode('PS> سلام دنیا')));
       }
       return null;
     };
@@ -26,6 +26,59 @@ test('terminal keeps Persian sessions and launches both CLIs in the selected pro
     .toEqual(['npm install -g --ignore-scripts @earendil-works/pi-coding-agent']);
   await expect(page.getByLabel('Write Persian text')).toHaveCount(0);
   await expect(page.locator('.xterm-rows')).toContainText(/[\uFB50-\uFDFF\uFE70-\uFEFF]/u);
+  const terminalLayout = () => page.locator('.vh-embedded-terminal-grid').evaluate(host => {
+    const characters: number[] = [];
+    const widths: number[] = [];
+    let latinCellWidth = 0;
+    for (const span of host.querySelectorAll('.xterm-rows span')) {
+      const text = span.firstChild;
+      if (!text) continue;
+      for (const match of (text.textContent ?? '').matchAll(/P|[\uFB50-\uFDFF\uFE70-\uFEFF]/gu)) {
+        const range = document.createRange();
+        range.setStart(text, match.index!);
+        range.setEnd(text, match.index! + 1);
+        const { left, width } = range.getBoundingClientRect();
+        if (match[0] === 'P') latinCellWidth = width;
+        else {
+          characters.push(left);
+          widths.push(width);
+        }
+      }
+    }
+    const screen = host.querySelector('.xterm-screen')!.getBoundingClientRect();
+    const bounds = host.getBoundingClientRect();
+    return {
+      shapedCharacters: characters.length,
+      arabicFont: getComputedStyle(host.querySelector('.xterm-rows')!).fontFamily.includes('VibeHub Terminal Arabic')
+        && document.fonts.check('14px "VibeHub Terminal Arabic"', 'ﺳﻼﻡ'),
+      visualOrder: characters.every((left, index) => index === 0 || left > characters[index - 1]),
+      matchesCellWidth: latinCellWidth > 0 && widths.every(width => Math.abs(width - latinCellWidth) < 0.75),
+      fits: screen.right <= bounds.right && screen.bottom <= bounds.bottom,
+    };
+  });
+  await expect.poll(terminalLayout).toMatchObject({ shapedCharacters: expect.any(Number), arabicFont: true, visualOrder: true, fits: true });
+  expect((await terminalLayout()).shapedCharacters).toBeGreaterThan(1);
+  const joinsAdjacentCells = await page.locator('.xterm-rows').evaluate(rows => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 100;
+    canvas.height = 85;
+    const context = canvas.getContext('2d')!;
+    context.font = `70px ${getComputedStyle(rows).fontFamily}`;
+    const left = 5;
+    const boundary = Math.round(left + context.measureText('M').width);
+    // Final meem then initial seen, in the relay's left-to-right screen order.
+    context.fillText('ﻢ', left, 64);
+    context.fillText('ﺳ', boundary, 64);
+    const pixels = context.getImageData(boundary - 1, 0, 2, canvas.height).data;
+    return Array.from({ length: canvas.height }, (_, row) => row * 8)
+      .some(index => pixels[index + 3] > 128 && pixels[index + 7] > 128);
+  });
+  expect(joinsAdjacentCells).toBe(true);
+  if (process.platform === 'win32') await expect.poll(terminalLayout).toMatchObject({ matchesCellWidth: true });
+  await page.setViewportSize({ width: 520, height: 860 });
+  await expect.poll(terminalLayout).toMatchObject({ visualOrder: true, fits: true });
+  await expect.poll(() => page.locator('.vh-terminal-drawer-body').evaluate(body => body.scrollWidth - body.clientWidth)).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator('.xterm-helper-textarea').focus();
   await page.keyboard.insertText('سلام');
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'embedded_terminal_write').map((call: any) => call.args.data).join(''))).toContain('سلام');
@@ -286,4 +339,27 @@ test('the Persian session rail starts compact at narrow window widths', async ({
   await page.locator('.vh-terminal-drawer-header').getByRole('button', { name: 'باز کردن فهرست نشست‌ها' }).click();
   await expect(rail).toHaveCSS('width', '152px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(960);
+});
+
+test('resizes the drawer from its top edge in either direction', async ({ page }) => {
+  await mockNative(page, 'ready', 'en');
+  await page.goto('/');
+  await page.locator('.vh-terminal-topbar-button').click();
+  const drawer = page.getByRole('region', { name: 'Built-in PowerShell terminal' });
+  const handle = drawer.getByRole('separator', { name: 'Resize terminal height' });
+  await handle.focus();
+  await page.keyboard.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '180');
+  await expect.poll(async () => (await drawer.boundingBox())!.height).toBe(180);
+
+  const edge = (await handle.boundingBox())!;
+  const x = edge.x + 8;
+  const y = edge.y + edge.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 100, { steps: 4 });
+  await expect.poll(async () => (await drawer.boundingBox())!.height).toBe(280);
+  await page.mouse.move(x, y - 40, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await drawer.boundingBox())!.height).toBe(220);
 });

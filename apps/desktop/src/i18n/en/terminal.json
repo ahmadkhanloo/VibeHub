@@ -1,6 +1,7 @@
 {
   "title": "Terminal & Persian text",
   "embedded": {
+    "resize": "Resize terminal height",
     "actions": "Terminal actions",
     "openSession": "Open a session",
     "projectAndSettings": "Project and settings",

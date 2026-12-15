@@ -705,7 +705,10 @@ async fn launch_states(app: tauri::AppHandle, app_ids: Vec<String>) -> Result<Va
 #[tauri::command]
 async fn launch_state(app: tauri::AppHandle, app_id: String) -> Result<Value> {
     let states = launch_states(app, vec![app_id.clone()]).await?;
-    Ok(states[&app_id].clone())
+    match states.get(&app_id).filter(|state| !state.is_null()) {
+        Some(state) => Ok(state.clone()),
+        None => Err("Could not check the app launch state".into()),
+    }
 }
 
 #[tauri::command]

@@ -561,6 +561,12 @@
 .vh-tool-tile .vh-tool-row{border:0;background:transparent;}
 .vh-tool-tile .vh-tool-row:hover,.vh-tool-tile .vh-tool-row:focus-visible{background:var(--surface-alt);}
 @font-face{font-family:'VibeHub Nerd';src:url('../assets/fonts/JetBrainsMonoNLNerdFontMono-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:block;}
+@font-face{
+  font-family:'VibeHub Terminal Arabic';
+  src:url('../assets/fonts/VibeHubTerminalArabic-Regular.woff2') format('woff2');
+  font-style:normal;font-weight:400;font-display:block;
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFC;
+}
 .vh-terminal-topbar-button{flex:none;}
 .vh-terminal-drawer{
   --terminal-background:var(--bg);
@@ -580,6 +586,10 @@
   border-block-start:1px solid var(--terminal-border);
 }
 .vh-terminal-drawer[hidden],.vh-terminal-popover[hidden],.vh-terminal-pane[hidden]{display:none;}
+.vh-terminal-resize{height:16px;flex:none;display:grid;place-items:center;cursor:ns-resize;touch-action:none;user-select:none;background:var(--terminal-chrome);}
+.vh-terminal-resize::after{content:'';width:48px;height:3px;border-radius:var(--r-pill);background:var(--terminal-muted);}
+.vh-terminal-resize:is(:hover,:active,:focus-visible)::after{background:var(--terminal-accent);}
+.vh-terminal-resize:focus-visible{outline-offset:-2px;}
 .vh-terminal-drawer-header{
   position:relative;
   z-index:2;
@@ -682,7 +692,7 @@
 .vh-terminal-session-number{font:10px Consolas,monospace;}
 .vh-terminal-rail[data-collapsed="true"] .vh-terminal-session{justify-content:center;gap:2px;}
 .vh-terminal-truncate{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.vh-terminal-drawer-body{flex:1;min-width:0;min-height:0;overflow:auto;}
+.vh-terminal-drawer-body{flex:1;min-width:0;min-height:0;overflow:hidden auto;}
 .vh-terminal-drawer-body>.vh-terminal-reference,.vh-terminal-drawer-body>p{padding:8px 12px;}
 .vh-terminal-pane{display:flex;flex-direction:column;height:100%;}
 .vh-embedded-terminal{
@@ -690,11 +700,15 @@
   min-width:0;
   min-height:5rem;
   padding:10px 12px;
+  overflow:clip;
   background:var(--terminal-background);
   color:var(--terminal-text);
   direction:ltr;
   unicode-bidi:isolate;
 }
+.vh-embedded-terminal-grid{width:100%;height:100%;}
+/* The relay sends shaped glyphs in visual cell order. Keep that order inside xterm's merged spans. */
+.vh-embedded-terminal .xterm-rows span{direction:ltr;unicode-bidi:isolate-override;}
 .vh-terminal-statusbar{
   display:flex;
   align-items:center;

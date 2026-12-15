@@ -129,7 +129,28 @@ pub async fn embedded_terminal_start(
 pub async fn embedded_terminal_write(state: State<'_, TerminalState>, session_id: u32, data: String) -> Result<(), String> {
     let mut sessions = state.0.lock().map_err(|e| e.to_string())?;
     let session = sessions.get_mut(&session_id).ok_or("Terminal is not open")?;
-    session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())
+    write_terminal_input(&mut session.writer, &data).map_err(|e| e.to_string())
+}
+
+fn write_terminal_input(writer: &mut impl Write, data: &str) -> std::io::Result<()> {
+    let mut encoded = Vec::new();
+    let mut start = 0;
+    if cfg!(windows) {
+        for (index, character) in data.char_indices() {
+            if matches!(character, '\u{0660}'..='\u{0669}' | '\u{06f0}'..='\u{06f9}') {
+                encoded.extend_from_slice(&data.as_bytes()[start..index]);
+                // ConPTY can translate these UTF-8 digits into Alt key events, which
+                // PSReadLine drops. Send a Win32 Unicode key record with no virtual key.
+                write!(encoded, "\x1b[0;0;{};1;0;1_", character as u32)?;
+                start = index + character.len_utf8();
+            }
+        }
+    }
+    if start == 0 {
+        return writer.write_all(data.as_bytes());
+    }
+    encoded.extend_from_slice(&data.as_bytes()[start..]);
+    writer.write_all(&encoded)
 }
 
 #[tauri::command]
@@ -199,14 +220,17 @@ mod tests {
                 if n == 0 { break; }
                 all.extend_from_slice(&buffer[..n]);
                 *captured_thread.lock().unwrap() = all.clone();
-                if String::from_utf8_lossy(&all).contains("VH_PTY_RESULT_42") && String::from_utf8_lossy(&all).contains("سلام") { let _ = tx.send(()); break; }
+                if String::from_utf8_lossy(&all).contains("VH_PTY_RESULT_True") { let _ = tx.send(()); break; }
             }
         });
         std::thread::sleep(std::time::Duration::from_secs(2));
         // PowerShell asks the terminal for its cursor position at startup.
         writer.write_all(b"\x1b[1;1R").unwrap();
         std::thread::sleep(std::time::Duration::from_millis(500));
-        writer.write_all(b"Write-Output (('VH_PTY_' + 'RESULT_42') + [char]0x0633 + [char]0x0644 + [char]0x0627 + [char]0x0645)\r").unwrap();
+        write_terminal_input(
+            &mut writer,
+            "Write-Output ('VH_PTY_' + 'RESULT_' + ('سلام ۱۲۳ ٤٥٦ 789' -ceq ('سلام ' + [char]0x6f1 + [char]0x6f2 + [char]0x6f3 + ' ' + [char]0x664 + [char]0x665 + [char]0x666 + ' 789')))\r",
+        ).unwrap();
         let received = rx.recv_timeout(std::time::Duration::from_secs(20));
         let _ = child.kill();
         let contents = captured.lock().unwrap();

@@ -1,6 +1,7 @@
 {
   "title": "终端和波斯语文本",
   "embedded": {
+    "resize": "调整终端高度",
     "actions": "终端操作",
     "openSession": "打开会话",
     "projectAndSettings": "项目与设置",

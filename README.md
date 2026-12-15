@@ -10,7 +10,7 @@
 
 **A free, open-source desktop hub for discovering, launching, and learning AI coding tools — Persian-first, with English and Simplified Chinese.**
 
-[فارسی](README.fa.md) · [Download (Windows)](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe) · [Release notes](https://github.com/ahmadkhanloo/VibeHub/releases)
+**[Download the latest Windows installer](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe)** · [فارسی](README.fa.md) · [Release notes](https://github.com/ahmadkhanloo/VibeHub/releases/latest)
 
 <img src="docs/screenshots/home-fa-dark.png" alt="VibeHub workspace in Persian, showing installed AI coding apps with normal and RTL launch buttons" width="100%">
 
@@ -42,7 +42,7 @@ Connection metadata is kept in `%APPDATA%\com.ahmadkhanloo.vibehub\provider-conn
 
 Closing the window hides VibeHub in the Windows notification area. Select its tray icon to reopen it, or choose **Quit / خروج** from the tray menu to exit completely. The tray menu also lists one **· RTL** entry for every detected app that has an RTL launcher, so a Persian-text run is one click away without reopening the window; running apps are marked with a dot. VibeHub runs as a single instance — launching it again focuses the existing window. Tray interaction in the installed beta has not yet been independently verified.
 
-The latest stable release is [v0.4.8](https://github.com/ahmadkhanloo/VibeHub/releases/tag/v0.4.8). The screenshots below may show an earlier interface.
+The screenshots below may show an earlier interface.
 
 ## Screenshots
 

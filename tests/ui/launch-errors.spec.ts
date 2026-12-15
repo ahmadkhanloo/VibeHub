@@ -67,3 +67,24 @@ test('a transient status-read failure remains unknown and clears on recheck with
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__mock.calls.filter((call:any) => call.cmd==='launch_app').length)).toBe(0);
 });
+
+test('one unknown app leaves the other app available for launch', async ({ page }) => {
+  await mockNative(page);
+  await page.addInitScript(() => {
+    const host = window as any;
+    const native = host.__TAURI_INTERNALS__.invoke;
+    host.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
+      if (command === 'detect_apps') return ['zcode', 'qoder'].map(id => ({ id, installed: true, via: 'fixture' }));
+      if (command === 'launch_states') return { zcode: null, qoder: { phase: 'idle' } };
+      return native(command, args);
+    };
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Check again ZCode', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run RTL ZCode', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Run Qoder', exact: true })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check again ZCode', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Run RTL ZCode', exact: true })).toBeEnabled();
+});

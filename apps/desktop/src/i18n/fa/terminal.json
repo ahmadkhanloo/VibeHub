@@ -1,6 +1,7 @@
 {
   "title": "ترمینال و فارسی‌نویسی",
   "embedded": {
+    "resize": "تغییر ارتفاع ترمینال",
     "actions": "اقدام‌ها",
     "openSession": "باز کردن نشست",
     "projectAndSettings": "پروژه و تنظیمات",

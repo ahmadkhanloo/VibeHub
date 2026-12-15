@@ -624,7 +624,7 @@ function Stop-ManagedRtlInjector([string]$appId, $state) {
     $true
 }
 
-function Get-LaunchState($state, [string]$appId = '') {
+function Get-LaunchState($state, [string]$appId = '', [hashtable]$snapshot = @{}) {
     if ($state.phase -eq 'failed') { return $state }
     if ($state.rtl) {
         if (-not $appId) { $appId = [string]$state.id }
@@ -636,11 +636,7 @@ function Get-LaunchState($state, [string]$appId = '') {
             if ([IO.Path]::GetFullPath([string]$state.injectorPath) -ine $binding.injectorPath) { throw 'RTL state injector path mismatch.' }
             $injectorPid = [int]$state.injectorPid
             $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$injectorPid" -ErrorAction SilentlyContinue
-            # No -State Listen filter: on recent Windows builds a loopback-only listener
-            # (the node injector lock) reports a Bound state, so filtering by state would never match it.
-            $connections = @(Get-NetTCPConnection -LocalPort $binding.lockPort -ErrorAction SilentlyContinue)
-            $ownsLock = $connections.Count -gt 0 -and @($connections | Where-Object { [int]$_.OwningProcess -eq $injectorPid }).Count -eq $connections.Count
-            $alive = $proc -and $proc.Name -ieq 'node.exe' -and $proc.CommandLine -match [regex]::Escape($binding.injectorPath) -and $ownsLock
+            $alive = $proc -and $proc.Name -ieq 'node.exe' -and $proc.CommandLine -match [regex]::Escape($binding.injectorPath)
             if ($alive) {
                 $names = @($binding.processNames)
                 $nameFilter = ($names | ForEach-Object { "Name='$_'" }) -join ' OR '
@@ -650,18 +646,38 @@ function Get-LaunchState($state, [string]$appId = '') {
                     Where-Object { $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
                 $alive = [bool]$application
             }
+            if ($alive) {
+                if (-not $snapshot.ContainsKey('connections')) {
+                    # A loopback-only lock can be Bound. Take one snapshot for the request,
+                    # including that state, only when an app and its injector are present.
+                    $snapshot.connections = @()
+                    $snapshot.connections = @(Get-NetTCPConnection -ErrorAction SilentlyContinue)
+                }
+                $connections = @($snapshot.connections | Where-Object { [int]$_.LocalPort -eq $binding.lockPort })
+                $alive = $connections.Count -gt 0 -and @($connections | Where-Object { [int]$_.OwningProcess -ne $injectorPid }).Count -eq 0
+            }
         } catch { $alive = $false }
     } else { $alive = $state.pid -and [bool](Get-Process -Id ([int]$state.pid) -ErrorAction SilentlyContinue) }
     if ($alive) { return @{phase='running';rtl=[bool]$state.rtl;since=$state.since;port=$state.port} }
     if ($appId) {
         $exe = Find-App $appId
         if ($exe) {
-            if ($null -eq $script:LaunchProcesses) { $script:LaunchProcesses = @(Get-Process -ErrorAction SilentlyContinue) }
-            $running = $script:LaunchProcesses | Where-Object { try { $_.Path -ieq $exe } catch { $false } } | Select-Object -First 1
+            if (-not $snapshot.ContainsKey('processes')) { $snapshot.processes = @(Get-Process -ErrorAction SilentlyContinue) }
+            $running = $snapshot.processes | Where-Object { try { $_.Path -ieq $exe } catch { $false } } | Select-Object -First 1
             if ($running) { return @{phase='running';rtl=$false;since=$running.StartTime.ToUniversalTime().ToString('o')} }
         }
     }
     @{phase='idle'}
+}
+
+function Get-LaunchStates($selected) {
+    $snapshot = @{}
+    $states = @{}
+    foreach ($entry in $selected.PSObject.Properties) {
+        try { $states[$entry.Name] = Get-LaunchState $entry.Value $entry.Name $snapshot }
+        catch { $states[$entry.Name] = $null }
+    }
+    $states
 }
 
 function Find-PersianTerminal {
@@ -1245,13 +1261,7 @@ try {
             }
         }
         'launch-state' { Get-LaunchState $request.state ([string]$request.appId) }
-        'launch-states' {
-            $states = @{}
-            foreach ($entry in $request.states.PSObject.Properties) {
-                $states[$entry.Name] = Get-LaunchState $entry.Value $entry.Name
-            }
-            $states
-        }
+        'launch-states' { Get-LaunchStates $request.states }
         'stop-rtl' {
             $state = $request.state
             $id = if ($request.appId) { [string]$request.appId } else { [string]$state.id }

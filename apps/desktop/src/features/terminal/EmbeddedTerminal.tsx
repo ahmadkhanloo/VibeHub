@@ -6,6 +6,9 @@ import { Buffer } from 'buffer';
 import { Relay } from './rtlfix/relay.mjs';
 import '@xterm/xterm/css/xterm.css';
 
+const FALLBACK_FONT = '"Courier New", Consolas, monospace';
+const TERMINAL_FONT = `"VibeHub Nerd", "VibeHub Terminal Arabic", ${FALLBACK_FONT}`;
+
 export interface TerminalTab {
   id: number;
   title: string;
@@ -59,9 +62,9 @@ export function TerminalSession({ onError, onExit, tab, visible }: { onError: (c
       }).catch(report);
     };
     const pendingInput: string[] = [];
-    const element = host.current;
+    const element = host.current.parentElement!;
     const term = new Terminal({
-      cursorBlink: true, fontFamily: 'VibeHub Nerd, Consolas, monospace', fontSize: 14, lineHeight: 1.2,
+      cursorBlink: true, fontFamily: FALLBACK_FONT, fontSize: 14, lineHeight: 1.2,
       theme: terminalColors(element), minimumContrastRatio: 4.5, scrollback: 5000,
     });
     let themeFrame = 0;
@@ -96,9 +99,12 @@ export function TerminalSession({ onError, onExit, tab, visible }: { onError: (c
       }
       if (started) void invoke('embedded_terminal_resize', { sessionId, ...size }).catch(report);
     };
-    void document.fonts.load('14px "VibeHub Nerd"').then(() => {
+    void Promise.all([
+      document.fonts.load('14px "VibeHub Nerd"'),
+      document.fonts.load('14px "VibeHub Terminal Arabic"', 'ﺳﻼﻡ۱۲۳'),
+    ]).then(() => {
       if (disposed) return;
-      term.options.fontFamily = 'VibeHub Nerd, Consolas, monospace';
+      term.options.fontFamily = TERMINAL_FONT;
       refit();
     }).catch(report);
     const output = new Channel<number[]>();
@@ -147,5 +153,7 @@ export function TerminalSession({ onError, onExit, tab, visible }: { onError: (c
   useEffect(() => {
     if (visible) instance.current?.focus();
   }, [visible]);
-  return <div ref={host} className="vh-embedded-terminal" dir="ltr" />;
+  return <div className="vh-embedded-terminal" dir="ltr">
+    <div ref={host} className="vh-embedded-terminal-grid" />
+  </div>;
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "VibeHub",
-  "version": "0.4.9",
+  "version": "0.5.0",
   "identifier": "com.ahmadkhanloo.vibehub",
   "build": {
     "frontendDist": "../dist",
@@ -37,6 +37,7 @@
       "../../../LICENSE": "LICENSE",
       "../../../docs/legal/THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
       "../src/assets/fonts/JetBrainsMono-OFL.txt": "licenses/JetBrainsMono-OFL.txt",
+      "../src/assets/fonts/OFL.txt": "licenses/Vazirmatn-OFL.txt",
       "../../../themes/terminal/mak-devline.omp.json": "themes/terminal/mak-devline.omp.json",
       "../../../apps/rtl-direction.mjs": "apps/rtl-direction.mjs",
       "../../../apps/rtl-style.mjs": "apps/rtl-style.mjs",
