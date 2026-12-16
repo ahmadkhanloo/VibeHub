@@ -10,7 +10,6 @@ for (const lang of ['en', 'fa']) {
     await mockNative(page, 'model-discovery', lang);
     await page.goto('/models?provider=nvidia-build');
     await expect(page.getByTestId('connection-nvidia-1')).toBeVisible();
-    await expect(page.getByTestId('connection-row-nvidia-2')).toBeVisible();
     const detail = page.locator('.model-workspace-detail');
     const summary = detail.locator('summary').filter({ hasText: /^(My note|یادداشت من)$/ });
     const note = detail.locator('details').filter({ has: page.locator('summary').filter({ hasText: /^(My note|یادداشت من)$/ }) });
@@ -21,8 +20,7 @@ for (const lang of ['en', 'fa']) {
     await page.reload();
     await summary.click();
     await expect(detail).toContainText('NVIDIA note یادداشت');
-    await expect(page.getByTestId('connection-row-nvidia-1')).toBeVisible();
-    await expect(page.getByTestId('connection-row-nvidia-2')).toBeVisible();
+    await expect(page.getByTestId('saved-connections')).toHaveCount(0);
     await note.getByRole('button', { name: /^(Edit|ویرایش)$/ }).click();
     await detail.locator('textarea').fill('Updated note');
     await detail.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
@@ -97,6 +95,7 @@ test('adding two connections to the same provider creates distinct records', asy
     await editor.locator('input[id$="-key"]').fill('fixture-key');
     await editor.getByRole('button', { name: 'Save connection', exact: true }).click();
     await expect(editor).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to connections' }).click();
   }
   const saved = page.getByTestId('saved-connections');
   await expect(saved.getByText('Groq work')).toBeVisible();
@@ -104,7 +103,7 @@ test('adding two connections to the same provider creates distinct records', asy
 });
 
 for (const language of ['fa', 'en']) {
-  test(`notebook selection fits each width and returns focus: ${language}`, async ({ page }) => {
+  test(`connection details replace the tiles at every width and return focus: ${language}`, async ({ page }) => {
     const name = 'Gateway درگاه ' + 'نام‌بلند'.repeat(16);
     await page.addInitScript(savedName => sessionStorage.setItem('vibehub.fixture.connections', JSON.stringify([
       { id: 'long', providerId: 'nvidia', name: savedName, baseUrl: 'https://example.test/' + 'endpoint'.repeat(20), modelId: 'owner/' + 'model'.repeat(24), hasKey: true },
@@ -120,14 +119,17 @@ for (const language of ['fa', 'en']) {
     const heading = page.getByRole('heading', { name, exact: true });
     await expect(heading).toBeFocused();
     await expect(heading).toHaveAttribute('dir', 'rtl');
-    await expect(list).toBeVisible();
-    await expect(detail).toBeVisible();
+    const detailPage = page.getByRole('region', { name, exact: true });
     for (const width of [1280, 960, 390]) {
       await page.setViewportSize({ width, height: 860 });
-      await expect.poll(() => page.locator('.api-notebook-layout').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(list).toHaveCount(0);
+      await expect(detail).toBeVisible();
+      await expect.poll(() => detailPage.evaluate(element => {
+        const width = element.getBoundingClientRect().width;
+        const available = element.parentElement!.getBoundingClientRect().width;
+        return Math.abs(width - available) <= 1 && element.scrollWidth <= element.clientWidth;
+      })).toBe(true);
     }
-    await expect(list).toBeHidden();
-    await expect(detail).toBeVisible();
     await page.getByRole('button', { name: language === 'fa' ? 'بازگشت به اتصال‌ها' : 'Back to connections' }).click();
     await expect(entry).toBeFocused();
     await expect(detail).toHaveCount(0);

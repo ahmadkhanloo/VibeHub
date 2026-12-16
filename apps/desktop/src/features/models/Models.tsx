@@ -626,15 +626,15 @@ export function ModelsPage() {
     {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}
     {message && <p role="status" className="text-sm text-success">{message}</p>}
     {loading ? <p role="status">{t('common:loading')}</p> : <>
-      <div className="api-notebook-layout" hidden={creating} data-detail={Boolean(row)}>
-        <section ref={listRef} className="api-notebook-list" aria-labelledby="saved-connections-title" data-testid="saved-connections">
+      <div className="api-notebook-layout" hidden={creating}>
+        {!row && <section ref={listRef} className="api-notebook-list" aria-labelledby="saved-connections-title" data-testid="saved-connections">
           <div className="api-notebook-list-heading">
             <h2 ref={listHeadingRef} tabIndex={-1} id="saved-connections-title">{t('models:savedConnections')}</h2>
             <span className="api-notebook-count">{new Intl.NumberFormat(i18n.language).format(connections.length)}</span>
           </div>
           {savedRows.length ? <ul className="api-notebook-entries">
             {savedRows.flatMap(item => item.connections.map(entry => <li key={entry.id} data-testid={`connection-row-${entry.id}`}>
-              <button type="button" className="vh-app-tile api-notebook-entry" aria-pressed={connection?.id === entry.id}
+              <button type="button" className="vh-app-tile api-notebook-entry"
                 data-connection={entry.id} onClick={() => selectProvider(item.id, entry.id)}>
                 <ProviderLogo id={item.provider?.logo ?? item.id} name={item.name} />
                 <span className="api-notebook-entry-content">
@@ -645,9 +645,9 @@ export function ModelsPage() {
               </button>
             </li>))}
           </ul> : <p className="api-notebook-list-empty">{t('models:noConnections')}</p>}
-        </section>
+        </section>}
 
-        {row ? <section className="model-workspace-detail api-notebook-detail" aria-labelledby={detailId}>
+        {row && <section className="model-workspace-detail" aria-labelledby={detailId}>
           <div className="api-notebook-detail-nav">
             <Button size="sm" variant="ghost" onClick={() => selectProvider('')}><List size={16} aria-hidden="true" />{t('models:notebookBack')}</Button>
           </div>
@@ -711,7 +711,7 @@ export function ModelsPage() {
           {connection && <div className="api-notebook-delete">
             <Button size="sm" variant="ghost" aria-label={t('connectionsUx:deleteConnectionNamed', { name: connection.name })} onClick={() => { setError(null); setDeleting(connection); }}><Trash2 size={16} aria-hidden="true" />{t('common:delete')}</Button>
           </div>}
-        </section> : null}
+        </section>}
       </div>
       <Link className="vh-link api-notebook-app-link" hidden={creating} to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
     </>}
