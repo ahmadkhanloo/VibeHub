@@ -354,27 +354,43 @@
 /* API notebook */
 .api-notebook { container-type:inline-size; width:100%; max-width:1200px; margin-inline:auto; color:var(--text); }
 .api-notebook > [role="status"] { margin-block-end:var(--s-3); }
-.api-notebook-layout { display:grid; grid-template-columns:minmax(0,clamp(210px,27%,275px)) minmax(0,1fr); align-items:start; gap:var(--s-4); }
+.api-notebook-layout { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:var(--s-4); }
+.api-notebook-layout[data-detail="true"] { grid-template-columns:minmax(0,clamp(210px,27%,275px)) minmax(0,1fr); }
 .api-notebook-layout[hidden],.api-notebook-app-link[hidden]{display:none;}
-.api-notebook-layout[data-empty="true"] { grid-template-columns:minmax(0,1fr); }
-.api-notebook-list { min-width:0; border:1px solid var(--border); border-radius:var(--r-surface); background:var(--surface); }
-.api-notebook-list-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--s-2); padding:var(--s-3) var(--s-4); }
+.api-notebook-list { min-width:0; }
+.api-notebook-list-heading { display:flex; align-items:center; gap:var(--s-2); margin-block-end:var(--s-3); }
 .api-notebook-list-heading h2 { font-size:var(--text-sm); font-weight:var(--weight-strong); }
 .api-notebook-count { color:var(--muted); font-size:var(--text-sm); font-variant-numeric:tabular-nums; }
-.api-notebook-entries { list-style:none; margin:0; padding:0 var(--s-2) var(--s-2); }
-.api-notebook-entry { position:relative; display:flex; align-items:center; text-align:start; gap:var(--s-2); width:100%; min-width:0; padding:var(--s-2); border-radius:var(--r-control); }
-.api-notebook-entry:hover { background:var(--surface-alt); }
-.api-notebook-entry[aria-pressed="true"] { background:color-mix(in srgb,var(--primary) 10%,var(--surface)); }
-.api-notebook-entry[aria-pressed="true"]::before { content:""; position:absolute; inset-inline-start:0; inset-block:var(--s-2); width:2px; background:var(--primary); }
-.api-notebook-entry:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
-.api-notebook-entry .vh-provider-logo { width:32px; height:32px; flex:none; }
-.api-notebook-entry-content { display:grid; gap:2px; min-width:0; flex:1; }
-.api-notebook-entry-content > :is(strong,.api-notebook-host) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:match-parent; unicode-bidi:isolate; }
+.api-notebook-entries {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(17.5rem,calc((100% - 24px) / 3))),1fr));
+  gap:12px;
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.api-notebook-entries > li { min-width:0; }
+.api-notebook-entry {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:var(--s-3);
+  width:100%;
+  height:100%;
+  padding:16px;
+  border-radius:var(--r-surface);
+  text-align:start;
+}
+.api-notebook-entry[aria-pressed="true"] { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 7%,var(--surface)); }
+.api-notebook-entry:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.api-notebook-entry .vh-provider-logo { width:40px; height:40px; }
+.api-notebook-entry-content { display:grid; gap:2px; min-width:0; }
+.api-notebook-entry-content > :is(strong,.api-notebook-host) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; unicode-bidi:isolate; }
 .api-notebook-entry-content > strong { font-size:var(--text-md); }
 .api-notebook-host,.api-notebook-key-state { color:var(--muted); font-size:var(--text-xs); }
-.api-notebook-host { font-family:var(--font-mono); }
-.api-notebook-list-empty,.api-notebook-prompt { padding:var(--s-4); color:var(--muted); font-size:var(--text-sm); }
-.api-notebook-prompt { align-self:center; justify-self:center; }
+.api-notebook-host { font-family:var(--font-mono); text-align:match-parent; }
+.api-notebook-key-state { grid-column:1 / -1; padding-block-start:var(--s-2); border-block-start:1px solid var(--border); }
+.api-notebook-list-empty { padding-block:var(--s-4); color:var(--muted); font-size:var(--text-sm); }
 .api-notebook-app-link { display:inline-block; margin-block-start:var(--s-4); font-size:var(--text-sm); }
 .api-notebook .api-notebook-detail { display:grid; gap:var(--s-3); padding:var(--s-4); border-radius:var(--r-surface); }
 .api-notebook-detail-nav { justify-self:start; min-width:0; }
@@ -413,19 +429,9 @@
 .api-editor-model-line > label { flex:1 1 11rem; min-width:0; }
 .api-editor-model ul { max-height:10rem; }
 @container (width < 680px) {
-  .api-notebook-layout { grid-template-columns:minmax(0,1fr); }
-  .api-notebook-layout[data-detail="true"] .api-notebook-list,
-  .api-notebook-prompt { display:none; }
+  .api-notebook-layout[data-detail="true"] { grid-template-columns:minmax(0,1fr); }
+  .api-notebook-layout[data-detail="true"] .api-notebook-list { display:none; }
 }
-/* API notebook: saved connections as tiles, so the page opens on what you noted. */
-.model-notebook-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s-3)}
-.model-notebook-grid>li{min-width:0;margin:0}
-.model-notebook-tile{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:64px;padding:var(--s-3);border:1px solid var(--border);border-radius:var(--r-surface);background:var(--surface);text-align:start;transition:border-color 140ms,background-color 140ms;}
-.model-notebook-tile:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--border));}
-.model-notebook-tile[aria-current='true']{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface));}
-.model-notebook-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
-.model-notebook-name{font-weight:var(--weight-strong);font-size:var(--text-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.model-notebook-model{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 @media (prefers-reduced-motion: reduce){.model-provider-row{transition:none}.model-provider-row:hover{transform:none}}
 
 .vh-choice-group a { display: inline-flex; align-items: center; justify-content: center; }
