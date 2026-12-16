@@ -25,6 +25,7 @@ test('free API presets are listed and Workers AI requires an account ID', async 
   await dialog.locator('input[id$="-key"]').fill('fixture-key');
   await dialog.getByRole('button', { name: 'Save connection' }).click();
   await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to connections' }).click();
   await expect(page.getByTestId('saved-connections').getByText('Cloudflare Workers AI')).toBeVisible();
 });
 
