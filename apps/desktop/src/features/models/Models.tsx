@@ -713,7 +713,7 @@ export function ModelsPage() {
           </div>}
         </section>}
       </div>
-      <Link className="vh-link api-notebook-app-link" hidden={creating || Boolean(row)} to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
+      <Link className="vh-link api-notebook-app-link" hidden={creating} to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>
     </>}
     {adding && <Modal open compact title={t('models:suggestedProviders')} onClose={() => setAdding(false)}>
       <ul className="model-workspace-list" data-testid="provider-list">
