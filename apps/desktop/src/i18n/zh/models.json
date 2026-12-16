@@ -1,7 +1,6 @@
 {
   "notebookBack": "返回连接列表",
   "notebookModelsAndApps": "模型和应用",
-  "notebookSelectConnection": "选择一个连接以查看详情。",
   "copyConnectionUrl": "复制基础 URL",
   "copyModelId": "复制模型 ID",
   "copyConnectionKey": "复制 API 密钥",
