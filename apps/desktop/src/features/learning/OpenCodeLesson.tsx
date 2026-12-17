@@ -13,7 +13,7 @@ export function OpenCodeLesson({
   return (
     <>
       {source.split(/<!-- practice:(model|tasks|expenses) -->/).map((part, i) => {
-        if (i % 2 === 0) return <MarkdownContent key={i} source={part.trim()} onError={onError} />;
+        if (i % 2 === 0) return <MarkdownContent key={i} sectionPrefix={'opencode-' + i} source={part.trim()} onError={onError} />;
         if (part === 'model') return <ModelTour key={i} fa={fa} />;
         if (part === 'tasks') return <TaskDemo key={i} fa={fa} />;
         return (

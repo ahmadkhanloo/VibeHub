@@ -6,10 +6,10 @@ test('learning path progress uses saved lesson completion and continues at the n
   await page.addInitScript(() => localStorage.setItem('vibehub.progress.v1', JSON.stringify({ 'programming-basics': true })));
   await page.goto('/learning');
   const progress = page.getByRole('region', { name: 'Your progress' });
-  await expect(progress).toContainText('1 of 13 lessons completed');
+  await expect(progress).toContainText('1 of 24 lessons completed');
   await expect(progress.getByRole('progressbar')).toHaveAttribute('value', '1');
   await progress.getByRole('link', { name: /Continue learning/ }).click();
-  await expect(page).toHaveURL(/\/learning\/first-project/);
+  await expect(page).toHaveURL(/\/learning\/vibe-intro/);
 });
 
 test('learning search filters the real lesson catalogue and restores the path when cleared', async ({ page }) => {

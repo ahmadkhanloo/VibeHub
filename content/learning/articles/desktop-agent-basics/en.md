@@ -1,6 +1,6 @@
 # OpenCode workshop
 
-Add a remaining-task counter to [your first project](/learning/first-project). You will verify it yourself in the browser.
+If you have not created a project, save the [starter file](/tutorials/opencode-starter.html) as index.html in first-vibe. After [your first project](/learning/first-project), repeat on your own file.
 
 ## 1. Open the project
 

@@ -6,25 +6,21 @@ test('the ordered learning path and product reference open the right articles', 
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Learning path', level: 1 })).toBeVisible();
   const path = page.getByRole('region', { name: 'Learning path', exact: true }).locator('.vh-learning-row');
-  await expect(path).toHaveCount(13);
-  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual([
-    'programming-basics', 'first-project', 'cli-basics', 'desktop-agent-basics',
-    'design-basics', 'testing-basics', 'clean-code', 'git-first-commit', 'git-agent-github', 'skill-basics',
-    'external-model-api', 'config-deploy', 'release-basics',
-  ]);
-  for (const [name, start, count] of [['Beginner', 1, 4], ['Intermediate', 5, 6], ['Advanced', 11, 3]] as const) {
+  await expect(path).toHaveCount(24);
+  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual(['vibe-intro', 'agent-model-basics', 'files-and-projects', 'desktop-agent-basics', 'first-project', 'prompt-basics', 'design-basics', 'debugging-with-agent', 'project-brief', 'programming-basics', 'web-building-blocks', 'cli-basics', 'data-storage', 'testing-basics', 'git-first-commit', 'git-agent-github', 'safe-agent-use', 'code-review', 'model-cost-context', 'external-model-api', 'skill-basics', 'clean-code', 'config-deploy', 'release-basics']);
+  for (const [name, start, count] of [['Beginner', 1, 8], ['Intermediate', 9, 10], ['Advanced', 19, 6]] as const) {
     const level = page.getByRole('region', { name, exact: true });
     await expect(level.getByRole('list')).toHaveAttribute('start', String(start));
     await expect(level.getByRole('listitem')).toHaveCount(count);
   }
   await path.first().getByRole('link').click();
-  await expect(page.getByText('Lesson 1 of 13')).toBeVisible();
+  await expect(page.getByText('Lesson 1 of 24')).toBeVisible();
   const courseNav = page.getByRole('navigation', { name: 'Learning path' });
   await expect(courseNav.getByRole('link')).toHaveCount(1);
   await courseNav.getByRole('link', { name: /Next lesson/ }).click();
-  await expect(page).toHaveURL(/\/learning\/first-project$/);
-  await expect(page.getByText('Lesson 2 of 13')).toBeVisible();
-  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/programming-basics');
+  await expect(page).toHaveURL(/\/learning\/agent-model-basics$/);
+  await expect(page.getByText('Lesson 2 of 24')).toBeVisible();
+  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/vibe-intro');
   await page.getByRole('link', { name: 'Back to learning' }).click();
   await expect(page.getByRole('link', { name: /Install and manage skills/ })).toBeVisible();
   await path.getByRole('link', { name: /Connect an external model/ }).click();
@@ -74,7 +70,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
   await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(13);
+  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(24);
   await page.getByLabel('Learning categories').selectOption({ label: 'New topic' });
   await expect(page).toHaveURL(/category=new-topic/);
   await expect(page.getByRole('link', { name: /New lesson/ })).toBeVisible();
@@ -97,11 +93,15 @@ for (const language of ['fa', 'en'] as const) {
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })
       .getByTestId('learning-row');
-    await expect(rows).toHaveCount(13);
+    await expect(rows).toHaveCount(24);
     const links = await page.getByTestId('learning-row').getByRole('link')
       .evaluateAll(items => items.map(item => item.getAttribute('href')!));
     for (const href of links) {
       await page.goto(href);
+      if (['vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context', 'code-review'].some(id => href.endsWith('/' + id))) {
+        if (language === "fa") await expect(page.locator(".vh-lesson-flow").first(), href).toBeVisible();
+        continue;
+      }
       const images = page.locator('.guide figure > button img');
       await expect(images.first(), href).toBeVisible();
       const loaded = await images.evaluateAll(elements => Promise.all(elements.map(async element => {
