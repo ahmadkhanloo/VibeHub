@@ -1,30 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
-test('workshop previews let learners try projects before downloading', async ({ page }) => {
-  await mockNative(page);
-  await page.goto('/workshop');
-  const preview = page.getByRole('region', { name: 'Interactive project previews' });
-  await preview.getByRole('checkbox').check();
-  await expect(preview.locator('output')).toContainText('0');
-  const picker = preview.getByRole('combobox');
-  await picker.selectOption('calculator');
-  await expect(preview.locator('output')).toContainText('15');
-  await picker.selectOption('invoice');
-  await expect(preview.locator('output')).toContainText('36');
-  await picker.selectOption('flashcards');
-  await expect(preview.getByText('.html', { exact: true })).toHaveCount(0);
-  await preview.getByRole('button', { name: 'Reveal answer' }).click();
-  await expect(preview.getByText('.html', { exact: true })).toBeVisible();
-  await expect(picker.locator('option')).toHaveCount(18);
-  await picker.selectOption('spreadsheet');
-  const frame = preview.frameLocator('iframe');
-  await expect.poll(() => frame.locator('button').evaluate((button: HTMLButtonElement) => typeof button.onclick)).toBe('function');
-  await frame.getByRole('button').click();
-  await expect(frame.locator('output')).toHaveText('ردیف: 2 · جمع: 30');
-  await expect(preview.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
-});
-
 test('offline workshop calculator adds amounts and explains division by zero', async ({ page }) => {
   await page.goto('/tutorials/project-calculator.html');
   await page.context().setOffline(true);
@@ -42,7 +18,7 @@ test('workshop readiness records a manual model reply separately from lesson com
   await mockNative(page);
   await page.goto('/workshop');
   const readiness = page.getByRole('region', { name: 'Before class' });
-  const pack = readiness.getByRole('link', { name: 'Download offline starter pack' });
+  const pack = readiness.getByRole('link', { name: 'Download offline practice samples (ZIP)' });
   await expect(pack).toHaveAttribute('href', '/tutorials/workshop-starter-pack.zip');
   const archive = await page.request.get('/tutorials/workshop-starter-pack.zip');
   expect(archive.ok()).toBe(true);

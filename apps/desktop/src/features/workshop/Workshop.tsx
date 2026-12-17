@@ -6,7 +6,6 @@ import { Badge, Button, Card, PageHeader } from '@/components/ui';
 import { useToolContext } from '@/app/tool-context';
 import { useSettings } from '@/app/settings';
 import { useLessonProgress } from '@/lib/progress';
-import { ProjectPreview } from './ProjectPreview';
 
 type StepAction =
   | { kind: 'lesson'; to: string }
@@ -107,7 +106,6 @@ export function WorkshopPage() {
         </ul>
       </Card>
     </section>
-    <ProjectPreview />
     <ol className="space-y-3">
       {STEPS.map((step, index) => {
         const isDone = !!done[step.id];

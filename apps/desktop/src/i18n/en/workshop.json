@@ -49,7 +49,7 @@
     "body": "The facilitator plan holds the two-day schedule, checkpoints, failure scenarios, and machine-reset checklist. Lessons refresh from the content feed and also open offline."
   },
   "readiness": {
-    "pack": "Download offline starter pack",
+    "pack": "Download offline practice samples (ZIP)",
     "title": "Before class",
     "intro": "Check each item after trying it on this device. A successful model reply is a manual check.",
     "scanning": "Looking for OpenCode…",
@@ -71,24 +71,5 @@
     "project": "Define and build a project",
     "deliver": "Peer review and handoff",
     "twoDays": "For two days, end day one after debugging and saving a working copy. Start day two with the selected project and finish with peer review."
-  },
-  "preview": {
-    "title": "Interactive project previews",
-    "choose": "Choose an example",
-    "tasks": "Task list",
-    "calculator": "Calculator",
-    "flashcards": "Flashcards",
-    "invoice": "Invoice",
-    "sampleTask": "Open the practice folder",
-    "remaining": "Remaining tasks · {{count}}",
-    "question": "What is the extension for a web page?",
-    "answer": "Reveal answer",
-    "hide": "Hide answer",
-    "first": "First amount",
-    "second": "Second amount",
-    "quantity": "Quantity",
-    "price": "Unit price",
-    "total": "Result · {{value}}",
-    "invalid": "Enter two valid numbers."
   }
 }
