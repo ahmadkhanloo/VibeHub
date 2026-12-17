@@ -20,7 +20,7 @@ import { articleLink, isReference, isReferenceCategory, learningView } from './s
 import { contentLanguage, contentText } from '@/lib/content-language';
 import { OpenCodeLesson } from './OpenCodeLesson';
 import { LessonExample } from './LessonExample';
-import { WebLayers } from './WebLayers';
+import { FileExtensions, WebLayers } from './WebLayers';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -115,6 +115,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
         {body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {body && article.id === 'web-building-blocks' && <WebLayers fa={lang === 'fa'} />}
+        {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
         {body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />

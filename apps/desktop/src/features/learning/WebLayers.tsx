@@ -1,5 +1,24 @@
 import { useState } from 'react';
 
+export function FileExtensions({fa}: {fa: boolean}) {
+  const [visible, setVisible] = useState(false);
+  const [selected, select] = useState<'html' | 'text' | null>(null);
+  return <section className="vh-lesson-example" aria-label={fa ? 'تمرین پسوند فایل' : 'File extension exercise'}>
+    <label className="flex gap-2"><input type="checkbox" checked={visible} onChange={event => { setVisible(event.target.checked); select(null); }} />
+      {fa ? 'پسوندها را نشان بده' : 'Show extensions'}
+    </label>
+    <div className="my-3 flex flex-wrap gap-2" dir="ltr">
+      <button type="button" className="vh-button vh-button-secondary" onClick={() => select('html')}>{visible ? 'index.html' : 'index'}</button>
+      <button type="button" className="vh-button vh-button-secondary" onClick={() => select('text')}>{visible ? 'index.html.txt' : 'index.html'}</button>
+    </div>
+    <p role="status">{selected === 'html'
+      ? fa ? 'این فایل صفحهٔ وب است. نام کامل آن index.html است.' : 'This is the web page. Its full name is index.html.'
+      : selected === 'text'
+        ? fa ? 'این فایل متنی است. آخرین پسوند آن txt است.' : 'This is a text file. Its final extension is txt.'
+        : fa ? 'فایلی را که واقعاً صفحهٔ وب است انتخاب کن.' : 'Choose the actual web page.'}</p>
+  </section>;
+}
+
 export function WebLayers({fa}: {fa: boolean}) {
   const [style, setStyle] = useState(false);
   const [behavior, setBehavior] = useState(false);
