@@ -2,6 +2,8 @@
 
 پوشه محل نگهداری فایل‌هاست. پسوند معمولاً نوع فایل را نشان می‌دهد.
 
+![در پوشهٔ تمرین ویندوز، نام کامل فایل شروع index.html دیده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/workshop-explorer-starter.webp)
+
 ## تمرین
 
 در File Explorer یک پوشهٔ تمرین بساز. از View و Show گزینهٔ File name extensions را فعال کن. دو فایل نمونه با نام‌های index.html و index.html.txt را مقایسه کن.

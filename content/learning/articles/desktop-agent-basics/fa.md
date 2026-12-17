@@ -2,9 +2,21 @@
 
 اگر هنوز پروژه‌ای نداری، فایل [شروع تمرین](/tutorials/opencode-starter.html) را در پوشهٔ first-vibe با نام index.html ذخیره کن. بعد از درس [اولین پروژه](/learning/first-project) همین تمرین را روی فایل خودت تکرار کن.
 
+![در پوشهٔ تمرین ویندوز، نام کامل فایل شروع index.html دیده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/workshop-explorer-starter.webp)
+
 ## ۱. پوشهٔ پروژه را باز کن
 
 در [OpenCode Desktop](/app/opencode) با **Open Folder** پوشهٔ `first-vibe` را باز کن. در File Explorer از `index.html` یک کپی به نام `working.html` بگیر تا اگر مشکلی پیش آمد بتوانی برگردی. اگر هنوز برنامه را نصب نکرده‌ای، [راهنمای نصب و اتصال](/app/opencode?tab=guide) را ببین.
+
+اگر در کادر پیام گزینهٔ **Choose project** را می‌بینی، آن را باز کن. **Add project** را بزن و پوشه‌ای را انتخاب کن که فایل تمرینی در آن است. قبل از نوشتن پیام، نام پوشهٔ انتخابی را با Explorer مقایسه کن.
+
+![گزینهٔ Add project در پنجرهٔ انتخاب پروژهٔ OpenCode](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)
+
+در پنجرهٔ ویندوز، پس از انتخاب پوشه روی **Select Folder** بزن. نتیجه را زیر کادر پیام OpenCode بررسی کن. باید نام پوشهٔ تمرینی را ببینی.
+
+![دکمهٔ Select Folder در انتخابگر ویندوز](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-select-folder.webp)
+
+![نام پوشهٔ تمرینی پس از تأیید، زیر کادر پیام](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-confirmed-project.webp)
 
 ## ۲. مدل را انتخاب کن و یک پیام بفرست
 

@@ -2,9 +2,21 @@
 
 If you have not created a project, save the [starter file](/tutorials/opencode-starter.html) as index.html in first-vibe. After [your first project](/learning/first-project), repeat on your own file.
 
+![Windows File Explorer shows the complete name of the starter file, index.html.](../../../../apps/desktop/public/tutorials/screenshots/workshop-explorer-starter.webp)
+
 ## 1. Open the project
 
 Use **Open Folder** in [OpenCode Desktop](/app/opencode) to open `first-vibe`. Copy `index.html` to `working.html` in File Explorer as a backup. See the [setup guide](/app/opencode?tab=guide) if needed.
+
+If the composer shows **Choose project**, open it and select **Add project**. Pick the folder containing the starter file. Compare the selected folder name with Explorer before sending a prompt.
+
+![Add project in the OpenCode project switcher](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)
+
+Click **Select Folder** in the Windows dialog. Check the practice folder name below the OpenCode composer.
+
+![Select Folder button in Windows](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-select-folder.webp)
+
+![Practice folder name below the composer after confirmation](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-confirmed-project.webp)
 
 ## 2. Choose a model
 
