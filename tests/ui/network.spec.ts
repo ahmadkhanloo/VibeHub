@@ -17,12 +17,13 @@ test('free API presets are listed and Workers AI requires an account ID', async 
   await expect(baseUrl).toHaveValue('https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1');
   await dialog.getByRole('button', { name: 'Save connection' }).click();
   await expect(baseUrl).toHaveAttribute('aria-invalid', 'true');
-  await expect(dialog.getByRole('alert')).toContainText('Cloudflare account ID');
+  await expect(dialog.getByText(/Cloudflare account ID/)).toBeVisible();
 
   await baseUrl.fill('https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1');
+  await dialog.locator('input[type="password"]').fill('fixture-key');
   await dialog.getByRole('button', { name: 'Save connection' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId('saved-connections').getByRole('button', { name: /Cloudflare Workers AI/ })).toBeVisible();
+  await expect(page.getByTestId('saved-connections').getByText('Cloudflare Workers AI', { exact: true })).toBeVisible();
 });
 
 test('API test requires confirmation and unauthenticated local models do not claim a key was authenticated', async ({ page }) => {

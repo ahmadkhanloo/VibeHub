@@ -16,6 +16,7 @@ export function AppConnection({ appId }: { appId: string }) {
   return <div className="space-y-3">
     <label className="block space-y-2 text-sm"><span>{t('apiReference')}</span><Select value={connection ? selected : ''} disabled={connections === null} options={[{ value: '', label: t('noConnection') }, ...(connections ?? []).map(item => ({ value: item.id, label: item.name }))]} onChange={id => update(current => ({ previousApiByApp: { ...current.previousApiByApp, [appId]: selected }, apiConnectionByApp: { ...current.apiConnectionByApp, [appId]: id } }))} /></label>
     <p className="text-sm text-muted">{t('apiReferenceHint')}</p>
+    {appId === 'opencode' && <Link className="vh-link" to="/app/opencode?tab=api">{t('models:openCodeOpenTab')}</Link>}
     {connectionsError && <ErrorNotice error={t('connectionsUx:apiReferenceReadFailed')} />}
     {missingSelection && <p className="text-sm text-warning" role="status">{t('connectionsUx:apiReferenceUnavailable')}</p>}
     {connection && <div className="text-sm space-y-2"><p><bdi>{connection.baseUrl}</bdi> <CopyButton text={connection.baseUrl} label={t('common:copy')} /></p>{connection.modelId && <p><bdi>{connection.modelId}</bdi> <CopyButton text={connection.modelId} label={t('common:copy')} /></p>}</div>}

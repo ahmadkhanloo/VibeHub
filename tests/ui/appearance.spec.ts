@@ -20,11 +20,11 @@ test('the shell is one command bar with a grouped sidebar', async ({ page }) => 
   await expect(bar).toHaveCount(1);
   expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(56);
 
-  // Group captions stay for screen readers only; visually the groups split by
-  // one fading hairline per captioned group (workbench.css vh-nav-sep).
+  // Visible labels identify the navigation groups for sighted and screen-reader users.
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(page.locator('.vh-nav .sr-only')).toHaveCount(2);
-  await expect(page.locator('.vh-nav-sep')).toHaveCount(2);
+  for (const caption of ['Workspace', 'Connections', 'Learn and tools']) {
+    await expect(sidebar.getByText(caption, { exact: true })).toBeVisible();
+  }
   for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides', 'News']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
@@ -78,13 +78,13 @@ test('the text-size preference scales the interface and survives a reload', asyn
   expect(await fontSize()).toBeLessThan(medium);
 });
 
-test('the day/night scene stays the switch but fits the command bar', async ({ page }) => {
+test('the theme switch fits the command bar', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
   await settle(page);
   const toggle = page.locator('.vh-topbar').getByRole('switch', { name: 'Day and night' });
   await expect(toggle).toBeVisible();
-  // The illustrated scene is the switch, at a size that fits the 56px bar.
+  // The switch fits the command bar and exposes its state.
   await expect(toggle).toHaveClass(/vh-daynight/);
   const box = (await toggle.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(64);

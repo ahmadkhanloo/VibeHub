@@ -8,14 +8,18 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Brain, ClipboardList, Drama, FlaskConical, Palette, PenLine, Radar, Ribbon, Sparkles, Wrench } from 'lucide-react';
 import { ipc, type ToolchainStatus } from '@/services/ipc';
-import { Button, EmptyState, ErrorNotice } from './ui';
+import { Button, CopyButton, EmptyState, ErrorNotice } from './ui';
+import { RunTerminalButton } from './RunTerminalButton';
 import { useCatalog } from '@/lib/catalog';
 import { contentLanguage, contentText } from '@/lib/content-language';
+import { helperInstall } from './helper-install';
+import { MarkdownContent } from './MarkdownContent';
 
 const HELPER_TOOLS = [
   { id: 'playwright', key: 'playwright', Icon: FlaskConical },
   { id: 'repowise', key: 'repowise', Icon: Radar },
   { id: 'hindsight', key: 'hindsight', Icon: Brain },
+  { id: 'spec-kit', key: 'specKit', Icon: ClipboardList },
 ] as const;
 
 const SKILL_TOOLS = [
@@ -39,6 +43,7 @@ const helperGroups: Record<string, HelperCategory> = {
   superpowers: 'projects', 'dsh-workspace-hygiene': 'projects', 'spec-kit': 'projects',
 };
 function catalogGroup(tool: LearningTutorial): HelperCategory {
+  if (tool.id === 'mattpocock-skills') return 'projects';
   switch (tutorialTopic(tool)) {
     case 'testing': return 'testing';
     case 'ui': return 'design';
@@ -54,7 +59,12 @@ function HelperTags({ kind, id }: { kind: 'tool' | 'skill' | 'plugin'; id: strin
 
 export function useToolchainStatus(): ToolchainStatus | null {
   const [status, setStatus] = useState<ToolchainStatus | null>(null);
-  useEffect(() => { void ipc.toolchainStatus().then(setStatus).catch(() => setStatus(null)); }, []);
+  useEffect(() => {
+    const refresh = () => { void ipc.toolchainStatus().then(setStatus).catch(() => setStatus(null)); };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   return status;
 }
 
@@ -64,7 +74,7 @@ function chipOk(tool: HelperTool, status: ToolchainStatus | null): boolean | nul
     case 'repowise':
       return status.repowise.installed;
     case 'playwright':
-      return Boolean(status.browsers.edge || status.browsers.chrome);
+      return null;
     case 'superpowers':
       return status.plugins.superpowers;
     // The skill entry key ('uiux') is its i18n prefix; the status field is longer.
@@ -77,7 +87,7 @@ function chipOk(tool: HelperTool, status: ToolchainStatus | null): boolean | nul
 
 function chipStatus(tool: HelperTool, status: ToolchainStatus | null, t: (key: string, vars?: Record<string, unknown>) => string): { ok: boolean | null; label: string } {
   const ok = chipOk(tool, status);
-  if (ok === null) return { ok: null, label: '' };
+  if (ok == null || (!ok && tool.key !== 'repowise')) return { ok: null, label: t('detectionUnknown') };
   switch (tool.key) {
     case 'repowise':
       return ok
@@ -95,22 +105,37 @@ function chipStatus(tool: HelperTool, status: ToolchainStatus | null, t: (key: s
 }
 
 function ToolRow({ tool, status }: { tool: HelperTool; status: ToolchainStatus | null }) {
-  const { t } = useTranslation(['tools']);
+  const { t, i18n } = useTranslation('tools');
+  const { articles } = useCatalog();
+  const [error, setError] = useState<unknown>(null);
+  const article = articles.find(item => item.id === tool.id);
   const found = chipStatus(tool, status, t);
+  const install = helperInstall[tool.id];
   const logo = tool.key === 'playwright' ? playwrightLogo : tool.key === 'ponytail' ? ponytailLogo : null;
-  return (
-    <article className="vh-tool-tile"><Link className="vh-tool-row" to={'/learning/' + tool.id} aria-label={t(`${tool.key}Name`)} aria-describedby={`tool-copy-${tool.id}`}>
-      {logo ? <img className="vh-helper-logo" src={logo} alt="" width={24} height={24} /> : <tool.Icon size={24} aria-hidden="true" />}
-      <div className="min-w-0">
-        <h3 className="font-semibold"><bdi>{t(`${tool.key}Name`)}</bdi> <HelperTags kind={HELPER_TOOLS.some(item => item.id === tool.id) ? 'tool' : SKILL_TOOLS.some(item => item.id === tool.id) ? 'skill' : 'plugin'} id={tool.id} /></h3>
-        <p id={`tool-copy-${tool.id}`} className="text-sm text-muted">{t(`${tool.key}Summary`)}</p>
-        <p className="mt-1 text-xs text-muted">{found.label || t('detectionUnknown')}</p>
-        {tool.key === 'playwright' && <p className="text-xs text-muted">{t('playwrightDetectionHint')}</p>}
-        {tool.key === 'hindsight' && <p className="text-xs text-muted">{t('hindsightDetectionHint')}</p>}
+  return <article className="vh-tool-tile">
+    <details className="vh-helper-details">
+      <summary className="vh-tool-row">
+        {logo ? <img className="vh-helper-logo" src={logo} alt="" width={24} height={24} /> : <tool.Icon size={24} aria-hidden="true" />}
+        <div className="min-w-0">
+          <h3 className="font-semibold"><bdi>{t(`${tool.key}Name`)}</bdi> <HelperTags kind={HELPER_TOOLS.some(item => item.id === tool.id) ? 'tool' : SKILL_TOOLS.some(item => item.id === tool.id) ? 'skill' : 'plugin'} id={tool.id} /></h3>
+          <p className="text-sm text-muted">{t(`${tool.key}Summary`)}</p>
+          <p className={`vh-helper-status ${found.ok === true ? 'is-installed' : found.ok === false ? 'is-missing' : 'is-unknown'}`}>{found.label}</p>
+          {tool.key === 'hindsight' && <p className="text-xs text-muted">{t('hindsightDetectionHint')}</p>}
+        </div>
+      </summary>
+      <div className="vh-helper-detail-body">
+        {install?.command && <div className="vh-inventory-command"><code dir="ltr">{install.command}</code><CopyButton text={install.command} /></div>}
+        {install?.hostCommand && <div className="vh-inventory-command"><code dir="ltr">{install.hostCommand}</code><CopyButton text={install.hostCommand} /></div>}
+        {install?.source && <Button size="sm" onClick={() => void openUrl(install.source).catch(setError)}>{t('helperSource')}</Button>}
+        {article && <MarkdownContent source={contentText(article.body, contentLanguage(i18n.language))} onError={setError} />}
+        {error != null && <ErrorNotice error={error} />}
       </div>
-    </Link>
-    </article>
-  );
+    </details>
+    <div className="vh-tool-inline-actions">
+      {install?.command && <RunTerminalButton command={install.command} projectTitle={install.project ? t(`${tool.key}Name`) : undefined} />}
+      <Link to={'/learning/' + tool.id} aria-label={t(`${tool.key}Name`)}>{t('helperSetup')}</Link>
+    </div>
+  </article>;
 }
 
 const allHelpers = [...HELPER_TOOLS, ...SKILL_TOOLS, ...PLUGIN_TOOLS];
@@ -118,19 +143,43 @@ const knownIds = new Set<string>(allHelpers.map(tool => tool.id));
 const catalogHelpers = (extensions as LearningTutorial[]).filter(tool =>
   (tool.kind === 'skill' || tool.kind === 'plugin') && !knownIds.has(tool.id));
 
-function CatalogHelperCard({ tool, hasGuide }: { tool: LearningTutorial; hasGuide: boolean }) {
+function CatalogHelperCard({ tool, hasGuide, status }: { tool: LearningTutorial; hasGuide: boolean; status: ToolchainStatus | null }) {
   const { t, i18n } = useTranslation('tools');
   const [error, setError] = useState<unknown>(null);
   const language = contentLanguage(i18n.language);
   const guidePath = hasGuide ? '/learning/' + tool.id : `/helpers?category=${catalogGroup(tool)}&tool=${encodeURIComponent(tool.id)}`;
+  const command = helperInstall[tool.id]?.command;
+  const hosts = status?.personalSkills?.[tool.id] ?? [];
+  const emilHosts = status?.emilHosts ?? [];
+  const installed = tool.id === 'emil-skills' ? emilHosts.length > 0 : hosts.length > 0;
+  const statusLabel = tool.id === 'emil-skills' && installed
+    ? t('emilPartial', { hosts: emilHosts.join(', ') })
+    : installed ? t('skillDetected', { hosts: hosts.join(', ') }) : t('detectionUnknown');
+  const Icon = tool.id === 'scientific-agent-skills' ? FlaskConical
+    : tool.id === 'mattpocock-skills' ? ClipboardList : Wrench;
   const identity = <>
-    <Wrench size={24} aria-hidden="true" />
-    <div><h3 className="font-semibold"><bdi>{tool.name}</bdi> <HelperTags kind={tool.kind === 'plugin' ? 'plugin' : 'skill'} id={tool.id} /></h3><p className="text-sm text-muted">{contentText(tool.summary, language)}</p></div>
+    <Icon size={24} aria-hidden="true" />
+    <div><h3 className="font-semibold"><bdi>{tool.name}</bdi> <HelperTags kind={tool.kind === 'plugin' ? 'plugin' : 'skill'} id={tool.id} /></h3><p className="text-sm text-muted">{contentText(tool.summary, language)}</p><p className={`vh-helper-status ${installed && tool.id !== 'emil-skills' ? 'is-installed' : 'is-unknown'}`}>{statusLabel}</p></div>
   </>;
   return <article className="vh-tool-tile">
-    <Link className="vh-tool-row" to={guidePath}>{identity}</Link>
+    <details className="vh-helper-details">
+      <summary className="vh-tool-row">{identity}</summary>
+      <div className="vh-helper-detail-body">
+        <p>{contentText(tool.compatibility, language)}</p>
+        <p>{contentText(tool.prerequisites, language)}</p>
+        <p className="whitespace-pre-wrap">{contentText(tool.install, language)}</p>
+        {command && <div className="vh-inventory-command"><code dir="ltr">{command}</code><CopyButton text={command} /></div>}
+        {helperInstall[tool.id]?.hostCommand && <div className="vh-inventory-command"><code dir="ltr">{helperInstall[tool.id]!.hostCommand}</code><CopyButton text={helperInstall[tool.id]!.hostCommand!} /></div>}
+        {tool.id === 'emil-skills' && <div className="vh-inventory-command"><code dir="ltr">{'/plugin marketplace add emilkowalski/skills\n/plugin install emil@emilkowalski'}</code><CopyButton text={'/plugin marketplace add emilkowalski/skills\n/plugin install emil@emilkowalski'} /></div>}
+        <p>{contentText(tool.use, language)}</p>
+        {tool.id === 'emil-skills' && <Button size="sm" onClick={() => void openUrl('https://aiforui.dev/skills').catch(setError)}>aiforui.dev/skills</Button>}
+        <p>{contentText(tool.troubleshoot, language)}</p>
+        {hasGuide && <Link to={guidePath}>{t('helperSetup')}</Link>}
+      </div>
+    </details>
     <div className="vh-tool-inline-actions">
-      <Button size="sm" onClick={() => void openUrl(tool.source).then(() => setError(null)).catch(setError)}>{t('helperSource')}</Button>
+      {command ? <RunTerminalButton command={command} /> : <Link to={guidePath} aria-label={`${tool.name} ${t('helperSetup')}`}>{t('helperSetup')}</Link>}
+      <Button size="sm" onClick={() => void openUrl(helperInstall[tool.id]?.source ?? tool.source).then(() => setError(null)).catch(setError)}>{t('helperSource')}</Button>
       {error != null && <ErrorNotice error={error} />}
     </div>
   </article>;
@@ -142,12 +191,18 @@ export function HelperCatalogGuide({ id }: { id: string }) {
   const tool = catalogHelpers.find(item => item.id === id);
   if (!tool) return <EmptyState title={t('helperNotFound')} />;
   const lang = contentLanguage(i18n.language);
+  const command = helperInstall[tool.id]?.command;
   return <section className="vh-card space-y-4">
     <h2 className="text-xl font-bold"><bdi>{tool.name}</bdi></h2>
     <p>{contentText(tool.summary, lang)}</p>
+    <p>{contentText(tool.compatibility, lang)}</p>
+    <p>{contentText(tool.prerequisites, lang)}</p>
     <h3 className="font-bold">{t('helperSetup')}</h3>
     <p className="whitespace-pre-wrap" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{contentText(tool.install, lang)}</p>
-    <Button size="sm" onClick={() => void openUrl(tool.source).catch(setError)}>{t('helperSource')}</Button>
+    {command && <div className="vh-inventory-command"><code dir="ltr">{command}</code><CopyButton text={command} /><RunTerminalButton command={command} /></div>}
+    <p>{contentText(tool.use, lang)}</p>
+    <p>{contentText(tool.troubleshoot, lang)}</p>
+    <Button size="sm" onClick={() => void openUrl(helperInstall[tool.id]?.source ?? tool.source).catch(setError)}>{t('helperSource')}</Button>
     {error != null && <ErrorNotice error={error} />}
   </section>;
 }
@@ -157,14 +212,8 @@ export function ToolCards({ status, category }: { status: ToolchainStatus | null
   const { articles } = useCatalog();
   const guides = new Set(articles.map(article => article.id));
   const selected = allHelpers.filter(tool => helperGroups[tool.id] === category);
-  const showSpecKit = category === 'projects';
   return <div className="vh-tool-tiles vh-helper-list">
     {selected.map(tool => <ToolRow key={tool.id} tool={tool} status={status} />)}
-    {showSpecKit && <article className="vh-tool-tile"><Link className="vh-tool-row" to="/learning/spec-kit?view=reference">
-      <ClipboardList size={24} aria-hidden="true" />
-      <div><h3 className="font-semibold">Spec Kit <HelperTags kind="tool" id="spec-kit" /></h3><p className="text-sm text-muted">{t('specKitSummary')}</p><p className="text-xs text-muted">{t('detectionUnknown')}</p></div>
-    </Link>
-    </article>}
-    {catalogHelpers.filter(tool => catalogGroup(tool) === category).map(tool => <CatalogHelperCard key={tool.id} tool={tool} hasGuide={guides.has(tool.id)} />)}
+    {catalogHelpers.filter(tool => catalogGroup(tool) === category).map(tool => <CatalogHelperCard key={tool.id} tool={tool} hasGuide={guides.has(tool.id)} status={status} />)}
   </div>;
 }

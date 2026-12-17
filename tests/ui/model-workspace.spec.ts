@@ -18,8 +18,8 @@ for (const lang of ['en', 'fa']) {
     await detail.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
     await page.reload();
     await expect(detail).toContainText('NVIDIA note یادداشت');
-    await expect(page.getByTestId('connection-tile-nvidia-1')).toBeVisible();
-    await expect(page.getByTestId('connection-tile-nvidia-2')).toBeVisible();
+    await expect(page.getByTestId('connection-row-nvidia-1')).toBeVisible();
+    await expect(page.getByTestId('connection-row-nvidia-2')).toBeVisible();
     await detail.getByRole('button', { name: /^(Edit|ویرایش)$/ }).first().click();
     await detail.locator('textarea').fill('Updated note');
     await detail.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
@@ -103,10 +103,11 @@ test('adding two connections to the same provider creates distinct records', asy
     await page.getByRole('button', { name: 'Add connection', exact: true }).click();
     const editor = page.getByRole('dialog');
     await editor.locator('input[id$="-name"]').fill(name);
+    await editor.locator('input[type="password"]').fill('fixture-key');
     await editor.getByRole('button', { name: 'Save connection', exact: true }).click();
     await expect(editor).toHaveCount(0);
   }
   const saved = page.getByTestId('saved-connections');
-  await expect(saved.getByRole('button', { name: /Groq work/ })).toBeVisible();
-  await expect(saved.getByRole('button', { name: /Groq personal/ })).toBeVisible();
+  await expect(saved.getByText('Groq work', { exact: true })).toBeVisible();
+  await expect(saved.getByText('Groq personal', { exact: true })).toBeVisible();
 });

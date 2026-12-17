@@ -1,4 +1,4 @@
-# 使用桌面编码应用程序
+# OpenCode 实践课
 
 使用 OpenCode Desktop 和 [your first project](/learning/first-project) 中的任务列表文件夹来练习可以转移到其他编码应用程序的工作流程。如果您想自带模型或 API 密钥，请参阅 [Connect an external model with an API](/learning/external-model-api)。
 

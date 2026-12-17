@@ -191,7 +191,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
         </>}
         {!adding && pendingLogin}
       </div>}
-      {adding && <Modal open title={t('add')} onClose={() => setAdding(false)} busy={busy}><div className="space-y-4">{error && <ErrorNotice error={error} message={error} />}<label className="block space-y-2 text-sm"><span>{t('accountName')}</span><Input value={name} maxLength={120} dir="auto" onChange={e => setName(e.target.value)} /></label>
+      {adding && <Modal open title={t('add')} onClose={() => setAdding(false)} busy={busy}><div className="space-y-4">{error && <ErrorNotice error={error} message={error} />}<label className="block space-y-2 text-sm"><span>{t('accountName')}</span><Input value={name} maxLength={120} onChange={e => setName(e.target.value)} /></label>
         {pendingLogin}
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" disabled={busy || !data.cliReady || data.loginPending} onClick={() => void act('login', { name })}>{t('signIn')}</Button>
@@ -229,7 +229,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
             </div>}
             {/* Identity and freshness share one quiet line; the card's story is its status. */}
             <p className="vh-account-meta">
-              <bdi dir="auto">{account.email}</bdi>
+              <bdi dir="ltr">{account.email}</bdi>
               <span aria-hidden="true"> · </span>
               <span>{t('checked', { date: date(account.checkedAt) })}</span>
             </p>

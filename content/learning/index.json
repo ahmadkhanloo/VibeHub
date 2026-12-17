@@ -255,7 +255,7 @@
         "en": "Install, run browser tests and check RTL in your own project — independent of VibeHub."
       },
       "sourceUrl": "https://playwright.dev/docs/intro",
-      "checkedAt": "2026-11-15",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "code-review"
       ],
@@ -334,8 +334,8 @@
         "fa": "فشرده‌سازی خروجی‌های پرحجم، ارزیابی ریسک تغییر و بررسی سلامت کد — با مرزهای واقعی ابزار.",
         "en": "Compress noisy command output, score change risk and check code health — with the tool's real limits."
       },
-      "sourceUrl": "https://docs.repowise.dev/cli/overview",
-      "checkedAt": "2026-11-20",
+      "sourceUrl": "https://github.com/repowise-dev/repowise",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "code-review",
         "debugging-with-agent"
@@ -407,7 +407,7 @@
         "en": "A plugin of working-method skills: brainstorming, writing and executing plans, test-driven development and systematic debugging."
       },
       "sourceUrl": "https://github.com/obra/superpowers",
-      "checkedAt": "2026-11-17",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "skill-basics",
         "skill-creator"
@@ -428,7 +428,7 @@
         "en": "Assesses intermediate-file value and recommends keep, remove, rename and relocate; the final call is yours."
       },
       "sourceUrl": "https://github.com/taoshi1999/dsh-workspace-hygiene",
-      "checkedAt": "2026-11-20",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "dsh-deepseek-web-login",
         "long-running"
@@ -448,13 +448,13 @@
         "fa": "تصمیم‌ها و دانش پروژه را برای همیشه نگه می‌دارد و موقع کار، ایجنت را از گذشته باخبر می‌کند.",
         "en": "Keeps project decisions and knowledge alive and feeds them back to the agent while it works."
       },
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "skill-basics",
         "claude-code-handbook"
       ],
       "contentPath": "content/learning/articles/hindsight",
-      "sourceUrl": "https://hindsight.vectorize.io"
+      "sourceUrl": "https://github.com/vectorize-io/hindsight/blob/main/hindsight-docs/docs-integrations/coding-agents.md"
     },
     {
       "id": "ponytail",
@@ -469,13 +469,13 @@
         "fa": "ایجنت را به ساده‌ترین و کوتاه‌ترین راه‌حلِ واقعاً کارا مجبور می‌کند؛ ضد پیچیدگی و بloat.",
         "en": "Forces the agent to the simplest, shortest solution that actually works; anti-complexity and anti-bloat."
       },
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "superpowers",
         "skill-creator"
       ],
       "contentPath": "content/learning/articles/ponytail",
-      "sourceUrl": "https://skills.sh"
+      "sourceUrl": "https://github.com/DietrichGebert/ponytail"
     },
     {
       "id": "ui-ux-pro-max",
@@ -490,13 +490,13 @@
         "fa": "داده‌های جست‌وجوپذیر استایل، پالت، تایپوگرافی و رهنمود UX برای طراحی و بازبینی رابط کاربری.",
         "en": "Searchable styles, palettes, typography and UX guidelines for designing and reviewing interfaces."
       },
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "frontend-design",
         "skill-basics"
       ],
       "contentPath": "content/learning/articles/ui-ux-pro-max",
-      "sourceUrl": "https://skills.sh"
+      "sourceUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill"
     },
     {
       "id": "unslop",
@@ -511,12 +511,12 @@
         "fa": "الگوهای تکراری نوشتهٔ AI را پیدا و حذف می‌کند تا متن انسانی و طبیعی به نظر برسد.",
         "en": "Finds and removes repetitive AI writing patterns so text reads human and natural."
       },
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "skill-basics"
       ],
       "contentPath": "content/learning/articles/unslop",
-      "sourceUrl": "https://skills.sh"
+      "sourceUrl": "https://github.com/theclaymethod/unslop"
     },
     {
       "id": "cli-basics",
@@ -541,8 +541,8 @@
       "kind": "guide",
       "order": 501,
       "title": {
-        "fa": "کار با اپ‌های کدنویسی",
-        "en": "Working with desktop coding apps"
+        "fa": "کارگاه عملی OpenCode",
+        "en": "OpenCode workshop"
       },
       "summary": {
         "fa": "باز کردن پروژه، انتخاب مدل، دادن زمینه و بررسی تغییرات را با OpenCode تمرین کنید.",
@@ -613,8 +613,14 @@
       "category": "ui",
       "kind": "guide",
       "order": 10,
-      "title": {"fa": "اصول طراحی رابط", "en": "Interface design fundamentals"},
-      "summary": {"fa": "فرم، پیام خطا و مسیر صفحه‌کلید را با یک تمرین طراحی کنید.", "en": "Design a form, an error state and a keyboard flow through a practical exercise."},
+      "title": {
+        "fa": "اصول طراحی رابط",
+        "en": "Interface design fundamentals"
+      },
+      "summary": {
+        "fa": "فرم، پیام خطا و مسیر صفحه‌کلید را با یک تمرین طراحی کنید.",
+        "en": "Design a form, an error state and a keyboard flow through a practical exercise."
+      },
       "checkedAt": "2026-11-23",
       "sourceUrl": "https://www.w3.org/WAI/tutorials/forms/",
       "contentPath": "content/learning/articles/design-basics"
@@ -684,7 +690,7 @@
         "en": "Write requirements, acceptance criteria, a technical plan and tasks before implementation."
       },
       "sourceUrl": "https://github.com/github/spec-kit",
-      "checkedAt": "2026-11-23",
+      "checkedAt": "2026-12-14",
       "contentPath": "content/learning/articles/spec-kit",
       "relatedIds": [
         "skill-basics",
@@ -704,7 +710,7 @@
         "fa": "ساخت رابط ساختگیِ باورپذیر به‌شکل تصویر ثابت یا دموی متحرک با مکان‌نما؛ برای هیرو، کارت ویژگی و صفحهٔ بازاریابی.",
         "en": "Build believable faux product UI as a still or an animated cursor demo, framed for heroes and feature cards."
       },
-      "checkedAt": "2026-11-21",
+      "checkedAt": "2026-12-14",
       "relatedIds": [
         "skill-basics",
         "frontend-design"
@@ -753,6 +759,48 @@
         "skill-basics"
       ],
       "contentPath": "content/learning/articles/document-formats"
+    },
+    {
+      "id": "mattpocock-skills",
+      "category": "skills",
+      "kind": "skill",
+      "order": 90,
+      "title": {
+        "fa": "مت پوکاک و چهار اسکیل برای ساخت فرم ثبت‌نام",
+        "en": "Four Matt Pocock skills for a signup form"
+      },
+      "summary": {
+        "fa": "با grill-me و grill-with-docs نیازها را روشن کنید، با tdd رفتار فرم را بیازمایید و با code-review تغییرات را بازبینی کنید.",
+        "en": "Clarify requirements with grill-me and grill-with-docs, test form behavior with tdd and inspect changes with code-review."
+      },
+      "checkedAt": "2026-12-17",
+      "relatedIds": [
+        "skill-basics",
+        "superpowers"
+      ],
+      "contentPath": "content/learning/articles/mattpocock-skills",
+      "sourceUrl": "https://github.com/mattpocock/skills"
+    },
+    {
+      "id": "scientific-agent-skills",
+      "category": "skills",
+      "kind": "skill",
+      "order": 100,
+      "title": {
+        "fa": "مرور مقاله و بررسی منابع با K-Dense",
+        "en": "Review papers and verify references with K-Dense"
+      },
+      "summary": {
+        "fa": "با literature-review شواهد دو مقاله را مقایسه کنید و با citation-management مشخصات منابع را بررسی کنید.",
+        "en": "Compare two papers with literature-review and check their bibliographic details with citation-management."
+      },
+      "checkedAt": "2026-12-17",
+      "relatedIds": [
+        "skill-basics",
+        "unslop"
+      ],
+      "contentPath": "content/learning/articles/scientific-agent-skills",
+      "sourceUrl": "https://github.com/K-Dense-AI/scientific-agent-skills"
     }
   ]
 }

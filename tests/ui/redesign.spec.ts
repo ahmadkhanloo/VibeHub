@@ -188,7 +188,7 @@ test("model editor retains Persian draft when changing locale", async ({
     i18n.changeLanguage("fa");
   });
   await expect(page.getByLabel("نام دلخواه")).toHaveValue("اتصال آزمایشی");
-  await expect(page.getByLabel("نام دلخواه")).toHaveAttribute("dir", "auto");
+  await expect(page.getByLabel("نام دلخواه")).toHaveAttribute("dir", "rtl");
 });
 for (const scenario of ["ready", "empty", "failed", "partial"])
   test(
@@ -281,7 +281,7 @@ test("all restored themes keep normal text readable in light and dark modes", as
     const root = document.documentElement;
     const button = document.querySelector<HTMLElement>(".vh-button-primary")!;
     button.style.transitionProperty = "none";
-    for (const theme of ["graphite", "nord", "catppuccin", "solarized"])
+    for (const theme of ["graphite", "nord", "catppuccin", "solarized", "paper"])
       for (const mode of ["light", "dark"])
         for (const accent of ["auto", "indigo", "emerald", "violet", "amber"]) {
           Object.assign(root.dataset, { theme, mode, accent });
@@ -438,7 +438,7 @@ test("single model deletion cancels without touching any connection", async ({
   await mockNative(page);
   await page.goto("/connections/api?view=providers");
   await page.getByTestId("provider-ollama").click();
-  await page
+  await page.getByTestId("connection-row-connection-local")
     .getByRole("button", { name: "Delete connection Local Ollama" })
     .click();
   await page
@@ -480,6 +480,7 @@ test("keyboard tabs follow RTL order and dialog Tab stays inside", async ({
 });
 test("dark high DPI window preserves content and reduced motion", async ({
   browser,
+  baseURL,
 }) => {
   const ctx = await browser.newContext({
     viewport: { width: 960, height: 640 },
@@ -489,7 +490,7 @@ test("dark high DPI window preserves content and reduced motion", async ({
   });
   const page = await ctx.newPage();
   await mockNative(page, "ready", "fa");
-  await page.goto("http://127.0.0.1:1425/");
+  await page.goto(baseURL!);
   await page.evaluate(() => {
     document.documentElement.dataset.mode = "dark";
   });

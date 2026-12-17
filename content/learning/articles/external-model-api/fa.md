@@ -2,24 +2,6 @@
 
 از ارائه‌دهنده سه چیز بگیرید: نشانی پایهٔ پروتکل درست، کلید یا توکن، و شناسهٔ دقیق مدل. قیمت و پشتیبانی مدل از فراخوانی ابزارها را هم بررسی کنید. یک پاسخ موفق در چت فقط نشان می‌دهد که مدل جواب می‌دهد؛ کارکرد ابزار فایل و ترمینال را جداگانه بسنجید.
 
-## Claude Code CLI با درگاه Anthropic Messages
-
-درگاه باید درخواست Anthropic Messages را در مسیر `/v1/messages` بپذیرد. پاورشل تازه‌ای در پوشهٔ پروژهٔ تمرینی باز کنید و در نمونهٔ زیر نشانی و شناسهٔ نمونه را با مقادیر واقعی جایگزین کنید. از نشانی پایهٔ اعلام‌شدهٔ ارائه‌دهنده استفاده کنید و `/v1/messages` را به انتهای آن اضافه نکنید.
-
-```powershell
-$env:ANTHROPIC_BASE_URL = "https://gateway.example"
-$key = Read-Host "Gateway key" -AsSecureString
-$credential = [pscredential]::new("gateway", $key)
-$env:ANTHROPIC_AUTH_TOKEN = $credential.GetNetworkCredential().Password
-claude --model "provider-model-id"
-```
-
-این نمونه توکن را با هدر Bearer می‌فرستد. اگر سرویس به‌جای آن هدر `x-api-key` می‌خواهد، از `ANTHROPIC_API_KEY` به‌جای `ANTHROPIC_AUTH_TOKEN` استفاده کنید. فقط همان متغیری را تنظیم کنید که درگاه می‌خواهد. داخل Claude Code با `/status` نشانی درگاه و منبع مجوز را بررسی کنید و با `/model` انتخاب مدل را ببینید. اگر سرویس فقط OpenAI Chat Completions دارد، از OpenCode یا درگاه معتبری استفاده کنید که درخواست Anthropic Messages را تبدیل می‌کند.
-
-برای نمونهٔ واقعی، [راهنمای OpenRouter برای Claude Code](https://openrouter.ai/docs/guides/coding-agents/claude-code-integration) را ببینید. نشانی پایهٔ آن برای Claude Code برابر `https://openrouter.ai/api` است. اگر قبلاً با حساب یا کلید Anthropic وارد شده‌اید، بخش رفع تداخل مجوز همان راهنما را بخوانید. این مراحل مربوط به نسخهٔ خط فرمان Claude Code است.
-
-![نمونهٔ تنظیم PowerShell در VS Code. نشانی درگاه نمونه است و کلید هنگام اجرا خوانده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/course-claude-gateway.webp)
-
 ## OpenCode با ارائه‌دهندهٔ آماده یا نشانی سفارشی
 
 - **ارائه‌دهندهٔ داخل فهرست، مثل OpenRouter.** با `/connect` سرویس را انتخاب کنید و کلید را در ورودی خود OpenCode بدهید. سپس با `/models` مدل را انتخاب کنید. در نسخهٔ دسکتاپ از اتصال ارائه‌دهنده و انتخاب‌گر مدل استفاده کنید.
@@ -59,6 +41,8 @@ claude --model "provider-model-id"
 }
 ```
 
+**یا ادغام دستی را رها کنید.** همین نشانی، کلید و مدل را در دفترچهٔ API وایب‌هاب به‌صورت یک اتصال ذخیره کنید و روی کارت اتصال **نصب روی اپ** را بزنید. وایب‌هاب ورودی ارائه‌دهنده را — همراه با کلید — در پیکربندی خودِ OpenCode می‌نویسد و با خواندن دوبارهٔ پرونده تأییدش می‌کند؛ سپس OpenCode بدون اجرا بودن وایب‌هاب کار می‌کند. همین کار ارائه‌دهنده را در `config.toml` مربوط به Codex هم نصب می‌کند.
+
 کلید باید در محیط فرایندی موجود باشد که OpenCode را اجرا می‌کند. نمونهٔ CLI در پاورشل:
 
 ```powershell
@@ -81,3 +65,21 @@ opencode
 ۴. کلید واقعی را در تنظیمات پروژه، Git، تصویر یا متن چت وارد نکنید. در پایان پنجرهٔ پاورشل نمونه را ببندید. دفترچهٔ API وایب‌هاب برای پیدا کردن و آزمودن اتصال به کار می‌آید. برای این مثال‌ها، اتصال را در خود ابزار کدنویسی اعمال کنید.
 
 [مستندات درگاه Claude Code](https://code.claude.com/docs/en/llm-gateway-connect) · [مستندات ارائه‌دهنده‌های OpenCode](https://opencode.ai/docs/providers) · [نمونه‌های قالب قدیمی OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/web/src/content/docs/providers.mdx)
+
+## مسیر اختیاری برای Claude Code CLI با درگاه Anthropic Messages
+
+درگاه باید درخواست Anthropic Messages را در مسیر `/v1/messages` بپذیرد. پاورشل تازه‌ای در پوشهٔ پروژهٔ تمرینی باز کنید و در نمونهٔ زیر نشانی و شناسهٔ نمونه را با مقادیر واقعی جایگزین کنید. از نشانی پایهٔ اعلام‌شدهٔ ارائه‌دهنده استفاده کنید و `/v1/messages` را به انتهای آن اضافه نکنید.
+
+```powershell
+$env:ANTHROPIC_BASE_URL = "https://gateway.example"
+$key = Read-Host "Gateway key" -AsSecureString
+$credential = [pscredential]::new("gateway", $key)
+$env:ANTHROPIC_AUTH_TOKEN = $credential.GetNetworkCredential().Password
+claude --model "provider-model-id"
+```
+
+این نمونه توکن را با هدر Bearer می‌فرستد. اگر سرویس به‌جای آن هدر `x-api-key` می‌خواهد، از `ANTHROPIC_API_KEY` به‌جای `ANTHROPIC_AUTH_TOKEN` استفاده کنید. فقط همان متغیری را تنظیم کنید که درگاه می‌خواهد. داخل Claude Code با `/status` نشانی درگاه و منبع مجوز را بررسی کنید و با `/model` انتخاب مدل را ببینید. اگر سرویس فقط OpenAI Chat Completions دارد، از OpenCode یا درگاه معتبری استفاده کنید که درخواست Anthropic Messages را تبدیل می‌کند.
+
+برای نمونهٔ واقعی، [راهنمای OpenRouter برای Claude Code](https://openrouter.ai/docs/guides/coding-agents/claude-code-integration) را ببینید. نشانی پایهٔ آن برای Claude Code برابر `https://openrouter.ai/api` است. اگر قبلاً با حساب یا کلید Anthropic وارد شده‌اید، بخش رفع تداخل مجوز همان راهنما را بخوانید. این مراحل مربوط به نسخهٔ خط فرمان Claude Code است.
+
+![نمونهٔ تنظیم PowerShell در VS Code. نشانی درگاه نمونه است و کلید هنگام اجرا خوانده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/course-claude-gateway.webp)

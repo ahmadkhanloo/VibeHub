@@ -12,7 +12,7 @@ import {
 } from "react";
 import { changeLanguage, type AppLanguage } from "@/i18n";
 
-export type ThemeFamily = "graphite" | "nord" | "catppuccin" | "solarized";
+export type ThemeFamily = "graphite" | "nord" | "catppuccin" | "solarized" | "paper";
 export type Accent = "auto" | "indigo" | "emerald" | "violet" | "amber";
 export type ThemeModeSetting = "system" | "light" | "dark";
 export type ResolvedMode = "light" | "dark";
@@ -86,7 +86,7 @@ function load(): AppSettings {
       ...parsed,
       launchModeByApp,
       rtlSetupByApp: Object.fromEntries(Object.entries(parsed.rtlSetupByApp ?? {}).filter(([id, value]) => /^[a-z0-9-]+$/.test(id) && value === true)),
-      themeFamily: ["graphite", "nord", "catppuccin", "solarized"].includes(parsed.themeFamily) ? parsed.themeFamily : "graphite",
+      themeFamily: ["graphite", "nord", "catppuccin", "solarized", "paper"].includes(parsed.themeFamily) ? parsed.themeFamily : "graphite",
       accent: ["auto", "indigo", "emerald", "violet", "amber"].includes(parsed.accent) ? parsed.accent : "auto",
       recentProjects: Array.isArray(parsed.recentProjects) ? parsed.recentProjects.filter((p: unknown) => typeof p === "string" && p.length > 0).slice(0, 6) : [],
       terminalProject: typeof parsed.terminalProject === "string" ? parsed.terminalProject : "",

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, Link, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Circle, RefreshCw } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { groupArticles } from '@core';
+import { groupArticles, normalizeSearch } from '@core';
 import type { LearningArticle } from '@core';
 import { articleBody } from '@/lib/catalog';
 import { curriculum, curriculumLevels } from '@/lib/learning-curriculum';
-import { Button, EmptyState, ErrorNotice, PageHeader } from '@/components/ui';
+import { Button, EmptyState, ErrorNotice, Input, PageHeader } from '@/components/ui';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { InstallCommand } from '@/components/InstallCommand';
 import { helperCommands } from '@/lib/helper-commands';
@@ -18,6 +18,8 @@ import { useSettings } from '@/app/settings';
 import { ipc } from '@/services/ipc';
 import { articleLink, isReference, isReferenceCategory, learningView } from './sections';
 import { contentLanguage, contentText } from '@/lib/content-language';
+import { OpenCodeLesson } from './OpenCodeLesson';
+import { LessonExample } from './LessonExample';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -43,6 +45,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
+  const [query, setQuery] = useState('');
   const categoryId = params.get('category') ?? 'all';
   const article = articles.find(item => item.id === articleId);
   const helperCommand = article ? helperCommands[article.id] : undefined;
@@ -64,14 +67,20 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   }, [article?.id, contentLang]);
   const listed = useMemo(() => articles.filter(item => isReference(item) === (view === 'reference') &&
     !(view === 'reference' && item.id === 'skill-creator')), [articles, view]);
-  const groups = useMemo(() => groupArticles(listed, categories, { category: categoryId, query: '', lang }), [listed, categories, categoryId, lang]);
+  const groups = useMemo(() => {
+    const needle = normalizeSearch(query).trim();
+    const matches = needle ? listed.filter(item => normalizeSearch([item.id, text(item.title), text(item.summary)].join(' ')).includes(needle)) : listed;
+    return groupArticles(matches, categories, { category: categoryId, query: '', lang });
+  }, [listed, categories, categoryId, lang, contentLang, query]);
   const levels = curriculumLevels.map(level => ({
     ...level, items: level.lessons.flatMap(id => articles.find(item => item.id === id) ?? []),
   }));
   const path = levels.flatMap(level => level.items);
+  const completed = path.filter(item => done[item.id]).length;
+  const nextLesson = path.find(item => !done[item.id]);
   const step = path.findIndex(item => item.id === articleId);
   const formatNumber = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
-  const showPath = view === 'guides' && categoryId === 'all';
+  const showPath = view === 'guides' && categoryId === 'all' && !query.trim();
   const shelves = showPath ? groups.map(group => ({
     ...group, items: group.items.filter(item => !curriculum.includes(item.id)),
   })).filter(group => group.items.length) : groups;
@@ -103,8 +112,11 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
       {error != null && <ErrorNotice error={error} />}
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
+        {body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
-        {body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
+        {body && article.id === 'desktop-agent-basics' ? (
+          <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />
+        ) : body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
         <footer className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted">
           <span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
           <button type="button" className="text-primary hover:underline" onClick={() => void openUrl(article.sourceUrl).catch(setError)}>{t('source')}</button>
@@ -147,6 +159,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     </div>;
   };
 
+  if (params.get('view') === 'workshop') return <Navigate replace to="/learning/desktop-agent-basics" />;
   return <div className="vh-learning-home space-y-5">
     <PageHeader title={t(view === 'guides' ? 'guidesView' : view === 'reference' ? 'referenceView' : 'newsView')} actions={view !== 'news' ?
       <Button size="sm" variant="ghost" loading={refreshing} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" />{t('refresh')}</Button>
@@ -154,7 +167,16 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {view === 'news' ? <NewsAndOffers embedded /> : <>
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
+    {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
+      <div className="vh-learning-progress-copy">
+        <h2 id="learning-progress-title">{t('pathProgress')}</h2>
+        <p>{t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(path.length) })}</p>
+        <progress value={completed} max={path.length} aria-label={t('pathProgress')} />
+      </div>
+      {nextLesson ? <Link className="vh-button vh-button-secondary" to={articleLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}
+    </section>}
     <div className="vh-learning-controls">
+      <label className="vh-learning-search"><span>{t('search')}</span><Input type="search" dir={i18n.dir()} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchHint')} /></label>
       <label className="vh-learning-level"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
           <option value="all">{t(view === 'reference' ? 'allReferences' : 'all')}</option>

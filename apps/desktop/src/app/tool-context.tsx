@@ -77,7 +77,7 @@ export function ToolProvider({ children }: { children: ReactNode }) {
     backgroundProxy = useRef<Promise<void> | null>(null),
     trayPayload = useRef('');
   const { settings, update } = useSettings();
-  const acceptStates = useCallback((next: Record<string, LaunchState>) => {
+  const acceptStates = useCallback((next: Record<string, LaunchState | undefined>) => {
     setStates(old => Object.entries(next).every(([id, value]) => JSON.stringify(old[id]) === JSON.stringify(value)) ? old : { ...old, ...next });
     setFailures(old => {
       const resolved = Object.keys(next).filter(id => next[id]?.phase === 'idle' && launchFailureKind(old['app:' + id]) === 'alreadyOpen');
@@ -97,7 +97,7 @@ export function ToolProvider({ children }: { children: ReactNode }) {
     polling.current = true;
     try {
       const next = await ipc.launchStates(ids);
-      acceptStates(next);
+      acceptStates(Object.fromEntries(ids.map(id => [id, next[id] ?? undefined])));
     } catch {
       // A failed status read is unknown state, not a failed launch. Recovery must not leave a stale launch alert.
       setStates((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, undefined])) }));

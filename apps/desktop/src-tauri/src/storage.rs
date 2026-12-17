@@ -377,7 +377,23 @@ pub(crate) fn validate_vault_secret(key: &str) -> Result<()> {
     if key.is_empty() || key.len() > 2400 || key.chars().any(char::is_control) {
         return Err("Credential must be nonempty and contain no control characters".into());
     }
+    // OpenCode treats these as substitution patterns instead of literal keys.
+    for prefix in ["{env:", "{file:", "{identity:"] {
+        if key.starts_with(prefix) {
+            return Err("Credential must not start with a substitution pattern".into());
+        }
+    }
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn vault_secrets_reject_substitution_patterns() {
+    assert!(validate_vault_secret("{env:TOKEN}").is_err());
+    assert!(validate_vault_secret("{file:key.txt}").is_err());
+    assert!(validate_vault_secret("{identity:me}").is_err());
+    assert!(validate_vault_secret("sk-live-123").is_ok());
+    assert!(validate_vault_secret("prefix-{env:x}").is_ok());
 }
 
 pub fn vault_set(service: &str, key: &str) -> Result<()> {

@@ -28,7 +28,7 @@
     "rtl": "unsupported",
     "proxy": "unknown",
     "terminal": "unsupported",
-    "byok": "unknown"
+    "byok": "reported"
   },
   "installMethods": [
     {

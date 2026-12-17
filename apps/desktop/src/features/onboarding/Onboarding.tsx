@@ -40,8 +40,7 @@ export function Onboarding() {
     checking.current = false;
     if (!mounted.current) return;
     const foundApps = detected.status === 'fulfilled' ? detected.value.filter((app) => app.installed) : [];
-    const failed = [detected, rtl].filter((outcome) => outcome.status === 'rejected').length;
-    const state: ScanState = failed === 2 ? 'error' : failed ? 'partial' : foundApps.length ? 'ready' : 'empty';
+    const state: ScanState = detected.status === 'rejected' ? 'error' : rtl.status === 'rejected' ? 'partial' : foundApps.length ? 'ready' : 'empty';
     setScan({ state, apps: foundApps });
     setSelected(foundApps[0]?.id ?? '');
   };

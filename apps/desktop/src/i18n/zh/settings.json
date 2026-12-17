@@ -17,7 +17,8 @@
       "graphite": "默认（石墨）",
       "nord": "Nord",
       "catppuccin": "Catppuccin",
-      "solarized": "Solarized"
+      "solarized": "Solarized",
+      "paper": "纸张"
     },
     "resolvedMode": "当前外观：{{mode}}",
     "accent": "强调色",
@@ -30,6 +31,7 @@
     },
     "gallery": "主题画廊",
     "density": "密度",
+    "densities": { "compact": "紧凑", "comfortable": "舒适" },
     "textSize": "文字大小"
   },
   "network": {

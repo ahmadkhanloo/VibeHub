@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RefreshCw } from 'lucide-react';
+import { normalizeSearch } from '@core';
 import { useToolContext } from '@/app/tool-context';
 import { useCatalog } from '@/lib/catalog';
 import { AppLogo } from '@/components/AppLogo';
@@ -10,7 +11,8 @@ import { InstalledAppCard } from '@/components/InstalledAppCard';
 import { RunTerminalButton } from '@/components/RunTerminalButton';
 import { HELPER_CATEGORIES, HelperCatalogGuide, ToolCards, useToolchainStatus } from '@/components/ToolCards';
 import { InventoryList, InventoryRow } from '@/components/Inventory';
-import { Button, EmptyState, ErrorNotice, PageHeader, Spinner } from '@/components/ui';
+import { Tooltip } from '@/components/Tooltip';
+import { Button, EmptyState, ErrorNotice, Input, PageHeader, Spinner } from '@/components/ui';
 import { ipc, type AccountsSnapshot } from '@/services/ipc';
 
 function useCodexInventoryAccounts() {
@@ -42,27 +44,29 @@ export function HelperToolsPage() {
   const status = useToolchainStatus();
   const [params, setParams] = useSearchParams();
   const categories = HELPER_CATEGORIES;
-  const category = categories.find(item => item === params.get('category')) ?? 'testing';
+  const category = categories.find(item => item === params.get('category'));
   const selectedTool = params.get('tool');
   return <div className="vh-workspace vh-inventory-page">
     <PageHeader title={t('inventory.helpers')} />
-    {selectedTool ? <><Button size="sm" onClick={() => setParams(category === 'testing' ? {} : { category })}>{t('helperBack')}</Button><HelperCatalogGuide id={selectedTool} /></> : <>
+    {selectedTool ? <><Button size="sm" onClick={() => setParams(category ? { category } : {})}>{t('helperBack')}</Button><HelperCatalogGuide id={selectedTool} /></> : <>
     <nav className="vh-helper-categories" aria-label={t('helperCategories')}>
-      {categories.map(item => <button key={item} type="button" aria-pressed={category === item} onClick={() => setParams(item === 'testing' ? {} : { category: item })}>{t(`helperCategory.${item}`)}</button>)}
+      <button type="button" aria-pressed={!category} onClick={() => setParams({})}>{t('inventory.all')}</button>
+      {categories.map(item => <button key={item} type="button" aria-pressed={category === item} onClick={() => setParams({ category: item })}>{t(`helperCategory.${item}`)}</button>)}
     </nav>
     <section aria-label={t('inventory.helpers')}>
-      <ToolCards status={status} category={category} />
+      {(category ? [category] : categories).map(item => <section key={item} className="mb-6" aria-label={t(`helperCategory.${item}`)}><h2 className="mb-3 font-bold">{t(`helperCategory.${item}`)}</h2><ToolCards status={status} category={item} /></section>)}
     </section>
     </>}
   </div>;
 }
 
 export function HomePage({ terminal = false }: { terminal?: boolean }) {
-  const { t, i18n } = useTranslation(['ux', 'tools']);
+  const { t, i18n } = useTranslation(['ux', 'tools', 'workbench']);
   const ctx = useToolContext();
   const catalog = useCatalog();
   const { cliReady, control } = useCodexInventoryAccounts();
   const [order, setOrder] = useState(readOrder);
+  const [query, setQuery] = useState('');
   const [columns, setColumns] = useState(1);
   const inventoryRef = useRef<HTMLElement>(null);
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; timer: ReturnType<typeof setTimeout>; active: boolean } | null>(null);
@@ -75,11 +79,15 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
   const apps = catalog.apps.filter(app => (app.kind === 'cli_agent') === terminal);
   const ready = apps.filter(app => installed.has(app.id));
   const available = ctx.detectionFailed ? [] : apps.filter(app => !installed.has(app.id));
-  const displayed = (view === 'installed' ? ready : available).sort((a, b) => {
+  const needle = normalizeSearch(query).trim();
+  const displayed = (view === 'installed' ? ready : available).filter(app =>
+    !needle || normalizeSearch(`${app.name} ${app.id}`).includes(needle),
+  ).sort((a, b) => {
     const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
     return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
   });
-  const showCodex = terminal && (view === 'installed' ? cliReady !== false : cliReady === false);
+  const showCodex = terminal && (view === 'installed' ? cliReady !== false : cliReady === false) &&
+    (!needle || normalizeSearch('Codex CLI').includes(needle));
   useEffect(() => {
     const cancelPending = () => {
       if (!drag.current) return;
@@ -130,7 +138,15 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
       </div>
       <Button size="sm" variant="ghost" loading={ctx.loading} onClick={() => void ctx.refresh()} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={16} aria-hidden="true" /></Button>
     </>} />
-    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} onRetry={() => void ctx.refresh()} />}
+    {ctx.errors.length > 0 && <ErrorNotice error={ctx.errors.join('\n')} message={ctx.detectionFailed ? undefined : t('partial')} showDetails onRetry={() => void ctx.refresh()} />}
+    {!terminal && !ctx.loading && !ctx.detectionFailed && ctx.errors.length === 0 && <div className="vh-inventory-summary">
+      <h2>{t('workbench:installedCount', { count: ready.length, formattedCount: new Intl.NumberFormat(i18n.language).format(ready.length) })}</h2>
+      <Tooltip text={t('launchNote')} />
+    </div>}
+    <div className="vh-inventory-search">
+      <Input type="text" dir={i18n.dir()} value={query} onChange={event => setQuery(event.target.value)}
+        aria-label={t('tools:searchInventory')} placeholder={t('tools:searchInventory')} />
+    </div>
     {!terminal && displayed.length > 1 && <p className="vh-reorder-hint">{t('tools:reorderShort')}</p>}
     <section ref={inventoryRef} id={terminal ? 'inventory-cli' : 'inventory-desktop'} aria-label={t(terminal ? 'tools:inventory.cli' : 'tools:inventory.desktop')}
       data-dragging={dragging ?? undefined}
@@ -215,8 +231,9 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
             ? <InstalledAppCard key={app.id} app={app} tool={tool} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />
             : <CatalogRow key={app.id} app={app} unknown={ctx.loading} account={account} reorderable={!terminal} orderControls={orderControls} sortState={sortState} />;
         })}
-      </InventoryList> : <EmptyState title={t(ctx.detectionFailed ? 'apps:installedUnknown' : view === 'installed' ? 'noInstalled' : 'noResults')}
-        action={<Button onClick={() => ctx.detectionFailed ? void ctx.refresh() : setView(view === 'installed' ? 'available' : 'installed')}>{t(ctx.detectionFailed ? 'retry' : view === 'installed' ? 'tools:viewAvailable' : 'tools:viewInstalled')}</Button>} />}
+      </InventoryList> : <EmptyState title={t(ctx.detectionFailed ? 'apps:installedUnknown' : needle ? 'noResults' : view === 'installed' ? 'noInstalled' : 'noResults')}
+        sub={needle && !ctx.detectionFailed ? t('trySearch') : undefined}
+        action={!ctx.detectionFailed ? <Button onClick={() => needle ? setQuery('') : setView(view === 'installed' ? 'available' : 'installed')}>{t(needle ? 'clearSearch' : view === 'installed' ? 'tools:viewAvailable' : 'tools:viewInstalled')}</Button> : undefined} />}
     </section>
   </div>;
 }

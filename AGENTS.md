@@ -77,6 +77,11 @@ data" instead of inventing a finding.
 - RTL adapters must not rely on `dir="auto"`: a descendant with
   `unicode-bidi: plaintext` stops the browser resolving it, which silently leaves
   Persian prompts left-aligned. Write an explicit `dir` value.
+- Direction comes from `apps/rtl-direction.mjs`, not from the first strong character:
+  a block holding any RTL letter anywhere reads right-to-left even when it opens with
+  English, a label or a bullet. The decision is written as an explicit `dir` plus the
+  `data-vh-dir` marker, whose rules outrank the prose `plaintext` fallback. An
+  app-owned explicit `dir` stays untouched; an app-owned `dir="auto"` is replaced.
 - Code, terminal, diff and editor surfaces stay LTR with `unicode-bidi: isolate`.
 - Both locales must stay in sync: every new key needs `fa` and `en` (`pnpm i18n:check`).
 - Report a check as passed only if it ran in this session.

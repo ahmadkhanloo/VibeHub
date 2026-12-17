@@ -6,7 +6,8 @@ import { buildIdempotentStyleSource, buildScopedTextCss, embedVazirmatnFonts } f
 // render through `.matrix-markdown`; the composer is a TipTap ProseMirror
 // editor under `[data-message-input-root]`. Keep the app's own component-level
 // dir attributes (file paths, diff headers, model label) untouched: the
-// installer only adds dir=auto where an element has no dir yet.
+// installer resolves each surface and writes an explicit dir, leaving an
+// app-owned explicit dir alone and replacing an app-owned dir="auto".
 export const PROSE_ROOTS = ['[data-testid="chat-message-list"]', '.message-content'];
 const TEXT_BLOCKS = ':is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dd,dt,figcaption,summary)';
 const CODE_SURFACES = ':is(pre,code,kbd,samp,var,output,.code-block,.inline-code,[role="terminal"],[data-testid*="terminal" i],[class*="xterm" i],.monaco-editor)';
@@ -28,6 +29,8 @@ export const COMPOSER_SELECTORS = [
   '.mavis-message-input-card .ProseMirror[contenteditable="true"]',
 ];
 export const GUARD_SELECTORS = [
+  // The message list is a direction root too, so code under it must not inherit it.
+  `[data-testid="chat-message-list"] ${CODE_SURFACES}`,
   `.matrix-markdown ${CODE_SURFACES}`,
   `.matrix-markdown ${CODE_SURFACES} :not([dir])`,
   `.message-content ${CODE_SURFACES}`,

@@ -209,7 +209,7 @@ fn hashes_of(files: &[(String, Vec<u8>)]) -> BTreeMap<String, String> {
 }
 
 /// Writes one file through a temp file so a crash cannot leave a truncated credential.
-fn write_file_atomic(home: &Path, name: &str, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_file_atomic(home: &Path, name: &str, bytes: &[u8]) -> Result<()> {
     fs::create_dir_all(home).map_err(|_| err("storage"))?;
     let target = home.join(name);
     let temp = target.with_extension("vibehub.tmp");

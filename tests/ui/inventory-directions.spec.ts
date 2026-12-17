@@ -23,7 +23,8 @@ for (const language of ['en', 'fa'] as const) {
     expect(firstBox.y).toBe(secondBox.y);
     const actions = (await first.locator('.vh-inventory-actions').boundingBox())!;
     const identity = (await first.locator('.vh-inventory-item').boundingBox())!;
-    expect(actions.x + actions.width).toBeLessThanOrEqual(identity.x + 2);
+    if (language === 'fa') expect(actions.x + actions.width).toBeLessThanOrEqual(identity.x + 2);
+    else expect(identity.x + identity.width).toBeLessThanOrEqual(actions.x + 2);
     await page.mouse.move(firstBox.x + 5, firstBox.y + 5);
     await page.mouse.down();
     await page.waitForTimeout(500);

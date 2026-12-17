@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Check, Copy, Loader2, X, AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { textDirection } from "@/lib/text-direction";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 export const Button = forwardRef<
@@ -140,12 +141,17 @@ export function Select<T extends string>({
 export const Input = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
->(function Input({ className = "", dir = "auto", ...props }, ref) {
+>(function Input({ className = "", dir, onInput, ...props }, ref) {
+  const resolvedDir = dir === "ltr" || dir === "rtl" ? dir : textDirection(String(props.value ?? props.defaultValue ?? ""));
   return (
     <input
       {...props}
       ref={ref}
-      dir={dir}
+      dir={resolvedDir}
+      onInput={event => {
+        if (dir !== "ltr" && dir !== "rtl") event.currentTarget.dir = textDirection(event.currentTarget.value);
+        onInput?.(event);
+      }}
       className={"vh-input " + (dir === "ltr" ? "ltr-tech " : "") + className}
     />
   );
@@ -292,12 +298,14 @@ export function ErrorNotice({
   onRetry,
   message,
   recovery,
+  showDetails = false,
   role = "alert",
 }: {
   error: unknown;
   onRetry?: () => void;
   message?: string;
   recovery?: string;
+  showDetails?: boolean;
   /** Pass "status" when the notice renders inside another live region. */
   role?: "alert" | "status";
 }) {
@@ -328,7 +336,7 @@ export function ErrorNotice({
         <div className="min-w-0 flex-1">
           <p className="font-bold">{message ?? t(causeKey)}</p>
           <p className="mt-1 text-sm">{recovery ?? t("recovery")}</p>
-          {!message && (
+          {(!message || showDetails) && (
             <details className="mt-2 text-xs">
               <summary>{t("technicalDetails")}</summary>
               <pre dir="ltr" className="mt-2 whitespace-pre-wrap break-all">

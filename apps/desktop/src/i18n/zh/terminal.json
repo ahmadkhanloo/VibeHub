@@ -1,6 +1,7 @@
 {
   "title": "终端和波斯语文本",
   "embedded": {
+    "resize": "调整终端高度",
     "commands": "基本命令",
     "copyCommand": "复制 {{command}}",
     "quick": {

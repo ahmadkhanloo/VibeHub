@@ -21,7 +21,7 @@ const QUICK_COMMANDS = [
 
 function TerminalPane({ tab, visible }: { tab: TerminalTab; visible: boolean }) {
   const [error, setError] = useState<unknown>(null);
-  return <div hidden={!visible}>
+  return <div className="vh-terminal-pane" hidden={!visible}>
     {error != null && <ErrorNotice error={error} />}
     <TerminalSession tab={tab} visible={visible} onError={setError} />
   </div>;
@@ -38,11 +38,17 @@ export function TerminalDrawer({ open, request, onClose }: {
   const [error, setError] = useState<unknown>(null);
   const [showCommands, setShowCommands] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [height, setHeight] = useState<number>();
+  const resizeStart = useRef<{ pointerId: number; y: number; height: number } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const handled = useRef<typeof request>(undefined);
   const initialized = useRef(false);
   const choosingProject = useRef(false);
   const desktop = isTauri();
   const active = tabs.find(tab => tab.id === selected);
+  const maxHeight = Math.max(112, Math.floor(window.innerHeight * 0.45));
+  const clampHeight = (value: number) => Math.min(maxHeight, Math.max(112, Math.round(value)));
+  const currentHeight = () => bodyRef.current?.getBoundingClientRect().height ?? height ?? 112;
 
   const addTab = useCallback((title: string, command?: string, cwd?: string) => {
     const id = nextTab++;
@@ -115,6 +121,26 @@ export function TerminalDrawer({ open, request, onClose }: {
 
   if (!open && !tabs.length) return null;
   return <section className="vh-terminal-drawer" hidden={!open} aria-label={t('embedded.title')}>
+    <div className="vh-terminal-resize" role="separator" tabIndex={0} aria-label={t('embedded.resize')} title={t('embedded.resize')}
+      aria-orientation="horizontal" aria-controls="terminal-drawer-body" aria-valuemin={112} aria-valuemax={maxHeight} aria-valuenow={clampHeight(height ?? currentHeight())}
+      onPointerDown={event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        event.preventDefault();
+        resizeStart.current = { pointerId: event.pointerId, y: event.clientY, height: currentHeight() };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={event => {
+        const start = resizeStart.current;
+        if (start?.pointerId === event.pointerId) setHeight(clampHeight(start.height + start.y - event.clientY));
+      }}
+      onLostPointerCapture={event => {
+        if (resizeStart.current?.pointerId === event.pointerId) resizeStart.current = null;
+      }}
+      onKeyDown={event => {
+        const next = event.key === 'ArrowUp' ? currentHeight() + 24 : event.key === 'ArrowDown' ? currentHeight() - 24 : event.key === 'Home' ? 112 : event.key === 'End' ? maxHeight : null;
+        if (next === null) return;
+        event.preventDefault(); setHeight(clampHeight(next));
+      }} />
     <header className="vh-terminal-drawer-header">
       <div className="flex items-center gap-2"><TerminalSquare size={17} aria-hidden="true" /><strong>{t('embedded.title')}</strong></div>
       <div className="flex items-center gap-2">
@@ -140,7 +166,7 @@ export function TerminalDrawer({ open, request, onClose }: {
         {active && <Button size="sm" variant="ghost" aria-label={t('embedded.endSession')} title={t('embedded.endSession')} onClick={closeActive}><X size={16} aria-hidden="true" /></Button>}
       </div>
     </>}
-    <div className="vh-terminal-drawer-body">
+    <div id="terminal-drawer-body" ref={bodyRef} className="vh-terminal-drawer-body" data-resized={height !== undefined || undefined} style={height !== undefined ? { height: `min(${height}px, 45vh)` } : undefined}>
       {error != null && <ErrorNotice error={error} />}
       {showCommands && <section id="terminal-command-reference" className="vh-terminal-reference space-y-2" aria-label={t('embedded.commands')}>
         <dl>{QUICK_COMMANDS.map(([command, key]) => <div key={command}>

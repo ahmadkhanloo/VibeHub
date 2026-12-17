@@ -422,6 +422,9 @@ function Find-App([string]$id) {
         $registered = Find-RegisteredAppPath $id
         if ($registered) { return $registered }
         $base = Join-Path $env:LOCALAPPDATA 'KiloDesktop'
+        # Squirrel leaves older executables behind when uninstalling. A .dead
+        # marker means this installation was removed, not that it is launchable.
+        if (Test-Path -LiteralPath (Join-Path $base '.dead') -PathType Leaf) { return $null }
         $versions = Get-ChildItem -LiteralPath $base -Directory -Filter 'app-*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^app-(\d+(?:\.\d+){1,3})$' } | Sort-Object { [version]$_.Name.Substring(4) } -Descending
         foreach ($version in $versions) {
             $candidate = Join-Path $version.FullName 'kilo-desktop.exe'
@@ -540,6 +543,7 @@ function Get-RtlComponents([string]$resourceRoot) {
     $runtime = (Test-Path -LiteralPath (Join-Path $resourceRoot 'runtime\node.exe') -PathType Leaf) -or
         (Test-Path -LiteralPath (Join-Path $resourceRoot 'apps\desktop\src-tauri\windows\payload\node.exe') -PathType Leaf)
     foreach ($id in @('zcode','qoder','deepseek-harness','antigravity','opencode','minimax-code','cursor')) {
+      try {
         $adapter = Join-Path $resourceRoot ('apps\' + $names[$id])
         $required = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'), (Join-Path $resourceRoot 'apps\rtl-launch-lib.ps1'), (Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
         $required += @('start.ps1','launch.vbs','injector.mjs','rtl.ico','rtl-shortcut.ico') | ForEach-Object { Join-Path $adapter $_ }
@@ -557,52 +561,14 @@ function Get-RtlComponents([string]$resourceRoot) {
             } catch { $configured = $false }
         }
         @{id=$id;available=$available;configured=$configured;setupSupported=$true}
+      } catch {
+        # A failed probe is unknown, not an unavailable adapter. Omit only this
+        # item so the UI can offer a recheck while other apps remain usable.
+      }
     }
-    $claudeExe = Find-App 'claude-desktop'
-    $claudeVersion = if ($claudeExe) { [string](Get-Item -LiteralPath $claudeExe).VersionInfo.ProductVersion } else { '' }
-    $claudeSignature = if ($claudeExe) { Get-AuthenticodeSignature -FilePath $claudeExe } else { $null }
-    $claudePublisherVerified = $claudeSignature -and $claudeSignature.Status -eq 'Valid' -and $claudeSignature.SignerCertificate.Subject -match 'Anthropic'
-    $claudeAdapter = Join-Path $resourceRoot 'apps\Claude'
-    $compatibilityPath = Join-Path $claudeAdapter 'compatibility.json'
-    $compatibility = $null
-    if (Test-Path -LiteralPath $compatibilityPath -PathType Leaf) {
-        try { $compatibility = Get-Content -LiteralPath $compatibilityPath -Raw | ConvertFrom-Json } catch {}
-    }
-    $claudeRequired = @('start.ps1','launch.vbs','injector.mjs','style.mjs','cdp-targets.mjs','compatibility.json','rtl.ico','rtl-shortcut.ico','assets\OFL.txt','assets\Vazirmatn-Regular.woff2','assets\Vazirmatn-Bold.woff2') |
-        ForEach-Object { Join-Path $claudeAdapter $_ }
-    $claudeRuntimeFiles = @((Join-Path $resourceRoot 'apps\rtl-paths.ps1'),(Join-Path $resourceRoot 'apps\rtl-direction.mjs'))
-    $claudeRuntime = $runtime -and @($claudeRuntimeFiles | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0
-    $claudeFilesPresent = @($claudeRequired | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0
-    $testedVersion = if ($compatibility) { [string]$compatibility.testedVersion } else { '' }
-    $versionMatches = $testedVersion -and $claudeVersion -and $claudeVersion -eq $testedVersion
-    $claudeVerified = $compatibility -and $compatibility.adapterVerified -eq $true
-    $claudeAvailable = [bool]($claudeExe -and $claudePublisherVerified -and $claudeRuntime -and $claudeFilesPresent -and $versionMatches -and $claudeVerified)
-    $claudeReason = if (-not $claudeExe) {
-        'Install Claude Desktop from claude.com/download before checking RTL compatibility.'
-    } elseif (-not $claudeRuntime -or -not $claudeFilesPresent) {
-        'Claude Desktop RTL files or the bundled runtime are missing. Repair the VibeHub installation.'
-    } elseif (-not $claudePublisherVerified) {
-        'Claude Desktop RTL requires a valid Anthropic-signed Claude.exe.'
-    } elseif (-not $testedVersion) {
-        if ($compatibility.reason) { [string]$compatibility.reason } else { 'Claude Desktop RTL has not been verified against a live chat renderer.' }
-    } elseif (-not $versionMatches) {
-        "Claude Desktop RTL is verified for version '$testedVersion'; installed version is '$claudeVersion'."
-    } elseif (-not $claudeVerified) {
-        [string]$compatibility.reason
-    } else { '' }
-    $claudeShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'VibeHub\Claude Desktop RTL.lnk'
-    $claudeConfigured = $false
-    if ($claudeAvailable -and (Test-Path -LiteralPath $claudeShortcut -PathType Leaf)) {
-        try {
-            $shell = New-Object -ComObject WScript.Shell
-            $target = $shell.CreateShortcut($claudeShortcut).TargetPath
-            $expected = Join-Path $claudeAdapter 'launch.vbs'
-            $claudeConfigured = $target -ieq $expected -and (Test-Path -LiteralPath $target -PathType Leaf)
-        } catch { $claudeConfigured = $false }
-    }
-    @{id='claude-desktop';available=$claudeAvailable;configured=$claudeConfigured;setupSupported=$claudeAvailable;testedVersion=$testedVersion;installedVersion=$claudeVersion;reason=$claudeReason}
     @{id='freebuff-desktop';available=$false;configured=$false;setupSupported=$false;reason='Freebuff Desktop removes remote debugging switches; its chat RTL is unavailable in VibeHub.'}
-    CodexRtlStatus $resourceRoot
+    # A separate Codex probe must not hide the other adapters on failure.
+    try { CodexRtlStatus $resourceRoot } catch {}
 }
 
 function Get-RtlSessionBinding([string]$appId) {
@@ -658,7 +624,7 @@ function Stop-ManagedRtlInjector([string]$appId, $state) {
     $true
 }
 
-function Get-LaunchState($state, [string]$appId = '') {
+function Get-LaunchState($state, [string]$appId = '', [hashtable]$snapshot = @{}) {
     if ($state.phase -eq 'failed') { return $state }
     if ($state.rtl) {
         if (-not $appId) { $appId = [string]$state.id }
@@ -670,11 +636,7 @@ function Get-LaunchState($state, [string]$appId = '') {
             if ([IO.Path]::GetFullPath([string]$state.injectorPath) -ine $binding.injectorPath) { throw 'RTL state injector path mismatch.' }
             $injectorPid = [int]$state.injectorPid
             $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$injectorPid" -ErrorAction SilentlyContinue
-            # No -State Listen filter: on recent Windows builds a loopback-only listener
-            # (the node injector lock) reports a Bound state, so filtering by state would never match it.
-            $connections = @(Get-NetTCPConnection -LocalPort $binding.lockPort -ErrorAction SilentlyContinue)
-            $ownsLock = $connections.Count -gt 0 -and @($connections | Where-Object { [int]$_.OwningProcess -eq $injectorPid }).Count -eq $connections.Count
-            $alive = $proc -and $proc.Name -ieq 'node.exe' -and $proc.CommandLine -match [regex]::Escape($binding.injectorPath) -and $ownsLock
+            $alive = $proc -and $proc.Name -ieq 'node.exe' -and $proc.CommandLine -match [regex]::Escape($binding.injectorPath)
             if ($alive) {
                 $names = @($binding.processNames)
                 $nameFilter = ($names | ForEach-Object { "Name='$_'" }) -join ' OR '
@@ -684,18 +646,38 @@ function Get-LaunchState($state, [string]$appId = '') {
                     Where-Object { $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
                 $alive = [bool]$application
             }
+            if ($alive) {
+                if (-not $snapshot.ContainsKey('connections')) {
+                    # A loopback-only lock can be Bound. Take one snapshot for the request,
+                    # including that state, only when an app and its injector are present.
+                    $snapshot.connections = @()
+                    $snapshot.connections = @(Get-NetTCPConnection -ErrorAction SilentlyContinue)
+                }
+                $connections = @($snapshot.connections | Where-Object { [int]$_.LocalPort -eq $binding.lockPort })
+                $alive = $connections.Count -gt 0 -and @($connections | Where-Object { [int]$_.OwningProcess -ne $injectorPid }).Count -eq 0
+            }
         } catch { $alive = $false }
     } else { $alive = $state.pid -and [bool](Get-Process -Id ([int]$state.pid) -ErrorAction SilentlyContinue) }
     if ($alive) { return @{phase='running';rtl=[bool]$state.rtl;since=$state.since;port=$state.port} }
     if ($appId) {
         $exe = Find-App $appId
         if ($exe) {
-            if ($null -eq $script:LaunchProcesses) { $script:LaunchProcesses = @(Get-Process -ErrorAction SilentlyContinue) }
-            $running = $script:LaunchProcesses | Where-Object { try { $_.Path -ieq $exe } catch { $false } } | Select-Object -First 1
+            if (-not $snapshot.ContainsKey('processes')) { $snapshot.processes = @(Get-Process -ErrorAction SilentlyContinue) }
+            $running = $snapshot.processes | Where-Object { try { $_.Path -ieq $exe } catch { $false } } | Select-Object -First 1
             if ($running) { return @{phase='running';rtl=$false;since=$running.StartTime.ToUniversalTime().ToString('o')} }
         }
     }
     @{phase='idle'}
+}
+
+function Get-LaunchStates($selected) {
+    $snapshot = @{}
+    $states = @{}
+    foreach ($entry in $selected.PSObject.Properties) {
+        try { $states[$entry.Name] = Get-LaunchState $entry.Value $entry.Name $snapshot }
+        catch { $states[$entry.Name] = $null }
+    }
+    $states
 }
 
 function Find-PersianTerminal {
@@ -946,9 +928,28 @@ try {
             $uiuxProMax = [bool](& $skillPresent 'ui-ux-pro-max')
             $unslop = [bool](& $skillPresent 'unslop')
             $stageshow = [bool](& $skillPresent 'stageshow')
+            # Report personal skill folders by host. Project folders and plugin caches
+            # require a project or host context and are intentionally not inferred.
+            $skillRoots = @{
+                agents = '.agents\skills'; codex = '.codex\skills';
+                claude = '.claude\skills'; zcode = '.zcode\skills'
+            }
+            $skillIds = @('frontend-design','webapp-testing','pdf','docx','xlsx','pptx','skill-creator')
+            $personalSkills = @{}
+            foreach ($id in $skillIds) {
+                $personalSkills[$id] = @($skillRoots.Keys | Where-Object {
+                    Test-Path -LiteralPath (Join-Path $env:USERPROFILE (Join-Path $skillRoots[$_] "$id\SKILL.md"))
+                })
+            }
+            $emilHosts = @($skillRoots.Keys | Where-Object {
+                Test-Path -LiteralPath (Join-Path $env:USERPROFILE (Join-Path $skillRoots[$_] 'emil-design-eng\SKILL.md'))
+            })
+
             # DSH counts as present when either its profile home or its CLI exists.
             $dsh = (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.dsh')) -or [bool](Get-Command dsh -ErrorAction SilentlyContinue)
             @{
+                personalSkills = $personalSkills
+                emilHosts = $emilHosts
                 repowise = $repowise
                 browsers = @{
                     # Playwright's config can reuse an installed browser instead of
@@ -1261,13 +1262,7 @@ try {
             }
         }
         'launch-state' { Get-LaunchState $request.state ([string]$request.appId) }
-        'launch-states' {
-            $states = @{}
-            foreach ($entry in $request.states.PSObject.Properties) {
-                $states[$entry.Name] = Get-LaunchState $entry.Value $entry.Name
-            }
-            $states
-        }
+        'launch-states' { Get-LaunchStates $request.states }
         'stop-rtl' {
             $state = $request.state
             $id = if ($request.appId) { [string]$request.appId } else { [string]$state.id }

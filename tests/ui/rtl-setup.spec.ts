@@ -88,6 +88,9 @@ test('a bundled RTL control can recover from an inventory IPC error', async ({ p
     };
   });
   await page.goto('/');
+  const alert = page.getByRole('alert');
+  await alert.locator('details summary').click();
+  await expect(alert).toContainText('test inventory failure');
   const card = page.getByTestId('app-tile-zcode');
   await card.getByRole('button', { name: 'Check RTL for ZCode' }).click();
   await expect(page.getByRole('dialog')).toContainText('RTL status for ZCode is unavailable');

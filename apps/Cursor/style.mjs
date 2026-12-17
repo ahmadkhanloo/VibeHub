@@ -1,5 +1,6 @@
 // Cursor shares the VS Code workbench. These selectors stay limited to chat
 // content and the chat composer, leaving the Monaco editor and terminal LTR.
+import { buildDirectionResolverSource } from '../rtl-direction.mjs';
 import { buildScopedTextCss } from '../rtl-style.mjs';
 
 export const STYLE_ID = 'vibehub-cursor-rtl-v1';
@@ -13,8 +14,10 @@ export const DIRECTION_SELECTORS = [
   '.chat-input [contenteditable="true"]',
 ];
 const GUARD_SELECTORS = [
-  `${PROSE_ROOTS[0]} :is(pre,code,kbd,samp)`,
-  `${PROSE_ROOTS[0]} :is(pre,code,kbd,samp) *`,
+  // Every direction root hands its direction to what it contains, so code inside
+  // any of them has to be carved out, not only inside the chat session root.
+  ...DIRECTION_SELECTORS.map((root) => `${root} :is(pre,code,kbd,samp)`),
+  ...DIRECTION_SELECTORS.map((root) => `${root} :is(pre,code,kbd,samp) *`),
   '.monaco-editor',
   '.monaco-editor *',
   '.xterm',
@@ -34,28 +37,18 @@ export function injectSource(fontFaces = '') {
   return `(() => {
     const id = ${JSON.stringify(STYLE_ID)};
     const selector = ${JSON.stringify(DIRECTION_SELECTORS.join(','))};
-    const resolveDirection = text => /[\\u0590-\\u08ff]/u.test(text) ? 'rtl' : /[A-Za-z]/.test(text) ? 'ltr' : null;
-    const markDirections = root => {
-      if (!root || typeof root.querySelectorAll !== 'function') return;
-      const mark = element => {
-        if (element.hasAttribute('dir')) return;
-        const direction = resolveDirection(element.textContent || '');
-        if (direction) element.setAttribute('dir', direction);
-      };
-      if (root.nodeType === 1 && root.matches(selector)) mark(root);
-      for (const element of root.querySelectorAll(selector)) mark(element);
-    };
+    ${buildDirectionResolverSource()}
     if (!document.getElementById(id)) {
       const style = document.createElement('style');
       style.id = id;
       style.textContent = ${JSON.stringify(CSS_TEXT + fontFaces)};
       (document.head || document.documentElement).appendChild(style);
     }
-    markDirections(document);
+    markDirections(document, selector);
     const previous = window.__vibehubCursorRtlObserver;
     if (previous) previous.disconnect();
-    const observer = new MutationObserver(records => records.forEach(record => [...record.addedNodes].forEach(node => { if (node.nodeType === 1) markDirections(node); })));
-    observer.observe(document, { childList: true, subtree: true });
+    const observer = new MutationObserver((records) => refreshDirections(records, selector));
+    observer.observe(document, { childList: true, subtree: true, characterData: true });
     window.__vibehubCursorRtlObserver = observer;
   })();`;
 }

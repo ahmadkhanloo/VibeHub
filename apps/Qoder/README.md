@@ -21,7 +21,7 @@ Any right-to-left script — direction is detected per paragraph, so English tex
 
 ## ✨ What you get
 
-- **Auto RTL per paragraph** — each block follows its first strong character: Persian → RTL, English → LTR, even inside a single message
+- **Auto RTL per paragraph** — a block holding any Persian letter reads right-to-left, even when it opens with English, a label or a bullet; English-only blocks stay LTR
 - **Mixed text handled** — Persian paragraphs containing English words, numbers and file paths stay readable
 - **Code stays LTR** — `pre`/`code`, the terminal, the editor, the file tree and the tab strip are deliberately carved out
 - **Composer too** — the input box auto-switches direction while you type
@@ -130,8 +130,14 @@ The injector connects to the Chromium DevTools Protocol and asks for automatic s
 
 ```css
 :is(p, li, h1, h2, h3, blockquote, td, label, ...) , textarea, [contenteditable="true"] {
-  unicode-bidi: plaintext; /* direction = first strong character */
+  unicode-bidi: plaintext; /* fallback for surfaces the script never resolved */
   text-align: start;
+}
+:is(p, li, h1, h2, h3, blockquote, td, label, ...) [dir], textarea[dir], [contenteditable="true"][dir] {
+  unicode-bidi: isolate !important; /* an explicit dir outranks plaintext */
+}
+:is(p, li, h1, h2, h3, blockquote, td, label, ...) [data-vh-dir="rtl"] {
+  direction: rtl !important;
 }
 :is(pre, code, ...) /* plus terminal, editor, tree, tabs */ {
   unicode-bidi: isolate !important;
@@ -139,7 +145,7 @@ The injector connects to the Chromium DevTools Protocol and asks for automatic s
 }
 ```
 
-`plaintext` lets every paragraph pick its own direction, so one message can contain a Persian paragraph and an English one — each rendered correctly. Headings use their own first strong character for alignment, and table cells are centered. The stylesheet is applied both as an adopted `CSSStyleSheet` and as a `<style id="qoder-rtl-fix-v4">` twin, so it survives content-security-policy checks on either path. The versioned style ID lets an upgrade replace CSS that an older running Qoder session may still inject after reload.
+A small script resolves each block itself and writes an explicit `dir`: any Persian letter anywhere makes the block right-to-left, even when it opens with English, a label or a bullet. English-only blocks stay left-to-right, so one message can hold both. Headings align by their resolved direction, and table cells are centered. The stylesheet is applied both as an adopted `CSSStyleSheet` and as a `<style id="qoder-rtl-fix-v5">` twin, so it survives content-security-policy checks on either path. The versioned style ID lets an upgrade replace CSS that an older running Qoder session may still inject after reload.
 
 ## License
 

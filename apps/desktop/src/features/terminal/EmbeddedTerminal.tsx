@@ -6,6 +6,9 @@ import { Buffer } from 'buffer';
 import { Relay } from './rtlfix/relay.mjs';
 import '@xterm/xterm/css/xterm.css';
 
+// On Windows, Courier New's Arabic forms match the Nerd font's cell width.
+const FALLBACK_FONT = '"Courier New", Consolas, monospace';
+
 export interface TerminalTab {
   id: number;
   title: string;
@@ -31,7 +34,7 @@ export function TerminalSession({ onError, tab, visible }: { onError: (cause: un
       }).catch(report);
     };
     const pendingInput: string[] = [];
-    const term = new Terminal({ cursorBlink: true, fontFamily: 'VibeHub Nerd, Consolas, monospace', fontSize: 14, lineHeight: 1.2, theme: { background: '#0c1019', foreground: '#e3e8f4', cursor: '#b28aff', selectionBackground: '#7556af88' }, scrollback: 5000 });
+    const term = new Terminal({ cursorBlink: true, fontFamily: FALLBACK_FONT, fontSize: 14, lineHeight: 1.2, theme: { background: '#0c1019', foreground: '#e3e8f4', cursor: '#b28aff', selectionBackground: '#7556af88' }, scrollback: 5000 });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host.current);
@@ -60,7 +63,7 @@ export function TerminalSession({ onError, tab, visible }: { onError: (cause: un
     };
     void document.fonts.load('14px "VibeHub Nerd"').then(() => {
       if (disposed) return;
-      term.options.fontFamily = 'VibeHub Nerd, Consolas, monospace';
+      term.options.fontFamily = `"VibeHub Nerd", ${FALLBACK_FONT}`;
       refit();
     }).catch(report);
     const output = new Channel<number[]>();
@@ -102,5 +105,7 @@ export function TerminalSession({ onError, tab, visible }: { onError: (cause: un
   useEffect(() => {
     if (visible) instance.current?.focus();
   }, [visible]);
-  return <div ref={host} className="vh-embedded-terminal" dir="ltr" />;
+  return <div className="vh-embedded-terminal" dir="ltr">
+    <div ref={host} className="vh-embedded-terminal-grid" />
+  </div>;
 }

@@ -11,7 +11,7 @@ import { WindowsChecks } from '@/features/doctor/Doctor';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 
-const FAMILIES: ThemeFamily[] = ['graphite', 'nord', 'catppuccin', 'solarized'];
+const FAMILIES: ThemeFamily[] = ['graphite', 'nord', 'catppuccin', 'solarized', 'paper'];
 const ACCENTS: Accent[] = ['auto', 'indigo', 'emerald', 'violet', 'amber'];
 const PANELS = [
   { value: 'appearance', icon: Palette },
@@ -142,6 +142,12 @@ export function SettingsPage() {
             <span className="block font-medium">{t('settings:appearance.textSize')}</span>
             <div className="vh-choice-group" role="group" aria-label={t('settings:appearance.textSize')}>
               {(['sm', 'md', 'lg'] as const).map(size => <button key={size} type="button" aria-pressed={settings.textSize === size} onClick={() => update({ textSize: size })}>{t(`ux:textSize${size === 'sm' ? 'Small' : size === 'md' ? 'Medium' : 'Large'}`)}</button>)}
+            </div>
+          </div>
+          <div className="space-y-2 text-sm">
+            <span className="block font-medium">{t('settings:appearance.density')}</span>
+            <div className="vh-choice-group" role="group" aria-label={t('settings:appearance.density')}>
+              {(['compact', 'comfortable'] as const).map(density => <button key={density} type="button" aria-pressed={settings.density === density} onClick={() => update({ density })}>{t(`settings:appearance.densities.${density}`)}</button>)}
             </div>
           </div>
           <div className="space-y-2 text-sm">

@@ -15,6 +15,36 @@ const words = (value: string) => normalizeSearch(value)
   .normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[\u200c\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 const flatten = (value?: Text) => value ? words(value.fa + ' ' + value.en + ' ' + contentText(value, 'zh')) : '';
+// Keep a map back to the original characters so normalized Persian letter forms
+// can be highlighted without altering the displayed or copied text.
+function Highlight({ text, terms }: { text: string; terms: string[] }) {
+  const chars = Array.from(text);
+  const map: number[] = [];
+  let normalized = '';
+  chars.forEach((char, index) => {
+    const part = normalizeSearch(char).normalize('NFD').replace(/\p{M}/gu, '').replace(/[\u200c\p{P}\p{S}]/gu, ' ');
+    normalized += part;
+    for (let i = 0; i < part.length; i++) map.push(index);
+  });
+  const marked = new Set<number>();
+  for (const term of terms) {
+    let from = 0;
+    while (term && from < normalized.length) {
+      const start = normalized.indexOf(term, from);
+      if (start < 0) break;
+      for (let i = start; i < start + term.length; i++) if (map[i] !== undefined) marked.add(map[i]!);
+      from = start + term.length;
+    }
+  }
+  const runs: { value: string; marked: boolean }[] = [];
+  chars.forEach((char, index) => {
+    const active = marked.has(index);
+    const last = runs[runs.length - 1];
+    if (last && last.marked === active) last.value += char;
+    else runs.push({ value: char, marked: active });
+  });
+  return <>{runs.map((run, index) => run.marked ? <mark key={index}>{run.value}</mark> : run.value)}</>;
+}
 type Articles = ReturnType<typeof useCatalog>['articles'];
 type BodyIndex = { values: Map<string, { text: Text; normalized: string }>; incomplete: boolean };
 const bodies = new WeakMap<Articles, Promise<BodyIndex>>();
@@ -119,9 +149,9 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
         const excerpt = matchingLine?.trim().replace(/^[#>\s-]+/, '')
           .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').slice(0, 180);
         return <li key={entry.id}><Link className="vh-search-result" to={entry.to} onClick={onSelect}>
-          <strong><bdi>{contentText(entry.title, lang)}</bdi></strong>
+          <strong><bdi><Highlight text={contentText(entry.title, lang)} terms={terms} /></bdi></strong>
           {entry.category && <small>{contentText(entry.category, lang)}</small>}
-          {(excerpt || entry.summary) && <span><bdi>{excerpt || (entry.summary && contentText(entry.summary, lang))}</bdi></span>}
+          {(excerpt || entry.summary) && <span><bdi><Highlight text={excerpt || (entry.summary && contentText(entry.summary, lang)) || ''} terms={terms} /></bdi></span>}
         </Link></li>;
       })}</ul>
     </section>)}

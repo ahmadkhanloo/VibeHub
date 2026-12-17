@@ -55,12 +55,12 @@ export function ProxyProfileEditor({ profile, onClose, onSaved }: {
   return <Modal open title={t(profile.name ? 'connectionsUx:editProxy' : 'proxy:newProfile')} onClose={onClose} busy={busy}>
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
-        {field('name', t('connectionsUx:profileName'), <Input id={`${id}-name`} dir="auto" data-autofocus value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? `${id}-name-error` : undefined} />)}
+        {field('name', t('connectionsUx:profileName'), <Input id={`${id}-name`} data-autofocus value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? `${id}-name-error` : undefined} />)}
         <label className="block space-y-2 text-sm"><span className="block font-medium">{t('common:mode')}</span><Select value={draft.mode} onChange={(mode) => setDraft({ ...draft, mode })} options={(['direct', 'system', 'http', 'socks5', 'mixed'] as const).map((value) => ({ value, label: t(`proxy:mode.${value}`) }))} /></label>
         {local && <>
           {field('host', t('proxy:host'), <Input id={`${id}-host`} dir="ltr" className="ltr-tech" value={draft.host ?? ''} onChange={(e) => setDraft({ ...draft, host: e.target.value })} aria-invalid={!!errors.host} aria-describedby={errors.host ? `${id}-host-error` : undefined} />)}
           {field('port', t('proxy:port'), <Input id={`${id}-port`} dir="ltr" type="number" min={1} max={65535} value={draft.port ?? ''} onChange={(e) => setDraft({ ...draft, port: Number(e.target.value) })} aria-invalid={!!errors.port} aria-describedby={errors.port ? `${id}-port-error` : undefined} />)}
-          {field('username', t('proxy:username'), <Input id={`${id}-username`} dir="auto" value={draft.username ?? ''} autoComplete="off" onChange={(e) => setDraft({ ...draft, username: e.target.value })} aria-invalid={!!errors.username} aria-describedby={errors.username ? `${id}-username-error` : undefined} />)}
+          {field('username', t('proxy:username'), <Input id={`${id}-username`} value={draft.username ?? ''} autoComplete="off" onChange={(e) => setDraft({ ...draft, username: e.target.value })} aria-invalid={!!errors.username} aria-describedby={errors.username ? `${id}-username-error` : undefined} />)}
           <div className="flex items-end gap-1">
             <div className="min-w-0 flex-1">{field('password', t('proxy:password'), <Input id={`${id}-password`} dir="ltr" type="password" autoComplete="new-password" value={password} placeholder={draft.hasPassword ? t('connectionsUx:keepPassword') : ''} onChange={(e) => setPassword(e.target.value)} />)}</div>
             <Tooltip text={t('proxy:passwordStoredVault')} />

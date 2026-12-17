@@ -1,5 +1,6 @@
 mod accounts;
 mod app_accounts;
+mod app_provider_install;
 mod claude_accounts;
 mod domain;
 mod embedded_terminal;
@@ -73,7 +74,7 @@ async fn focus_editor(app: tauri::AppHandle, editor_id: String) -> Result<Value>
 
 #[tauri::command]
 async fn rtl_setup(app: tauri::AppHandle, app_id: String) -> Result<Value> {
-    if !["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code"].contains(&app_id.as_str()) {
+    if !["qoder", "zcode", "deepseek-harness", "opencode", "minimax-code", "cursor"].contains(&app_id.as_str()) {
         return Err("RTL is unavailable for this app".into());
     }
     system::run(app, json!({"operation":"rtl-setup", "appId":app_id})).await
@@ -191,6 +192,23 @@ async fn provider_connections(app: tauri::AppHandle) -> Result<Value> {
 }
 
 #[tauri::command]
+async fn provider_connection_copy_key(app: tauri::AppHandle, id: String) -> Result<()> {
+    system::blocking(move || {
+        use std::io::Write;
+        let _lock = storage::SETTINGS_LOCK.lock().map_err(|_| "Settings lock failed")?;
+        let connections = storage::provider_connections(&storage::provider_connection_file(&app)?)?;
+        if !connections.as_array().is_some_and(|items| items.iter().any(|item| item["id"] == id && item["hasKey"] == true)) {
+            return Err("Connection or key not found".into());
+        }
+        let key = storage::vault_get(&format!("vibehub.provider-key.connection.{id}"))?.ok_or("Key not found")?;
+        let mut child = std::process::Command::new("clip.exe").stdin(std::process::Stdio::piped()).spawn().map_err(|_| "Could not open clipboard")?;
+        child.stdin.take().ok_or("Could not open clipboard input")?.write_all(key.as_bytes()).map_err(|_| "Could not copy key")?;
+        if !child.wait().map_err(|_| "Could not copy key")?.success() { return Err("Could not copy key".into()); }
+        Ok(())
+    }).await
+}
+
+#[tauri::command]
 async fn provider_connection_save(
     app: tauri::AppHandle,
     connection: Value,
@@ -225,6 +243,56 @@ async fn provider_connection_delete(app: tauri::AppHandle, id: String) -> Result
             .map_err(|_| "Settings lock failed")?;
         storage::clear_model_snapshots(&storage::provider_model_snapshots(&app)?, std::slice::from_ref(&id))?;
         storage::delete_provider_connection(&storage::provider_connection_file(&app)?, &id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_installs(app: tauri::AppHandle, id: String) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        let (connection, _) = model_list_connection(&app, &id)?;
+        app_provider_install::installs(&connection)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_install(
+    app: tauri::AppHandle,
+    id: String,
+    app_id: String,
+) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        let (connection, secret) = model_list_connection(&app, &id)?;
+        let key = secret.ok_or("providerInstall:missingKey")?;
+        app_provider_install::install(&app_id, &connection, &key)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn provider_connection_uninstall(
+    app: tauri::AppHandle,
+    id: String,
+    app_id: String,
+) -> Result<Value> {
+    system::blocking(move || {
+        let _lock = storage::SETTINGS_LOCK
+            .lock()
+            .map_err(|_| "Settings lock failed")?;
+        // The connection may already be deleted; removal then keeps any
+        // user-set model selection instead of clearing it.
+        let model = model_list_connection(&app, &id)
+            .ok()
+            .map(|(connection, _)| connection["modelId"].as_str().unwrap_or_default().to_string());
+        app_provider_install::uninstall(&app_id, &id, model.as_deref())?;
+        Ok(json!({ "ok": true }))
     })
     .await
 }
@@ -605,7 +673,10 @@ async fn launch_states(app: tauri::AppHandle, app_ids: Vec<String>) -> Result<Va
 #[tauri::command]
 async fn launch_state(app: tauri::AppHandle, app_id: String) -> Result<Value> {
     let states = launch_states(app, vec![app_id.clone()]).await?;
-    Ok(states[&app_id].clone())
+    match states.get(&app_id).filter(|state| !state.is_null()) {
+        Some(state) => Ok(state.clone()),
+        None => Err("Could not check the app launch state".into()),
+    }
 }
 
 #[tauri::command]
@@ -836,7 +907,11 @@ pub fn run() {
             vault_delete,
             provider_connections,
             provider_connection_save,
+            provider_connection_copy_key,
             provider_connection_delete,
+            provider_connection_installs,
+            provider_connection_install,
+            provider_connection_uninstall,
             provider_credentials_inventory,
             provider_credentials_clear,
             provider_connection_test,

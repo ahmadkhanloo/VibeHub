@@ -17,7 +17,8 @@
       "graphite": "گرافیت",
       "nord": "نورد",
       "catppuccin": "کاتوچین",
-      "solarized": "سولاریزه"
+      "solarized": "سولاریزه",
+      "paper": "کاغذی"
     },
     "resolvedMode": "حالت فعال: {{mode}}",
     "accent": "رنگ تأکید",
@@ -30,6 +31,7 @@
     },
     "gallery": "گالری تم",
     "density": "تراکم",
+    "densities": { "compact": "فشرده", "comfortable": "راحت" },
     "textSize": "اندازهٔ متن"
   },
   "network": {

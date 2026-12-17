@@ -35,6 +35,10 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
   assert.ok(CSS_TEXT.includes(regular.toString('base64')));
   assert.ok(CSS_TEXT.includes(bold.toString('base64')));
   assert.match(CSS_TEXT, /unicode-bidi:plaintext/);
+  assert.match(CSS_TEXT, /\[dir\]\{unicode-bidi:isolate!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="rtl"\]\{direction:rtl!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="ltr"\]\{direction:ltr!important\}/);
+  assert.doesNotMatch(INJECT_JS, /setAttribute\('dir', 'auto'\)/);
   assert.match(CSS_TEXT, /\[data-testid="planner-response-text"\] :is\(h1,h2,h3,h4,h5,h6\):dir\(rtl\)/);
   assert.match(CSS_TEXT, /\[data-testid="planner-response-text"\] :is\(td,th\)/);
   assert.match(CSS_TEXT, /\[data-testid="user-input-step"\] :is\(pre,code,kbd,samp,var,output/);
@@ -70,6 +74,12 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
       <div data-testid="planner-response-text">
         <h2 id="heading">پلن Codex برای API</h2>
         <p id="mixed">سلام API ۱۲۳ نیم‌فاصله</p>
+        <p id="leading-english">API را بررسی کن</p>
+        <p id="bullet">• API سلام</p>
+        <p id="note">Note: این را اصلاح کن</p>
+        <p id="dash">- Fix this خطا</p>
+        <p id="app-auto" dir="auto">Note: این را اصلاح کن</p>
+        <p id="app-dir" dir="ltr">سلام مسیر</p>
         <p id="english">English API 123</p>
         <div class="whitespace-pre-wrap" id="prewrap">مسیر C:\\project\\file.ts</div>
         <ul><li id="list">مرحلهٔ دوم</li></ul>
@@ -105,7 +115,21 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
           textAlign: style.textAlign,
           font: style.fontFamily,
           dir: element.getAttribute('dir'),
+          mark: element.getAttribute('data-vh-dir'),
         };
+      };
+      // Where the first text line starts decides whether a block reads RTL:
+      // an RTL block leaves a wide gap on the left, an LTR one on the right.
+      const lineGaps = (selector) => {
+        const element = document.querySelector(selector);
+        const box = element.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 2);
+        if (!rects.length) return null;
+        const left = Math.min(...rects.map((rect) => rect.left));
+        const right = Math.max(...rects.map((rect) => rect.right));
+        return { leftGap: Math.round(left - box.left), rightGap: Math.round(box.right - right) };
       };
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('#mixed'));
@@ -114,6 +138,12 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
         observerCount: Number(Boolean(window.__vibehubAntigravityRtlStyleObserver)),
         heading: read('#heading'),
         mixed: read('#mixed'),
+        leadingEnglish: read('#leading-english'),
+        bullet: read('#bullet'),
+        note: read('#note'),
+        dash: read('#dash'),
+        appAuto: read('#app-auto'),
+        appDir: read('#app-dir'),
         english: read('#english'),
         prewrap: read('#prewrap'),
         list: read('#list'),
@@ -126,6 +156,11 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
         streamed: read('#streamed'),
         outside: read('#outside'),
         editor: read('#editor'),
+        leadingEnglishGaps: lineGaps('#leading-english'),
+        bulletGaps: lineGaps('#bullet'),
+        noteGaps: lineGaps('#note'),
+        dashGaps: lineGaps('#dash'),
+        englishGaps: lineGaps('#english'),
         selectedText: range.toString(),
         font400: document.fonts.check('16px Vazirmatn', 'سلام'),
         font700: document.fonts.check('700 16px Vazirmatn', 'سلام'),
@@ -138,10 +173,29 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
     assert.equal(result.heading.textAlign, 'right');
     assert.equal(result.heading.dir, 'rtl');
     assert.equal(result.mixed.direction, 'rtl');
-    assert.equal(result.mixed.unicodeBidi, 'plaintext');
+    assert.equal(result.mixed.unicodeBidi, 'isolate');
     assert.equal(result.mixed.dir, 'rtl');
+
+    // A block that opens with English, a label or a bullet still holds Persian, so
+    // the whole block reads right-to-left and starts on the right.
+    for (const name of ['leadingEnglish', 'bullet', 'note', 'dash']) {
+      assert.equal(result[name].dir, 'rtl', `${name} dir`);
+      assert.equal(result[name].direction, 'rtl', `${name} direction`);
+      assert.equal(result[name].mark, 'rtl', `${name} marker`);
+    }
+    for (const name of ['leadingEnglishGaps', 'bulletGaps', 'noteGaps', 'dashGaps']) {
+      assert.ok(result[name], `${name} produced line boxes`);
+      assert.ok(result[name].rightGap < result[name].leftGap, `${name} starts on the left: ${JSON.stringify(result[name])}`);
+    }
+    // An app-owned dir="auto" is a request to the browser, not a decision.
+    assert.equal(result.appAuto.dir, 'rtl');
+    // An app-owned explicit direction stays untouched.
+    assert.equal(result.appDir.dir, 'ltr');
+    assert.equal(result.appDir.mark, null);
+
     assert.equal(result.english.direction, 'ltr');
     assert.equal(result.english.dir, 'ltr');
+    assert.ok(result.englishGaps.leftGap < result.englishGaps.rightGap, `english block starts on the right: ${JSON.stringify(result.englishGaps)}`);
     assert.equal(result.prewrap.direction, 'rtl');
     assert.equal(result.list.direction, 'rtl');
     assert.equal(result.table.textAlign, 'center');
@@ -160,6 +214,12 @@ test('Antigravity renders observed chat text in Vazirmatn and leaves code/editor
     assert.equal(result.selectedText, 'سلام API ۱۲۳ نیم‌فاصله');
     assert.equal(result.font400, true);
     assert.equal(result.font700, true);
+
+    // An English block that streams in Persian flips, and back.
+    await page.locator('#english').evaluate((node) => { node.textContent = 'Fix this خطا'; });
+    await page.waitForFunction(() => document.querySelector('#english')?.getAttribute('dir') === 'rtl');
+    await page.locator('#english').evaluate((node) => { node.textContent = 'English API 123'; });
+    await page.waitForFunction(() => document.querySelector('#english')?.getAttribute('dir') === 'ltr');
 
     const context = await browser.newContext();
     const reloadPage = await context.newPage();

@@ -1,5 +1,9 @@
 {
+  "specKitName": "Spec Kit",
+  "emilPartial": "Some skills detected (emil-design-eng in {{hosts}})",
+  "skillDetected": "Skill folder found in {{hosts}}",
   "helperSetup": "Setup instructions",
+  "searchInventory": "Search apps and tools",
   "codexCliDescription": "Codex command-line assistant for working with projects in your terminal.",
   "helperKind": { "tool": "Tool", "skill": "Skill", "plugin": "Plugin" },
   "helperSource": "Open source page",

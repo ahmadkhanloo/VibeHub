@@ -18,12 +18,7 @@ test('browser development exposes separate launch actions and a read-only Codex 
   await expect(qoder).toBeVisible();
   await expect(page.getByRole('heading', { name: '۷ برنامهٔ نصب‌شده', exact: true })).toHaveCount(1);
   const metadata = qoder.locator('.vh-app-meta');
-  await expect(metadata).toContainText('پروکسی');
-  await expect(metadata).not.toContainText('راست‌چین');
-  await metadata.hover();
-  await expect(page.getByRole('tooltip')).toContainText('وضعیت VPN');
-  await metadata.press('Escape');
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect(metadata).toHaveCount(0); // Default direct routing has no exceptional assignment to report.
   await expect(qoder.getByRole('button', {name: 'اجرا Qoder', exact:true})).toBeVisible();
   await expect(qoder.getByRole('button', {name: 'اجرای RTL Qoder', exact:true})).toBeVisible();
   await expect(page.getByTestId('app-tile-opencode').getByRole('button', { name: 'اجرای RTL OpenCode', exact: true })).toBeEnabled();

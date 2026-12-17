@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, EmptyState, ErrorNotice, Input, Modal } from '@/components/ui';
+import { textDirection } from '@/lib/text-direction';
 import {
   ipc,
   type AppAccount,
@@ -101,7 +102,7 @@ export function OpaqueAccountsPage({ appId, appName }: { appId: OpaqueAccountApp
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint', { app: appName })} />}
         <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-base font-bold" dir="auto">{account.name}</h4>
+            <h4 className="text-base font-bold" dir={textDirection(account.name)}>{account.name}</h4>
             {account.active && <Badge tone="primary">{t('active')}</Badge>}
           </div>
           <p className="text-xs text-muted" dir="ltr">{account.size} B · {account.files.join(' · ')}</p>
@@ -117,7 +118,7 @@ export function OpaqueAccountsPage({ appId, appName }: { appId: OpaqueAccountApp
 
     <Modal open={!!dialog} title={t(dialog?.kind ?? 'rename')} onClose={() => setDialog(null)} busy={busy}>
       {dialog?.kind === 'rename'
-        ? <label className="block space-y-2"><span>{t('accountName')}</span><Input value={name} maxLength={120} dir="auto" onChange={event => setName(event.target.value)} /></label>
+        ? <label className="block space-y-2"><span>{t('accountName')}</span><Input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></label>
         : dialog?.kind === 'revert'
           ? <p className="text-sm leading-7">{t('revertConfirm')}</p>
           : <p className="text-sm leading-7">{t('deleteConfirm')}</p>}

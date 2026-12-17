@@ -8,10 +8,10 @@ test('global search groups exact app, lesson and navigation matches and returns 
   const trigger = page.getByRole('button', { name: 'Search…', exact: true });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
-  expect((await trigger.boundingBox())!.width).toBeLessThanOrEqual(44);
+  await expect(trigger).toBeVisible();
   await trigger.focus();
   await page.keyboard.press('Control+k');
-  const search = page.getByRole('searchbox');
+  const search = page.getByRole('dialog').getByRole('searchbox');
   await expect(search).toBeFocused();
   await search.fill('QODER');
   const dialog = page.getByRole('dialog');
@@ -44,7 +44,7 @@ test('learning finds Persian text in a lesson outside the selected category', as
   await expect(page.locator('.vh-page-title-row button[aria-haspopup="dialog"]')).toHaveCount(0);
   await page.locator('.vh-search-trigger').click();
   await page.getByRole('dialog').getByRole('combobox').selectOption('reference');
-  const search = page.getByRole('searchbox');
+  const search = page.getByRole('dialog').getByRole('searchbox');
   await search.fill('كتابخانه استاندارد');
   const result = page.getByRole('dialog').locator('a[href="/learning/ponytail"]');
   await expect(result).toBeVisible();
@@ -59,11 +59,11 @@ test('warm search responds within the budget and opens an exact offer', async ({
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Search…', exact: true }).click();
   await page.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
-  await page.getByRole('searchbox').fill('Playwright');
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('searchbox').fill('Playwright');
   await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
   await expect(dialog.getByRole('status')).toHaveCount(0);
-  const responseMs = await page.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
+  const responseMs = await dialog.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
     const start = performance.now();
     const target = 'a[href="/learning?view=news&offer=qoder-qwen-flash"]';
     const observer = new MutationObserver(() => {

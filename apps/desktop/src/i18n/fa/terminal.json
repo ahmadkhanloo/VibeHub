@@ -1,6 +1,7 @@
 {
   "title": "ترمینال و فارسی‌نویسی",
   "embedded": {
+    "resize": "تغییر ارتفاع ترمینال",
     "commands": "دستورهای مهم",
     "copyCommand": "کپی {{command}}",
     "quick": {

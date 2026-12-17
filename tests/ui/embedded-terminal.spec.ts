@@ -15,7 +15,7 @@ test('terminal keeps Persian sessions and launches both CLIs in the selected pro
       if (!command.startsWith('embedded_terminal_')) return original(command, args);
       host.__mock.calls.push({ cmd: command, args });
       if (command === 'embedded_terminal_start') {
-        args.output.onmessage(Array.from(new TextEncoder().encode('سلام دنیا')));
+        args.output.onmessage(Array.from(new TextEncoder().encode('PS> سلام دنیا')));
       }
       return null;
     };
@@ -26,11 +26,51 @@ test('terminal keeps Persian sessions and launches both CLIs in the selected pro
     .toEqual(['npm install -g --ignore-scripts @earendil-works/pi-coding-agent']);
   await expect(page.getByLabel('Write Persian text')).toHaveCount(0);
   await expect(page.locator('.xterm-rows')).toContainText(/[\uFB50-\uFDFF\uFE70-\uFEFF]/u);
+  const terminalLayout = () => page.locator('.vh-embedded-terminal-grid').evaluate(host => {
+    const characters: number[] = [];
+    const widths: number[] = [];
+    let latinCellWidth = 0;
+    for (const span of host.querySelectorAll('.xterm-rows span')) {
+      const text = span.firstChild;
+      if (!text) continue;
+      for (const match of (text.textContent ?? '').matchAll(/P|[\uFB50-\uFDFF\uFE70-\uFEFF]/gu)) {
+        const range = document.createRange();
+        range.setStart(text, match.index!);
+        range.setEnd(text, match.index! + 1);
+        const { left, width } = range.getBoundingClientRect();
+        if (match[0] === 'P') latinCellWidth = width;
+        else {
+          characters.push(left);
+          widths.push(width);
+        }
+      }
+    }
+    const screen = host.querySelector('.xterm-screen')!.getBoundingClientRect();
+    const bounds = host.getBoundingClientRect();
+    return {
+      shapedCharacters: characters.length,
+      visualOrder: characters.every((left, index) => index === 0 || left > characters[index - 1]),
+      matchesCellWidth: latinCellWidth > 0 && widths.every(width => Math.abs(width - latinCellWidth) < 0.75),
+      fits: screen.right <= bounds.right && screen.bottom <= bounds.bottom,
+    };
+  });
+  await expect.poll(terminalLayout).toMatchObject({ shapedCharacters: expect.any(Number), visualOrder: true, fits: true });
+  expect((await terminalLayout()).shapedCharacters).toBeGreaterThan(1);
+  if (process.platform === 'win32') await expect.poll(terminalLayout).toMatchObject({ matchesCellWidth: true });
+  await page.setViewportSize({ width: 520, height: 860 });
+  await expect.poll(terminalLayout).toMatchObject({ visualOrder: true, fits: true });
+  await expect.poll(() => page.locator('#terminal-drawer-body').evaluate(body => body.scrollWidth - body.clientWidth)).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator('.xterm-helper-textarea').focus();
   await page.keyboard.insertText('سلام');
   await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'embedded_terminal_write').map((call: any) => call.args.data).join(''))).toContain('سلام');
 
   const drawer = page.getByRole('region', { name: 'Built-in PowerShell terminal' });
+  const resize = drawer.getByRole('separator', { name: 'Resize terminal height' });
+  await resize.focus();
+  await page.keyboard.press('Home');
+  await expect(resize).toHaveAttribute('aria-valuenow', '112');
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.calls.filter((call: any) => call.cmd === 'embedded_terminal_resize').length)).toBeGreaterThan(0);
   const originalTerminal = await drawer.locator('.xterm-helper-textarea').elementHandle();
   if (!originalTerminal) throw new Error('The active terminal input did not mount');
   await drawer.getByRole('button', { name: 'Collapse terminal' }).click();

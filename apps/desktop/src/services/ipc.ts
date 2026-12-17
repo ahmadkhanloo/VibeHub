@@ -89,6 +89,14 @@ export interface ProviderConnection {
   hasKey: boolean;
 }
 
+export interface ProviderInstallTarget {
+  appId: string;
+  appName: string;
+  installed: boolean;
+  configPath: string;
+  providerId: string;
+}
+
 export interface ProviderCredentialInventory {
   connections: ProviderConnection[];
   legacyProviderIds: string[];
@@ -147,7 +155,7 @@ export const ipc = {
   focusEditor: (editorId: string) => invoke<EditorLaunchOutcome>('focus_editor', { editorId }),
   focusApp: (appId: string) => invoke<LaunchOutcome>('launch_app', { req: { appId, rtl: false, focus: true } }),
   launchApp: (req: LaunchRequest) => invoke<LaunchOutcome>('launch_app', { req }),
-  launchStates: (appIds: string[]) => invoke<Record<string, LaunchState>>('launch_states', { appIds }),
+  launchStates: (appIds: string[]) => invoke<Record<string, LaunchState | null>>('launch_states', { appIds }),
   launchState: (appId: string) => invoke<LaunchState>('launch_state', { appId }),
   traySync: (apps: { id: string; name: string; running?: boolean }[]) => invoke<void>('tray_update', { apps }),
   stopRtl: (appId: string) => invoke<boolean>('stop_rtl', { appId }),
@@ -182,9 +190,16 @@ export const ipc = {
   apiTest: (providerId: string, baseUrl: string, modelId: string, keyService: string) =>
     invoke<ApiTestReport>('api_test', { providerId, baseUrl, modelId, keyService }),
   providerConnections: () => invoke<ProviderConnection[]>('provider_connections'),
+  providerConnectionCopyKey: (id: string) => invoke<void>('provider_connection_copy_key', { id }),
   providerConnectionSave: (connection: ProviderConnection, key?: string) =>
     invoke<ProviderConnection[]>('provider_connection_save', { connection, key }).then(result => { connectionsChanged(); return result; }),
   providerConnectionDelete: (id: string) => invoke<ProviderConnection[]>('provider_connection_delete', { id }).then(result => { connectionsChanged(); return result; }),
+  providerConnectionInstalls: (id: string) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_installs', { id }),
+  providerConnectionInstall: (id: string, appId: string) =>
+    invoke<{ targets: ProviderInstallTarget[] }>('provider_connection_install', { id, appId }),
+  providerConnectionUninstall: (id: string, appId: string) =>
+    invoke<{ ok: boolean }>('provider_connection_uninstall', { id, appId }),
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),
   providerCredentialsClear: (connectionIds: string[], legacyProviderIds: string[]) =>
     invoke<CredentialClearResult>('provider_credentials_clear', { connectionIds, legacyProviderIds }),
@@ -233,6 +248,8 @@ export const ipc = {
 
 /** Machine-level facts about the helper tools the workspace advertises. */
 export interface ToolchainStatus {
+  personalSkills?: Record<string, string[]>;
+  emilHosts?: string[];
   repowise: { installed: boolean; version: string | null };
   browsers: { edge: boolean; chrome: boolean };
   plugins: { superpowers: boolean };

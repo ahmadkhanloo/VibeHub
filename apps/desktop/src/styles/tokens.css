@@ -19,9 +19,9 @@
   --s-8: 32px;
 
   /* radius */
-  --r-control: 8px;
-  --r-surface: 12px;
-  --r-overlay: 16px;
+  --r-control: 7px;
+  --r-surface: 10px;
+  --r-overlay: 14px;
   --r-pill: 999px;
 
   /* elevation — overlays only */
@@ -31,9 +31,9 @@
   --text-xs: 0.75rem;   /* 12px — meta, badges */
   --text-sm: 0.8125rem; /* 13px — secondary */
   --text-md: 0.875rem;  /* 14px — body and controls */
-  --text-lg: 1rem;      /* 16px — card titles */
-  --text-xl: 1.25rem;   /* 20px — section titles */
-  --text-2xl: 1.625rem; /* 26px — page title */
+  --text-lg: 0.9375rem;      /* 15px — card titles */
+  --text-xl: 1.0625rem;   /* 17px — section titles */
+  --text-2xl: 1.5rem; /* 24px — page title */
   --leading-body: 1.6;
   --leading-relaxed: 1.8;
   --weight-regular: 400;

@@ -32,6 +32,11 @@ test('scopes plaintext bidi to supplied content selectors', async () => {
   assert.match(css, /unicode-bidi:\s*plaintext/i);
   assert.match(css, /text-align:\s*start/i);
   assert.match(css, /font-family:\s*['"]?Vazirmatn/i);
+  // Plaintext resolves direction from the first strong character, so an explicit
+  // dir has to outrank it; the marker attribute also outranks app CSS.
+  assert.match(css, /\[dir\]\{unicode-bidi:isolate!important\}/);
+  assert.match(css, /\[data-vh-dir="rtl"\]\{direction:rtl!important\}/);
+  assert.match(css, /\[data-vh-dir="ltr"\]\{direction:ltr!important\}/);
   const protectedRule = css.match(/pre,code,\.monaco-editor,\.xterm\s*\{([^}]*)\}/i)?.[1] ?? '';
   assert.match(protectedRule, /direction:\s*ltr/i);
   assert.match(protectedRule, /unicode-bidi:\s*isolate/i);

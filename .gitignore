@@ -1,4 +1,5 @@
 *.zip
+!apps/desktop/public/tutorials/expense-lab.zip
 Thumbs.db
 Desktop.ini
 docs/shot-*.png

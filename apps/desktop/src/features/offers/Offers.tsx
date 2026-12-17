@@ -12,6 +12,7 @@ import { useSettings } from '@/app/settings';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { OfferView } from '@catalog';
 import { contentLanguage, contentText } from '@/lib/content-language';
+import { textDirection } from '@/lib/text-direction';
 
 type Tab = 'news' | 'offers';
 type OfferState = 'active' | 'upcoming' | 'expired';
@@ -175,7 +176,7 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
           <div className="vh-news-reader">
             <p>{text(offer.summary)}</p>
             {offer.benefit && <p><bdi>{offer.benefit.quantity ?? ''} {offer.benefit.model ?? ''}</bdi> {t('benefitUnits.' + offer.benefit.unit)}</p>}
-            {offer.eligibility && <p dir="auto">{offer.eligibility}</p>}
+            {offer.eligibility && <p dir={textDirection(offer.eligibility)}>{offer.eligibility}</p>}
             {offer.regionNotes && <p>{text(offer.regionNotes)}</p>}
             {offer.claim?.required && <p>{t('manualClaim')} {offer.claim.dailyAt && <bdi>{offer.claim.dailyAt} ({offer.claim.timeZone})</bdi>}</p>}
             <p className={fresh ? 'text-success' : 'text-warning'}>{fresh ? t('sourceFresh') : t('sourceStale')}{offer.checkedAt && ` · ${formatDate(offer.checkedAt, lang)}`}</p>

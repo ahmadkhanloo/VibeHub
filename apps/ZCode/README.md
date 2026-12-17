@@ -25,7 +25,7 @@ Any right-to-left script — direction is detected per paragraph, so English tex
 
 ## ✨ What you get
 
-- **Auto RTL per paragraph** — each block follows its first strong character: Persian → RTL, English → LTR, even inside a single message
+- **Auto RTL per paragraph** — a block holding any Persian letter reads right-to-left, even when it opens with English, a label or a bullet; English-only blocks stay LTR
 - **Mixed text handled** — Persian paragraphs containing English words, numbers and file paths stay readable
 - **Code blocks stay LTR** — `pre`/`code` are deliberately excluded
 - **Composer too** — the input box auto-switches direction while you type
@@ -107,12 +107,18 @@ A launcher starts ZCode with `--remote-debugging-port=9222` and launches a ~100-
 
 ```css
 :is(p, li, h1, h2, h3, blockquote, td, textarea, ...) {
-  unicode-bidi: plaintext; /* direction = first strong character */
+  unicode-bidi: plaintext; /* fallback for surfaces the script never resolved */
   text-align: start;
+}
+:is(p, li, h1, h2, h3, blockquote, td, textarea, ...)[dir] {
+  unicode-bidi: isolate !important; /* an explicit dir outranks plaintext */
+}
+:is(p, li, h1, h2, h3, blockquote, td, textarea, ...)[data-vh-dir="rtl"] {
+  direction: rtl !important;
 }
 ```
 
-`plaintext` lets every paragraph pick its own direction, so one message can contain a Persian paragraph and an English one — each rendered correctly. Code blocks are excluded and stay LTR.
+A small script resolves each block itself and writes an explicit `dir`: any Persian letter anywhere makes the block right-to-left, even when it opens with English, a label or a bullet. English-only blocks stay left-to-right, so one message can hold both. Code blocks are excluded and stay LTR.
 
 ## License
 

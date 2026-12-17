@@ -4,7 +4,7 @@ import { mockNative } from './mock';
 test('tool lists use two columns when space permits and one in a narrow window', async ({ page }) => {
   await mockNative(page);
   await page.setViewportSize({ width: 1600, height: 900 });
-  for (const path of ['/tools?view=available', '/helpers']) {
+  for (const path of ['/tools?view=available', '/helpers?category=design']) {
     await page.goto(path);
     const cards = page.locator(path.startsWith('/tools') ? '#inventory-cli article' : '.vh-helper-list > article');
     await expect(cards.nth(1)).toBeVisible();
@@ -49,6 +49,9 @@ test('Terminal and helper tools have separate sidebar destinations and contextua
   await expect(helpersLink).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('combobox', { name: 'Installation status' })).toHaveCount(0);
   const helpers = page.getByRole('region', { name: 'Helper tools' });
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(helpers.getByRole('heading', { name: 'Testing and browsers', exact: true })).toBeVisible();
+  await expect(helpers.getByRole('heading', { name: 'Design and UI', exact: true })).toBeVisible();
   await expect(helpers.getByRole('link', { name: /Playwright/i }).first()).toBeVisible();
   await expect(helpers.getByText('Recommended').first()).toBeVisible();
   await expect(helpers.getByText('npm i -D @playwright/test', { exact: true })).toHaveCount(0);

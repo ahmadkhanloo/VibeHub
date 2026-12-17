@@ -1681,7 +1681,7 @@ mod tests {
     }
     fn synthetic_auth(workspace: &str) -> Value {
         let claims = URL_SAFE_NO_PAD.encode(json!({"sub":"fixture","email":"fixture@example.invalid","https://api.openai.com/auth":{"chatgpt_account_id":workspace,"chatgpt_plan_type":"plus"}}).to_string());
-        json!({"tokens":{"account_id":workspace,"id_token":format!("e30.{claims}.e30"),"access_token":"synthetic-access","refresh_token":"synthetic-refresh"},"last_refresh":"2026-10-27T00:00:00Z"})
+        json!({"auth_mode":"chatgpt","tokens":{"account_id":workspace,"id_token":format!("e30.{claims}.e30"),"access_token":"synthetic-access","refresh_token":"synthetic-refresh"},"last_refresh":chrono::Utc::now().to_rfc3339()})
     }
     #[test]
     fn json_import_validates_schema_size_and_never_echoes_secrets() {

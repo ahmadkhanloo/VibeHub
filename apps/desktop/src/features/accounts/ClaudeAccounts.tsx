@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, EmptyState, ErrorNotice, Input, Modal } from '@/components/ui';
 import { ipc, type ClaudeAccount, type ClaudeAccountsAction, type ClaudeAccountsSnapshot } from '@/services/ipc';
+import { textDirection } from '@/lib/text-direction';
 
 /**
  * Claude Code stores its provider in ~/.claude/settings.json. VibeHub can save the
@@ -82,7 +83,7 @@ export function ClaudeAccountsPage() {
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
         <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-base font-bold" dir="auto">{account.name}</h4>
+            <h4 className="text-base font-bold" dir={textDirection(account.name)}>{account.name}</h4>
             {account.active && <Badge tone="primary">{t('active')}</Badge>}
           </div>
           <p className="break-all text-sm text-muted" dir="ltr">{account.label}</p>
@@ -98,7 +99,7 @@ export function ClaudeAccountsPage() {
 
     <Modal open={!!dialog} title={t(dialog?.kind === 'rename' ? 'rename' : 'delete')} onClose={() => setDialog(null)} busy={busy}>
       {dialog?.kind === 'rename'
-        ? <label className="block space-y-2"><span>{t('accountName')}</span><Input value={name} maxLength={120} dir="auto" onChange={event => setName(event.target.value)} /></label>
+        ? <label className="block space-y-2"><span>{t('accountName')}</span><Input value={name} maxLength={120} onChange={event => setName(event.target.value)} /></label>
         : <p className="text-sm leading-7">{t('deleteConfirm')}</p>}
       <div className="mt-5 flex gap-2">
         <Button variant="primary" disabled={busy || (dialog?.kind === 'rename' && !name.trim())} onClick={() => void submitDialog()}>{t('confirm')}</Button>

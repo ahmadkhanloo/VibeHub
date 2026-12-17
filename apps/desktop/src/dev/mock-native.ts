@@ -49,6 +49,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
         },
         clearAttempts: 0,
         modelSnapshots: {},
+        installs: new Set<string>(),
       };
       const modelFixture = scenario === 'model-discovery';
       if (modelFixture) {
@@ -296,6 +297,26 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 (c: any) => c.id !== args.id,
               );
               return structuredClone(state.connections);
+            case "provider_connection_installs":
+            case "provider_connection_install":
+            case "provider_connection_uninstall": {
+              const connection = state.connections.find((c: any) => c.id === args.id);
+              const targets = () => ({
+                targets: [
+                  { appId: "opencode", appName: "OpenCode", installed: state.installs.has(`opencode|${args.id}`), configPath: "C:/Users/demo/.config/opencode/opencode.jsonc", providerId: `vibehub-${args.id}` },
+                  { appId: "chatgpt", appName: "Codex", installed: state.installs.has(`chatgpt|${args.id}`), configPath: "C:/Users/demo/.codex/config.toml", providerId: `vibehub-${args.id}` },
+                ],
+              });
+              if (cmd === "provider_connection_installs") return targets();
+              if (!connection) throw Error("providerInstall:connectionInvalid");
+              if (cmd === "provider_connection_install") {
+                if (!connection.hasKey) throw Error("providerInstall:missingKey");
+                state.installs.add(`${args.appId}|${args.id}`);
+                return targets();
+              }
+              if (!state.installs.delete(`${args.appId}|${args.id}`)) throw Error("providerInstall:notInstalled");
+              return { ok: true };
+            }
             case "provider_credentials_inventory":
               return {
                 connections: structuredClone(state.connections),

@@ -17,7 +17,7 @@ test('helper installation commands and detection boundaries are visible', async 
   await page.goto('/helpers');
   const tiles = page.locator('.vh-tool-tiles');
   await expect(tiles.locator('.vh-tool-tile').first()).toBeVisible();
-  expect(await tiles.evaluate(element => getComputedStyle(element).display)).toBe('grid');
+  expect(await tiles.first().evaluate(element => getComputedStyle(element).display)).toBe('grid');
   await page.getByRole('button', { name: 'Project understanding' }).click();
   await tiles.getByRole('link', { name: 'RepoWise', exact: true }).click();
   await expect(page.getByText('uv tool install repowise')).toBeVisible();

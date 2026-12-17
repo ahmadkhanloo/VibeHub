@@ -8,8 +8,16 @@ test('Cursor RTL scopes chat direction and protects code/editor surfaces', () =>
   assert.match(CSS_TEXT, /\.monaco-editor/);
   assert.match(CSS_TEXT, /\.xterm/);
   assert.doesNotMatch(CSS_TEXT, /\.monaco-editor\s*\{/);
-  assert.match(injectSource(), /setAttribute\('dir', direction\)/);
-  assert.doesNotMatch(injectSource(), /dir\\?=\\?['"]auto/);
+  // An explicit dir has to outrank the prose rule's plaintext bidi, and the
+  // marker attribute carries our own decision against app CSS on `direction`.
+  assert.match(CSS_TEXT, /\[dir\]\{unicode-bidi:isolate!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="rtl"\]\{direction:rtl!important\}/);
+  assert.match(CSS_TEXT, /\[data-vh-dir="ltr"\]\{direction:ltr!important\}/);
+  const source = injectSource();
+  assert.match(source, /setAttribute\('dir', next\)/);
+  assert.match(source, /setAttribute\(VH_DIR_MARK, next\)/);
+  assert.match(source, /characterData: true/);
+  assert.doesNotMatch(source, /dir\\?=\\?['"]auto/);
 });
 
 test('Cursor target guard accepts only its Electron workbench page', () => {
