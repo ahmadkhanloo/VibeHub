@@ -1,10 +1,28 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('offline workshop calculator adds amounts and explains division by zero', async ({ page }) => {
+  await page.goto('/tutorials/project-calculator.html');
+  await page.context().setOffline(true);
+  await page.getByLabel('عدد اول').fill('12');
+  await page.getByLabel('عدد دوم').fill('3');
+  await page.getByRole('button', { name: 'محاسبه' }).click();
+  await expect(page.locator('output')).toHaveText('15');
+  await page.getByLabel('عملیات').selectOption('divide');
+  await page.getByLabel('عدد دوم').fill('0');
+  await page.getByRole('button', { name: 'محاسبه' }).click();
+  await expect(page.locator('output')).toHaveText('تقسیم بر صفر ممکن نیست.');
+});
+
 test('workshop readiness records a manual model reply separately from lesson completion', async ({ page }) => {
   await mockNative(page);
   await page.goto('/workshop');
   const readiness = page.getByRole('region', { name: 'Before class' });
+  const pack = readiness.getByRole('link', { name: 'Download offline starter pack' });
+  await expect(pack).toHaveAttribute('href', '/tutorials/workshop-starter-pack.zip');
+  const archive = await page.request.get('/tutorials/workshop-starter-pack.zip');
+  expect(archive.ok()).toBe(true);
+  expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
   await expect(readiness.getByRole('link', { name: 'OpenCode setup guide' })).toHaveAttribute('href', '/app/opencode?tab=guide');
   await expect(readiness.getByRole('link', { name: 'Download the starter page' })).toHaveAttribute('download', 'index.html');
   const reply = readiness.getByRole('checkbox', { name: 'I received a read-only reply from my model' });

@@ -49,6 +49,7 @@
     "body": "The facilitator plan holds the two-day schedule, checkpoints, failure scenarios, and machine-reset checklist. Lessons refresh from the content feed and also open offline."
   },
   "readiness": {
+    "pack": "Download offline starter pack",
     "title": "Before class",
     "intro": "Check each item after trying it on this device. A successful model reply is a manual check.",
     "scanning": "Looking for OpenCode…",

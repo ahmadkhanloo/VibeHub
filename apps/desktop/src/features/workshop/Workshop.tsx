@@ -74,6 +74,7 @@ export function WorkshopPage() {
       <Card className="space-y-3 p-5">
         <h2 id="workshop-readiness" className="font-semibold">{t('readiness.title')}</h2>
         <p className="text-sm text-muted">{t('readiness.intro')}</p>
+        <a className="vh-link" href="/tutorials/workshop-starter-pack.zip" download>{t('readiness.pack')}</a>
         <div className="flex flex-wrap items-center gap-2">
           <span role="status">{t(loading ? 'readiness.scanning' : openCodeInstalled ? 'readiness.detected' : 'readiness.missing')}</span>
           <Button size="sm" disabled={loading} loading={loading} onClick={() => void refresh()}>{t('detect.action')}</Button>

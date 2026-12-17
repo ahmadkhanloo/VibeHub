@@ -1,5 +1,6 @@
 *.zip
 !apps/desktop/public/tutorials/expense-lab.zip
+!apps/desktop/public/tutorials/workshop-starter-pack.zip
 Thumbs.db
 Desktop.ini
 docs/shot-*.png
