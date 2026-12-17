@@ -2,6 +2,34 @@ import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 import { readFile } from 'node:fs/promises';
 
+test('workshop exercises compare results without changing real files or accounts', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/learning/prompt-basics');
+  await page.getByRole('button', { name: 'Specific request' }).click();
+  await expect(page.getByRole('region', { name: 'Compare requests' }).getByRole('status')).toContainText('reload');
+
+  await page.goto('/learning/safe-agent-use');
+  const permissions = page.getByRole('region', { name: 'Permission exercise' });
+  await permissions.getByRole('combobox').selectOption('2');
+  await permissions.getByRole('button', { name: 'Allow', exact: true }).click();
+  await expect(permissions.getByRole('status')).toContainText('Check again');
+  await permissions.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(permissions.getByRole('status')).toContainText('Good decision');
+
+  await page.goto('/learning/model-cost-context');
+  const cost = page.getByRole('region', { name: 'Model cost exercise' });
+  await expect(cost.locator('output')).toContainText('0.006');
+  await cost.getByLabel('Input tokens').fill('2000');
+  await expect(cost.locator('output')).toContainText('0.008');
+
+  await page.goto('/learning/data-storage');
+  const storage = page.getByRole('region', { name: 'Storage exercise' });
+  await storage.getByRole('button', { name: 'Keep in memory' }).click();
+  await storage.getByRole('button', { name: 'Save to sample storage' }).click();
+  await storage.getByRole('button', { name: 'Simulate reload' }).click();
+  await expect(storage.getByRole('status')).toContainText('Memory – · Sample storage ✓');
+});
+
 test('web styling and behavior can be toggled independently', async ({ page }) => {
   await mockNative(page);
   await page.goto('/learning/web-building-blocks');

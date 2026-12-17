@@ -21,6 +21,7 @@ import { contentLanguage, contentText } from '@/lib/content-language';
 import { OpenCodeLesson } from './OpenCodeLesson';
 import { LessonExample } from './LessonExample';
 import { FileExtensions, WebLayers } from './WebLayers';
+import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -116,6 +117,10 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         {body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {body && article.id === 'web-building-blocks' && <WebLayers fa={lang === 'fa'} />}
         {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
+        {body && article.id === 'prompt-basics' && <PromptComparison fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <PermissionPractice fa={lang === 'fa'} />}
+        {body && article.id === 'model-cost-context' && <ModelCostPractice fa={lang === 'fa'} />}
+        {body && article.id === 'data-storage' && <StoragePractice fa={lang === 'fa'} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
         {body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />

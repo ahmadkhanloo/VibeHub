@@ -31,6 +31,12 @@ I want a remaining-task count above the list. Do not edit yet.
 When should the count change and which file would you edit?
 ```
 
+### Before the first permission
+
+Start from the practice folder and compare the requested action and file with your plan. Confirm the folder and backup before asking for an edit. The buttons below only check your decision.
+
+<!-- practice:permissions -->
+
 ## 4. Build and verify
 
 Review the plan, then switch to **Build**.
