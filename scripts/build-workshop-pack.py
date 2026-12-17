@@ -28,6 +28,18 @@ LEGACY_PROJECTS = {
     "expenses": ("هزینه‌ها", "03-expenses/fa3.html", "هزینهٔ ۱۰ و ۲۰ را وارد کن تا جمع ۳۰ شود."),
 }
 
+FAULTS = {
+    "spreadsheet": ("values.reduce((a,b)=>a+b,0)", "values.length"),
+    "rename-preview": ("name.toLowerCase()", "name"),
+    "csv-json": ("[field,row[i]]", "[field,row[0]]"),
+    "contacts": ("matches.map(", "matches.slice(0, 1).map("),
+    "behavior-task": ("cue === undefined ? null", "cue === undefined ? 0"),
+    "independent-project": ("data.get('run')].join", "data.get('goal')].join"),
+    "study-planner": ("start < item.end", "start <= item.end"),
+    "quiz": ("answers.get(name) === correct", "answers.get(name) !== correct"),
+    "invoice": ("Number(quantity) * Number(price)", "Number(quantity) + Number(price)"),
+}
+
 def add_stages(files, slug, title, complete, fixture=None):
     base = f"projects/{slug}/"
     text = complete.decode("utf-8-sig")
@@ -46,6 +58,12 @@ def add_stages(files, slug, title, complete, fixture=None):
     files[base + "00-start/index.html"] = shell.encode()
     files[base + "01-interface/index.html"] = interface.encode()
     files[base + "03-complete/index.html"] = complete
+    fault = FAULTS.get(slug)
+    if fixture is None and fault:
+        original, replacement = fault
+        if text.count(original) != 1:
+            raise ValueError(f"{slug}: broken-stage source expression must occur once")
+        fixture = text.replace(original, replacement, 1).encode()
     files[base + "broken/index.html"] = fixture or interface.encode()
     files[base + "solution/index.html"] = complete
     files[base + "STAGES-FA.md"] = (
