@@ -2,6 +2,8 @@
 
 from pathlib import Path
 from html import escape
+from base64 import b64encode
+from hashlib import sha256
 import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -154,6 +156,27 @@ def build():
         for name, contents in sorted(files.items()):
             entry = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             archive.writestr(entry, contents, compress_type=ZIP_DEFLATED)
+    build_previews(files)
+
+
+def build_previews(files):
+    preview_dir = ROOT / "apps/desktop/src/features/workshop/project-previews"
+    preview_dir.mkdir(exist_ok=True)
+    slugs = sorted({name.split("/")[1] for name in files if name.startswith("projects/")})
+    hashes = []
+    for slug in slugs:
+        if slug in {"tasks", "calculator", "flashcards", "invoice"}:
+            continue
+        html = files[f"projects/{slug}/03-complete/index.html"].decode("utf-8-sig")
+        html = html.replace("\r\n", "\n")
+        for script in re.findall(r"<script>(.*?)</script>", html, flags=re.S):
+            digest = b64encode(sha256(script.encode()).digest()).decode()
+            hashes.append(f"'sha256-{digest}'")
+        (preview_dir / f"{slug}.html").write_text(html, encoding="utf-8")
+    config = ROOT / "apps/desktop/src-tauri/tauri.conf.json"
+    text = config.read_text(encoding="utf-8")
+    text = re.sub(r"(script-src 'self')(?: 'sha256-[^']+')*", r"\1 " + " ".join(hashes), text, count=1)
+    config.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

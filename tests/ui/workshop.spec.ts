@@ -16,6 +16,13 @@ test('workshop previews let learners try projects before downloading', async ({ 
   await expect(preview.getByText('.html', { exact: true })).toHaveCount(0);
   await preview.getByRole('button', { name: 'Reveal answer' }).click();
   await expect(preview.getByText('.html', { exact: true })).toBeVisible();
+  await expect(picker.locator('option')).toHaveCount(18);
+  await picker.selectOption('spreadsheet');
+  const frame = preview.frameLocator('iframe');
+  await expect.poll(() => frame.locator('button').evaluate((button: HTMLButtonElement) => typeof button.onclick)).toBe('function');
+  await frame.getByRole('button').click();
+  await expect(frame.locator('output')).toHaveText('ردیف: 2 · جمع: 30');
+  await expect(preview.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
 });
 
 test('offline workshop calculator adds amounts and explains division by zero', async ({ page }) => {
