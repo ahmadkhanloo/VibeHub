@@ -22,6 +22,7 @@ import { OpenCodeLesson } from './OpenCodeLesson';
 import { LessonExample } from './LessonExample';
 import { FileExtensions, WebLayers } from './WebLayers';
 import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
+import { ReviewPractice } from './ReviewPractice';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -121,6 +122,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         {body && article.id === 'safe-agent-use' && <PermissionPractice fa={lang === 'fa'} />}
         {body && article.id === 'model-cost-context' && <ModelCostPractice fa={lang === 'fa'} />}
         {body && article.id === 'data-storage' && <StoragePractice fa={lang === 'fa'} />}
+        {body && article.id === 'code-review' && <ReviewPractice fa={lang === 'fa'} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
         {body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />

@@ -1,6 +1,24 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('OpenCode exercises explain unrelated edits and route common failures', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/learning/desktop-agent-basics');
+  const review = page.getByRole('region', { name: 'Review changes exercise' });
+  const edits = review.locator('fieldset');
+  await edits.nth(0).getByRole('button', { name: 'Accept' }).click();
+  await edits.nth(1).getByRole('button', { name: 'Reject' }).click();
+  await edits.nth(2).getByRole('button', { name: 'Reject' }).click();
+  await expect(review.getByText(/verify that adding a task/)).toBeVisible();
+  await review.getByRole('button', { name: 'Reset' }).click();
+  await expect(review.getByText(/verify that adding a task/)).toHaveCount(0);
+  const help = page.getByRole('region', { name: 'Troubleshooting guide' });
+  await help.getByRole('combobox').selectOption('1');
+  await expect(help.getByRole('status')).toContainText('provider quota');
+  await help.getByRole('combobox').selectOption('3');
+  await expect(help.getByRole('status')).toContainText('Console');
+});
+
 test('OpenCode is an inline beginner lesson with interactive examples', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning');

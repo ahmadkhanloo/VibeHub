@@ -50,6 +50,10 @@ Review permission requests. No installation, deletion or outside access is neede
 
 ![Check the first of two tasks as shown. Your new counter should read one.](../../../../apps/desktop/public/tutorials/screenshots/course-first-project.webp)
 
+Review each edited file before approving. A minus marks an old line and a plus marks the proposed line. Ask about unrelated edits. If you stop an ongoing action, check the files again because some edits may already have landed.
+
+<!-- practice:review -->
+
 ## 5. Diagnose an error
 
 Change the amounts, predict the total, then apply the fix.
@@ -67,3 +71,15 @@ If a change fails, rename the broken file and copy your working backup to the or
 ## 6. Independent challenge
 
 Ask for a button to hide completed tasks. Verify that hiding and showing tasks leaves the remaining count unchanged.
+
+### If you get stuck
+
+<!-- practice:troubleshoot -->
+
+### Resume tomorrow
+
+Open the same folder and match it to File Explorer. In the previous conversation, find the last changed file and the last successful check. When starting a fresh conversation, include these four details and ask the assistant to compare them with the files before editing.
+
+> Goal: count remaining tasks. File: index.html. Last check: add two tasks and check one off. Next step: uncheck the item and verify the counter.
+
+When files share a name, give the relative path, such as `src/index.html`. If the assistant refers to a different file, confirm the scope before building.

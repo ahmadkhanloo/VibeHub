@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { PermissionPractice } from './WorkshopExercises';
+import { ReviewPractice, TroubleshootPractice } from './ReviewPractice';
 
 export function OpenCodeLesson({
   source,
@@ -13,11 +14,13 @@ export function OpenCodeLesson({
 }) {
   return (
     <>
-      {source.split(/<!-- practice:(model|tasks|expenses|permissions) -->/).map((part, i) => {
+      {source.split(/<!-- practice:(model|tasks|expenses|permissions|review|troubleshoot) -->/).map((part, i) => {
         if (i % 2 === 0) return <MarkdownContent key={i} sectionPrefix={'opencode-' + i} source={part.trim()} onError={onError} />;
         if (part === 'model') return <ModelTour key={i} fa={fa} />;
         if (part === 'tasks') return <TaskDemo key={i} fa={fa} />;
         if (part === 'permissions') return <PermissionPractice key={i} fa={fa} />;
+        if (part === 'review') return <ReviewPractice key={i} fa={fa} />;
+        if (part === 'troubleshoot') return <TroubleshootPractice key={i} fa={fa} />;
         return (
           <div key={i} className="my-4 space-y-2">
             <ExpenseDemo fa={fa} />
