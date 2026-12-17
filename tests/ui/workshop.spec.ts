@@ -23,6 +23,16 @@ test('workshop readiness records a manual model reply separately from lesson com
   const archive = await page.request.get('/tutorials/workshop-starter-pack.zip');
   expect(archive.ok()).toBe(true);
   expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
+  const previews = page.getByRole('region', { name: 'Interactive workshop examples' });
+  const projects = previews.getByRole('combobox');
+  await expect(projects.locator('option[value]:not([value=""])')).toHaveCount(18);
+  await projects.selectOption('spreadsheet');
+  const embedded = previews.frameLocator('iframe');
+  await embedded.getByRole('button').click();
+  await expect(embedded.locator('output')).toHaveText('ردیف: 2 · جمع: 30');
+  const loaded = await embedded.locator('html').evaluate(async () =>
+    (await document.fonts.load('16px Vazirmatn', 'تمرین')).some(font => font.status === 'loaded'));
+  expect(loaded).toBe(true);
   await expect(readiness.getByRole('link', { name: 'OpenCode setup guide' })).toHaveAttribute('href', '/app/opencode?tab=guide');
   await expect(readiness.getByRole('link', { name: 'Download the starter page' })).toHaveAttribute('download', 'index.html');
   const reply = readiness.getByRole('checkbox', { name: 'I received a read-only reply from my model' });
@@ -33,6 +43,10 @@ test('workshop readiness records a manual model reply separately from lesson com
   await expect(page.locator('[data-step="final-project"]').getByRole('link')).toHaveAttribute('href', '/learning/release-basics');
   await page.getByText('Suggested six-hour schedule', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'Peer review and handoff' })).toHaveAttribute('href', '/learning/release-basics');
+  await page.getByText('End-of-workshop review', { exact: true }).click();
+  const review = page.locator('details').filter({ hasText: 'End-of-workshop review' });
+  for (const criterion of await review.getByRole('combobox').all()) await criterion.selectOption('2');
+  await expect(review.getByRole('status')).toContainText('10/10');
 });
 
 test('the workshop path lists the beginner steps and marks progress on the device', async ({ page }) => {

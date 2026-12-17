@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><!-- workshop-theme --><main dir="rtl"><h1>هزینه‌ها</h1>
+<form><input type="number" min="0" step="any" required><button>+</button></form><output>0</output></main>
+<script>
+let total = 0;
+document.querySelector("form").onsubmit = event => {
+  event.preventDefault();
+  const input = document.querySelector("input");
+  total += Number(input.value);
+  document.querySelector("output").textContent = total;
+  input.value = "";
+};
+</script>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدیریت مشتری فرضی</title>
+<style>
+body{font:1rem/1.8 Vazirmatn,sans-serif;max-width:39rem;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere}
+label,output{display:block;margin:.5rem 0} output{white-space:pre-wrap}
+input,textarea,button{box-sizing:border-box;font:inherit;max-width:100%;margin:.25rem;padding:.3rem} textarea{display:block;width:100%}
+</style><!-- workshop-theme -->
+<main><h1>مدیریت مشتری فرضی</h1>
+<p>تمام رکوردها ساختگی‌اند.</p><label>جست‌وجوی نام <input type="search"></label><ul></ul>
+</main>
+<script>
+const contacts = [['DEMO-1','سارا'],['DEMO-2','سارا'],['DEMO-3','رضا']];
+const input = document.querySelector('input');
+function render() {
+ const matches = contacts.filter(([,name]) => name.includes(input.value.trim()));
+ document.querySelector('ul').replaceChildren(...matches.map(([id,name])=>{
+  const item=document.createElement('li');
+  item.textContent = name + ' · ' + id;
+  return item;
+ }));
+}
+input.oninput = render;
+render();
+</script>
+</html>

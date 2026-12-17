@@ -1,17 +1,21 @@
 """Build the offline starter archive from the checked-in tutorial assets."""
 
 from pathlib import Path
+from posixpath import relpath, dirname
 from html import escape
+from base64 import b64encode
+from hashlib import sha256
 import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 TUTORIALS = ROOT / "apps/desktop/public/tutorials"
 PROJECTS = ROOT / "content/workshop-projects"
+FONTS = ROOT / "apps/desktop/src/assets/fonts"
 
 GUIDE = """# فایل‌های شروع کارگاه
 
-ابتدا بسته را از حالت فشرده خارج کن. برای اجرای نمونه‌ها روی فایل HTML دوبار کلیک کن.
+ابتدا بسته را از حالت فشرده خارج کن و index.html را باز کن. پوشهٔ assets را کنار فایل‌ها نگه دار تا وزیرمتن و ظاهر نمونه‌ها بدون اینترنت بارگذاری شوند.
 
 - پوشهٔ 01-tasks فایل شروع درس OpenCode را دارد. پس از باز شدن، هر دو کار را جداگانه تیک بزن.
 - پوشهٔ 02-calculator نمونهٔ سالم ماشین‌حساب را دارد. ۱۲ و ۳ را جمع کن و تقسیم بر صفر را امتحان کن. پیش از تغییر فایل از آن کپی بگیر. به عنوان چالش، عمل تفریق را اضافه کن.
@@ -148,12 +152,71 @@ def collect_files():
     return files
 
 
+def style_examples(files):
+    css = (PROJECTS / "theme.css").read_bytes()
+    files["assets/theme.css"] = css
+    for name in ("Vazirmatn-Regular.woff2", "Vazirmatn-Bold.woff2", "OFL.txt"):
+        files[f"assets/{name}"] = (FONTS / name).read_bytes()
+
+    links = []
+    for name, contents in sorted(files.items()):
+        if not name.startswith("projects/") or not name.endswith("/03-complete/index.html"):
+            continue
+        slug = name.split("/")[1]
+        readme = files[f"projects/{slug}/README.fa.md"].decode("utf-8-sig")
+        title = readme.splitlines()[0].removeprefix("# ")
+        links.append(f'<li><a href="{name}">{escape(title)}</a></li>')
+    files["index.html"] = (
+        '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>نمونه‌های تمرینی</title><main><h1>نمونه‌های تمرینی</h1>'
+        '<p>یک نمونه را باز کن. فایل‌های شروع، نسخهٔ خراب و راهنمای هر پروژه کنار نمونهٔ کامل قرار دارند.</p>'
+        f'<ul>{"".join(links)}</ul></main></html>'
+    ).encode()
+
+    for name, contents in list(files.items()):
+        if not name.endswith(".html"):
+            continue
+        html = contents.decode("utf-8-sig")
+        path = relpath("assets/theme.css", dirname(name) or ".")
+        link = f'<link rel="stylesheet" href="{path}">'
+        match = re.search(r"</style>", html, flags=re.I)
+        if match:
+            html = html[:match.end()] + link + html[match.end():]
+        else:
+            html = re.sub(r"(<main\b)", lambda marker: link + marker[0], html, count=1) if "<main" in html else link + html
+        html = html.replace("Tahoma,sans-serif", "Vazirmatn,sans-serif").replace("Tahoma, sans-serif", "Vazirmatn, sans-serif")
+        files[name] = html.encode()
+
+
 def build():
     files = collect_files()
+    style_examples(files)
     with ZipFile(TUTORIALS / "workshop-starter-pack.zip", "w") as archive:
         for name, contents in sorted(files.items()):
             entry = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             archive.writestr(entry, contents, compress_type=ZIP_DEFLATED)
+    build_previews(files)
+
+
+def build_previews(files):
+    dest = ROOT / "apps/desktop/src/features/workshop/project-previews"
+    dest.mkdir(exist_ok=True)
+    hashes = []
+    for name, content in sorted(files.items()):
+        if not name.startswith("projects/") or not name.endswith("/03-complete/index.html"):
+            continue
+        slug = name.split("/")[1]
+        html = content.decode("utf-8-sig").replace("\r\n", "\n")
+        html = html.replace('<link rel="stylesheet" href="../../../assets/theme.css">', '<!-- workshop-theme -->')
+        for script in re.findall(r"<script>(.*?)</script>", html, flags=re.S):
+            hashes.append("'sha256-" + b64encode(sha256(script.encode()).digest()).decode() + "'")
+        (dest / f"{slug}.html").write_text(html, encoding="utf-8")
+    config = ROOT / "apps/desktop/src-tauri/tauri.conf.json"
+    text = config.read_text(encoding="utf-8")
+    text = re.sub(r"script-src 'self'[^;]*", "script-src 'self' " + " ".join(sorted(set(hashes))), text, count=1)
+    text = text.replace("frame-src 'none'", "frame-src 'self'")
+    config.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
