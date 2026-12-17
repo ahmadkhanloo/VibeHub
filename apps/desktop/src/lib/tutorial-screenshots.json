@@ -681,5 +681,27 @@
     "height": 130,
     "sourceVersion": null,
     "captureDescription": "OpenCode composer and selected workshop project name; the absolute path and other controls are outside the crop."
+  },
+  {
+    "id": "workshop-edge-console",
+    "file": "screenshots/workshop-edge-console.webp",
+    "sourcePage": "https://learn.microsoft.com/en-us/microsoft-edge/devtools/console/console-debug-javascript",
+    "sourceImage": "https://learn.microsoft.com/en-us/microsoft-edge/devtools/console/console-debug-javascript-images/displays-error.png",
+    "retrievedAt": "2026-12-18",
+    "kind": "official-screenshot",
+    "width": 1200,
+    "height": 715,
+    "sourceVersion": null
+  },
+  {
+    "id": "workshop-github-desktop-changes",
+    "file": "screenshots/workshop-github-desktop-changes.webp",
+    "sourcePage": "https://docs.github.com/en/desktop/overview/creating-your-first-repository-using-github-desktop",
+    "sourceImage": "https://docs.github.com/assets/cb-25546/images/help/desktop/viewing-changes.png",
+    "retrievedAt": "2026-12-18",
+    "kind": "official-screenshot",
+    "width": 1456,
+    "height": 322,
+    "sourceVersion": null
   }
 ]
