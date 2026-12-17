@@ -1,6 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('workshop readiness records a manual model reply separately from lesson completion', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/workshop');
+  const readiness = page.getByRole('region', { name: 'Before class' });
+  await expect(readiness.getByRole('link', { name: 'OpenCode setup guide' })).toHaveAttribute('href', '/app/opencode?tab=guide');
+  await expect(readiness.getByRole('link', { name: 'Download the starter page' })).toHaveAttribute('download', 'index.html');
+  const reply = readiness.getByRole('checkbox', { name: 'I received a read-only reply from my model' });
+  await reply.check();
+  await page.reload();
+  await expect(reply).toBeChecked();
+  await expect(page.getByText('0 of 8 steps done')).toBeVisible();
+  await expect(page.locator('[data-step="final-project"]').getByRole('link')).toHaveAttribute('href', '/learning/release-basics');
+});
+
 test('the workshop path lists the beginner steps and marks progress on the device', async ({ page }) => {
   await mockNative(page);
   await page.goto('/workshop');

@@ -22,7 +22,7 @@
   },
   "connect": {
     "title": "Connect a free model",
-    "body": "Save one free-tier connection in the notebook and run its connection test. Selections are manual references; VibeHub never rewrites another tool's settings."
+    "body": "Choose a model in OpenCode and ask a read-only question. Mark readiness when you receive a reply."
   },
   "firstProject": {
     "title": "First project with an assistant",
@@ -42,10 +42,23 @@
   },
   "final": {
     "title": "Final project and next steps",
-    "body": "Ship a small project of your own with at least three commits, then pick practice resources to keep going."
+    "body": "Run your own project. Test one feature with a peer and deliver a working copy with run instructions."
   },
   "facilitator": {
     "title": "Teaching a class?",
     "body": "The facilitator plan holds the two-day schedule, checkpoints, failure scenarios, and machine-reset checklist. Lessons refresh from the content feed and also open offline."
+  },
+  "readiness": {
+    "title": "Before class",
+    "intro": "Check each item after trying it on this device. A successful model reply is a manual check.",
+    "scanning": "Looking for OpenCode…",
+    "detected": "OpenCode detected",
+    "missing": "OpenCode not detected",
+    "install": "OpenCode setup guide",
+    "browser": "I opened the sample page in a browser",
+    "folder": "I opened my practice folder in OpenCode",
+    "reply": "I received a read-only reply from my model",
+    "download": "Download the starter page",
+    "help": "Open instructions"
   }
 }

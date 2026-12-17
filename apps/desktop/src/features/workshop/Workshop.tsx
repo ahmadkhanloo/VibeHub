@@ -8,7 +8,6 @@ import { useSettings } from '@/app/settings';
 import { useLessonProgress } from '@/lib/progress';
 
 type StepAction =
-  | { kind: 'route'; to: string; labelKey: string }
   | { kind: 'lesson'; to: string }
   | { kind: 'refresh' }
   | { kind: 'settings' };
@@ -24,20 +23,26 @@ type Step = {
 const STEPS: Step[] = [
   { id: 'install-hub', icon: Download, titleKey: 'install.title', bodyKey: 'install.body', action: { kind: 'settings' } },
   { id: 'detect-app', icon: RefreshCw, titleKey: 'detect.title', bodyKey: 'detect.body', action: { kind: 'refresh' } },
-  { id: 'connect-model', icon: Network, titleKey: 'connect.title', bodyKey: 'connect.body', action: { kind: 'route', to: '/connections/api', labelKey: 'openConnections' } },
+  { id: 'connect-model', icon: Network, titleKey: 'connect.title', bodyKey: 'connect.body', action: { kind: 'lesson', to: '/learning/desktop-agent-basics' } },
   { id: 'first-project', icon: ListChecks, titleKey: 'firstProject.title', bodyKey: 'firstProject.body', action: { kind: 'lesson', to: '/learning/first-project?category=start' } },
   { id: 'git-first-commit', icon: GitBranch, titleKey: 'git.title', bodyKey: 'git.body', action: { kind: 'lesson', to: '/learning/git-first-commit?category=git' } },
   { id: 'debugging-with-agent', icon: Bug, titleKey: 'debug.title', bodyKey: 'debug.body', action: { kind: 'lesson', to: '/learning/debugging-with-agent?category=workflows' } },
   { id: 'code-review', icon: SearchCheck, titleKey: 'review.title', bodyKey: 'review.body', action: { kind: 'lesson', to: '/learning/code-review?category=workflows' } },
-  { id: 'final-project', icon: GraduationCap, titleKey: 'final.title', bodyKey: 'final.body', action: { kind: 'lesson', to: '/learning/git-practice-resources?category=git' } },
+  { id: 'final-project', icon: GraduationCap, titleKey: 'final.title', bodyKey: 'final.body', action: { kind: 'lesson', to: '/learning/release-basics' } },
 ];
+
+const readinessChecks = [
+  { id: 'browser', target: '/tutorials/opencode-starter.html' },
+  { id: 'folder', target: '/learning/files-and-projects' },
+  { id: 'reply', target: '/learning/desktop-agent-basics' },
+] as const;
 
 export function WorkshopPage() {
   const { t } = useTranslation(['workshop', 'common']);
   const { settings } = useSettings();
   const { apps, loading, refresh } = useToolContext();
   const { done, mark } = useLessonProgress();
-  const installedCount = apps.filter((app) => app.installed).length;
+  const openCodeInstalled = apps.some((app) => app.id === 'opencode' && app.installed);
   const completed = STEPS.filter((step) => done[step.id]).length;
 
   const action = (step: Step) => {
@@ -49,9 +54,6 @@ export function WorkshopPage() {
     }
     if (step.action.kind === 'settings') {
       return <Link to="/settings" className="vh-learning-filter">{t('install.action')}</Link>;
-    }
-    if (step.action.kind === 'route') {
-      return <Link to={step.action.to} className="vh-learning-filter">{t(step.action.labelKey)}</Link>;
     }
     return <Link to={step.action.to} className="vh-learning-filter">{t('openLesson')}</Link>;
   };
@@ -68,6 +70,32 @@ export function WorkshopPage() {
         {settings.workshopMode && <Badge tone="success">{t('modeOn')}</Badge>}
       </p>
     </Card>
+    <section aria-labelledby="workshop-readiness">
+      <Card className="space-y-3 p-5">
+        <h2 id="workshop-readiness" className="font-semibold">{t('readiness.title')}</h2>
+        <p className="text-sm text-muted">{t('readiness.intro')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status">{t(loading ? 'readiness.scanning' : openCodeInstalled ? 'readiness.detected' : 'readiness.missing')}</span>
+          <Button size="sm" disabled={loading} loading={loading} onClick={() => void refresh()}>{t('detect.action')}</Button>
+          <Link className="vh-link" to="/app/opencode?tab=guide">{t('readiness.install')}</Link>
+        </div>
+        <ul className="divide-y divide-border">
+          {readinessChecks.map(({id, target}) => {
+            const key = 'readiness-' + id;
+            const label = t('readiness.' + id);
+            return <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={id}>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={!!done[key]} onChange={event => mark(key, event.target.checked)} />
+                {label}
+              </label>
+              {id === 'browser'
+                ? <a className="vh-link" href={target} download="index.html">{t('readiness.download')}</a>
+                : <Link className="vh-link" to={target}>{t('readiness.help')}</Link>}
+            </li>;
+          })}
+        </ul>
+      </Card>
+    </section>
     <ol className="space-y-3">
       {STEPS.map((step, index) => {
         const isDone = !!done[step.id];
@@ -85,7 +113,6 @@ export function WorkshopPage() {
                   <span className="text-muted">{index + 1}. </span>{t(step.titleKey)}
                 </h2>
                 <p className="text-sm leading-7 text-muted">{t(step.bodyKey)}</p>
-                {step.id === 'detect-app' && installedCount > 0 && <p className="text-sm">{t('detect.found', { count: installedCount })}</p>}
                 <div className="pt-1">{action(step)}</div>
               </div>
               <step.icon size={22} aria-hidden="true" className="shrink-0 text-muted" />
