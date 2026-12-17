@@ -40,6 +40,9 @@ export function ToolGuide({ fa }: { fa: boolean }) {
   return <section aria-labelledby={titleId} className="vh-learning-progress">
     <div className="vh-learning-progress-copy w-full space-y-3">
       <h2 id={titleId}>{fa ? 'برای کاری که می‌خواهی انجام بدهی' : 'Choose tools by what you want to do'}</h2>
+      <Link className="vh-link" to="/learning/workshop-tool-guide?view=reference">
+        {fa ? 'راهنمای تمرین چهارده ابزار' : 'Practice guide for fourteen tools'}
+      </Link>
       <div role="group" aria-label={fa ? 'هدف تمرین' : 'Practice goal'} className="flex flex-wrap gap-2">
         {groups.map(([persian, english], index) => (
           <button type="button" key={english} aria-pressed={group === index}

@@ -8,6 +8,8 @@ import { useSettings } from '@/app/settings';
 import { useLessonProgress } from '@/lib/progress';
 import { ProjectPreview } from './ProjectPreview';
 import { PeerReview } from './PeerReview';
+import { useState } from 'react';
+import { InstructorView } from './InstructorView';
 
 type StepAction =
   | { kind: 'lesson'; to: string }
@@ -49,7 +51,8 @@ const sessionBlocks = [
 ] as const;
 
 export function WorkshopPage() {
-  const { t } = useTranslation(['workshop', 'common']);
+  const { t, i18n } = useTranslation(['workshop', 'common']);
+  const [instructor, setInstructor] = useState(false);
   const { settings } = useSettings();
   const { apps, loading, refresh } = useToolContext();
   const { done, mark } = useLessonProgress();
@@ -69,6 +72,7 @@ export function WorkshopPage() {
     return <Link to={step.action.to} className="vh-learning-filter">{t('openLesson')}</Link>;
   };
 
+  if (instructor) return <div className="mx-auto max-w-4xl"><InstructorView onExit={() => setInstructor(false)} /></div>;
   return <div className="mx-auto max-w-4xl space-y-5">
     <PageHeader title={t('title')} description={t('subtitle')} />
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -137,6 +141,7 @@ export function WorkshopPage() {
     <Card className="p-5">
       <h2 className="font-semibold">{t('facilitator.title')}</h2>
       <p className="mt-1 text-sm leading-7 text-muted">{t('facilitator.body')}</p>
+      <Button size="sm" onClick={() => setInstructor(true)}>{i18n.resolvedLanguage?.startsWith('fa') ? 'باز کردن نمای مدرس' : 'Open instructor view'}</Button>
       <details className="mt-3 rounded border border-border p-3">
         <summary className="cursor-pointer font-semibold">{t('schedule.title')}</summary>
         <ol className="mt-3 space-y-2">

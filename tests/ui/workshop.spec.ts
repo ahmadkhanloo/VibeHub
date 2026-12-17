@@ -47,6 +47,16 @@ test('workshop readiness records a manual model reply separately from lesson com
   const review = page.locator('details').filter({ hasText: 'End-of-workshop review' });
   for (const criterion of await review.getByRole('combobox').all()) await criterion.selectOption('2');
   await expect(review.getByRole('status')).toContainText('10/10');
+  await page.getByRole('button', { name: 'Open instructor view' }).click();
+  await expect(page.getByRole('heading', { name: 'Instructor view' })).toBeVisible();
+  await page.getByLabel('Text size').selectOption('200');
+  const instructor = page.getByRole('region', { name: 'Instructor view' });
+  await expect(instructor).toHaveCSS('font-size', '32px');
+  await expect(instructor.getByText('The task count is one remaining.', { exact: false })).toBeHidden();
+  await instructor.getByText('Facilitator answer key').click();
+  await expect(instructor.getByText('The task count is one remaining.', { exact: false })).toBeVisible();
+  await instructor.getByRole('button', { name: 'Back to workshop' }).click();
+  await expect(page.getByRole('heading', { name: 'Two-day workshop path' })).toBeVisible();
 });
 
 test('the workshop path lists the beginner steps and marks progress on the device', async ({ page }) => {

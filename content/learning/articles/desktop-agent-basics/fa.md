@@ -12,6 +12,8 @@
 
 <!-- practice:model -->
 
+![کادر واقعی پیام OpenCode در ویندوز. جای کلید انتخاب مدل ممکن است بین نسخه‌ها فرق کند.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)
+
 این درخواست را بفرست و پاسخ را با فایل‌هایی که در پوشه می‌بینی مقایسه کن.
 
 ```text
