@@ -12,6 +12,8 @@ Use the buttons below the image to find each control. Then try it in OpenCode.
 
 <!-- practice:model -->
 
+![The Windows OpenCode composer with its model and mode controls](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-composer.webp)
+
 ```text
 Without changing anything, identify the project folder and explain what index.html does.
 ```
@@ -36,6 +38,8 @@ When should the count change and which file would you edit?
 Start from the practice folder and compare the requested action and file with your plan. Confirm the folder and backup before asking for an edit. The buttons below only check your decision.
 
 <!-- practice:permissions -->
+
+![The Windows OpenCode mode menu. Choose Plan to review the plan first.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-plan.webp)
 
 ## 4. Build and verify
 

@@ -12,6 +12,8 @@
 
 <!-- practice:model -->
 
+![کادر پیام و کنترل‌های مدل و حالت در OpenCode ویندوز](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-composer.webp)
+
 ![کادر واقعی پیام OpenCode در ویندوز. جای کلید انتخاب مدل ممکن است بین نسخه‌ها فرق کند.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)
 
 این درخواست را بفرست و پاسخ را با فایل‌هایی که در پوشه می‌بینی مقایسه کن.
@@ -41,6 +43,8 @@
 از داخل پوشهٔ تمرین شروع کن. هر مجوز را با نام فایل و کاری که درخواست کرده‌ای مقایسه کن. قبل از درخواست ساخت، پوشهٔ باز و فایل پشتیبان را بررسی کن. گزینه‌های تمرین زیر فقط تصمیم تو را بررسی می‌کنند.
 
 <!-- practice:permissions -->
+
+![منوی واقعی حالت‌ها در OpenCode ویندوز. برای بررسی طرح ابتدا Plan را انتخاب کن.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-plan.webp)
 
 ## ۴. تغییر را بساز و بررسی کن
 

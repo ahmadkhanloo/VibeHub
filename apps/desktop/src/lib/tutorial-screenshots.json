@@ -609,5 +609,29 @@
     "height": 328,
     "sourceVersion": "Python 3.14",
     "captureDescription": "Python unittest passing after the arithmetic error is corrected, in PowerShell."
+  },
+  {
+    "id": "opencode-workshop-composer",
+    "file": "screenshots/opencode-workshop-composer.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 889,
+    "height": 97,
+    "sourceVersion": "2.5.1",
+    "captureDescription": "Fresh desktop composer; cropped to exclude project path and session tabs."
+  },
+  {
+    "id": "opencode-workshop-plan",
+    "file": "screenshots/opencode-workshop-plan.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 728,
+    "height": 117,
+    "sourceVersion": "2.5.1",
+    "captureDescription": "OpenCode desktop agent picker with Plan and Build; cropped to exclude conversation and paths."
   }
 ]
