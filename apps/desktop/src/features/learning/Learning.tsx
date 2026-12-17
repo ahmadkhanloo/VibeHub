@@ -23,6 +23,7 @@ import { LessonExample } from './LessonExample';
 import { FileExtensions, WebLayers } from './WebLayers';
 import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
 import { ReviewPractice } from './ReviewPractice';
+import { ToolGuide } from './ToolGuide';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -177,6 +178,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {view === 'news' ? <NewsAndOffers embedded /> : <>
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
+    {view === 'reference' && categoryId === 'all' && !query.trim() && <ToolGuide fa={lang === 'fa'} />}
     {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
       <div className="vh-learning-progress-copy">
         <h2 id="learning-progress-title">{t('pathProgress')}</h2>

@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('tool guides connect the class setup and debugging tools to lessons', async ({ page }) => {
+  await mockNative(page, 'ready', 'fa');
+  await page.goto('/learning?view=reference');
+  const panel = page.getByRole('region', { name: 'برای کاری که می‌خواهی انجام بدهی' });
+  await expect(panel.getByRole('link', { name: 'OpenCode Desktop' })).toHaveAttribute('href', '/learning/desktop-agent-basics');
+  await panel.getByRole('button', { name: 'رفع خطا و آزمون' }).click();
+  await expect(panel.getByRole('link', { name: 'PowerShell' })).toHaveAttribute('href', '/learning/cli-basics');
+  await panel.getByRole('link', { name: 'Playwright' }).click();
+  await expect(page).toHaveURL(/\/learning\/playwright\?view=reference$/);
+  await expect(page.locator('article')).toBeVisible();
+});
+
 test('the ordered learning path and product reference open the right articles', async ({ page }) => {
   await mockNative(page);
   await page.goto('/learning');
