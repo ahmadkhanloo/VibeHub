@@ -31,6 +31,8 @@ test('workshop readiness records a manual model reply separately from lesson com
   await expect(reply).toBeChecked();
   await expect(page.getByText('0 of 8 steps done')).toBeVisible();
   await expect(page.locator('[data-step="final-project"]').getByRole('link')).toHaveAttribute('href', '/learning/release-basics');
+  await page.getByText('Suggested six-hour schedule', { exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Peer review and handoff' })).toHaveAttribute('href', '/learning/release-basics');
 });
 
 test('the workshop path lists the beginner steps and marks progress on the device', async ({ page }) => {

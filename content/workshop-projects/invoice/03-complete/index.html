@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاکتور فرضی</title>
+<main>
+  <h1>فاکتور فرضی</h1>
+  <form>
+    <label>نام کالا <input name="item" maxlength="80" required></label>
+    <label>تعداد <input name="quantity" type="number" min="1" max="1000000" required></label>
+    <label>قیمت واحد به تومان <input name="price" type="number" min="0" max="1000000000" required></label>
+    <button>افزودن ردیف</button>
+  </form>
+  <ul></ul>
+  <p>جمع به تومان <output aria-live="polite">۰</output></p>
+</main>
+<script>
+  let total = 0;
+  const format = new Intl.NumberFormat('fa-IR');
+  const form = document.querySelector('form');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const {item, quantity, price} = Object.fromEntries(new FormData(form));
+    if (!item.trim()) return;
+    const subtotal = Number(quantity) * Number(price);
+    if (!Number.isSafeInteger(total + subtotal)) return;
+    total += subtotal;
+    const row = document.createElement('li');
+    row.textContent = item.trim() + ' · ' + format.format(subtotal) + ' تومان';
+    document.querySelector('ul').append(row);
+    document.querySelector('output').textContent = format.format(total);
+    form.reset();
+  });
+</script>
+</html>

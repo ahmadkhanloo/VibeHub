@@ -37,6 +37,15 @@ const readinessChecks = [
   { id: 'reply', target: '/learning/desktop-agent-basics' },
 ] as const;
 
+const sessionBlocks = [
+  ['00:00–01:00', 'start', 'vibe-intro'],
+  ['01:00–01:45', 'build', 'first-project'],
+  ['02:00–02:40', 'revise', 'prompt-basics'],
+  ['02:40–03:40', 'debug', 'debugging-with-agent'],
+  ['04:00–05:25', 'project', 'project-brief'],
+  ['05:25–06:00', 'deliver', 'release-basics'],
+] as const;
+
 export function WorkshopPage() {
   const { t } = useTranslation(['workshop', 'common']);
   const { settings } = useSettings();
@@ -125,6 +134,18 @@ export function WorkshopPage() {
     <Card className="p-5">
       <h2 className="font-semibold">{t('facilitator.title')}</h2>
       <p className="mt-1 text-sm leading-7 text-muted">{t('facilitator.body')}</p>
+      <details className="mt-3 rounded border border-border p-3">
+        <summary className="cursor-pointer font-semibold">{t('schedule.title')}</summary>
+        <ol className="mt-3 space-y-2">
+          {sessionBlocks.map(([time, key, lesson]) => (
+            <li key={key} className="flex flex-wrap gap-x-3">
+              <bdi dir="ltr" className="text-sm text-muted">{time}</bdi>
+              <Link className="vh-link" to={'/learning/' + lesson}>{t('schedule.' + key)}</Link>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-sm text-muted">{t('schedule.twoDays')}</p>
+      </details>
     </Card>
   </div>;
 }

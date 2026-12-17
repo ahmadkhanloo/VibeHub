@@ -61,5 +61,15 @@
     "reply": "I received a read-only reply from my model",
     "download": "Download the starter page",
     "help": "Open instructions"
+  },
+  "schedule": {
+    "title": "Suggested six-hour schedule",
+    "start": "Orientation, setup, and model reply",
+    "build": "Build the task list",
+    "revise": "Write precise requests and revise the interface",
+    "debug": "Debug, test, and recover",
+    "project": "Define and build a project",
+    "deliver": "Peer review and handoff",
+    "twoDays": "For two days, end day one after debugging and saving a working copy. Start day two with the selected project and finish with peer review."
   }
 }

@@ -3,7 +3,9 @@
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-TUTORIALS = Path(__file__).resolve().parents[1] / "apps/desktop/public/tutorials"
+ROOT = Path(__file__).resolve().parents[1]
+TUTORIALS = ROOT / "apps/desktop/public/tutorials"
+PROJECTS = ROOT / "content/workshop-projects"
 
 GUIDE = """# فایل‌های شروع کارگاه
 
@@ -12,6 +14,7 @@ GUIDE = """# فایل‌های شروع کارگاه
 - پوشهٔ 01-tasks فایل شروع درس OpenCode را دارد. پس از باز شدن، هر دو کار را جداگانه تیک بزن.
 - پوشهٔ 02-calculator نمونهٔ سالم ماشین‌حساب را دارد. ۱۲ و ۳ را جمع کن و تقسیم بر صفر را امتحان کن. پیش از تغییر فایل از آن کپی بگیر. به عنوان چالش، عمل تفریق را اضافه کن.
 - پوشهٔ 03-expenses نمونه‌های درس رفع خطا را دارد. برای نسخهٔ فارسی، fa2.html باگ را نشان می‌دهد و fa3.html نتیجهٔ اصلاح را. ۱۰ و ۲۰ را در هر دو امتحان کن.
+- پوشهٔ projects نمونه‌های برنامهٔ مطالعه، فلش‌کارت، فاکتور و پرسش‌نامه را دارد. هر نمونه روی مرورگر و با دادهٔ فرضی اجرا می‌شود. از README همان پروژه شروع کن.
 
 برای باز کردن فایل‌های بسته و تکرار تمرین‌های دستی اینترنت لازم نیست. ارسال درخواست جدید به مدل آنلاین به اتصال و حساب مناسب نیاز دارد.
 """
@@ -28,6 +31,12 @@ def collect_files():
             for stage in range(4):
                 name = f"{language}{stage}.html"
                 files[f"03-expenses/{name}"] = source.read(name)
+    for folder in sorted(PROJECTS.iterdir()):
+        if not folder.is_dir():
+            continue
+        for asset in sorted(folder.rglob("*")):
+            if asset.is_file() and asset.suffix in {".html", ".md"}:
+                files[f"projects/{asset.relative_to(PROJECTS).as_posix()}"] = asset.read_bytes()
     return files
 
 
