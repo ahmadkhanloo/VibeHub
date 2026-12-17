@@ -17,7 +17,7 @@ GUIDE = """# فایل‌های شروع کارگاه
 - پوشهٔ 02-calculator نمونهٔ سالم ماشین‌حساب را دارد. ۱۲ و ۳ را جمع کن و تقسیم بر صفر را امتحان کن. پیش از تغییر فایل از آن کپی بگیر. به عنوان چالش، عمل تفریق را اضافه کن.
 - پوشهٔ 03-expenses نمونه‌های درس رفع خطا را دارد. برای نسخهٔ فارسی، fa2.html باگ را نشان می‌دهد و fa3.html نتیجهٔ اصلاح را. ۱۰ و ۲۰ را در هر دو امتحان کن.
 - پوشهٔ projects همهٔ ۱۸ پروژهٔ مسیر را دارد. از README هر پروژه شروع کن و با دادهٔ فرضی تمرین کن.
-- 00-start یک صفحهٔ شروع برای ساخت مستقل است. 01-interface پوستهٔ رابط را برای طراحی نشان می‌دهد. 03-complete نمونهٔ اجرایی است. broken نسخه‌ای برای پیدا کردن علت اجرا نشدن رفتار است. solution فایل سالم را برای مقایسه دارد.
+- 00-start صفحهٔ شروع، 01-interface نمای رابط و 02-behaviour نخستین رفتار قابل آزمون را دارد. 03-complete هدف کامل است. broken و solution را برای تمرین عیب‌یابی مقایسه کن.
 
 برای باز کردن فایل‌های بسته و تکرار تمرین‌های دستی اینترنت لازم نیست. ارسال درخواست جدید به مدل آنلاین به اتصال و حساب مناسب نیاز دارد.
 """
@@ -38,7 +38,47 @@ FAULTS = {
     "study-planner": ("start < item.end", "start <= item.end"),
     "quiz": ("answers.get(name) === correct", "answers.get(name) !== correct"),
     "invoice": ("Number(quantity) * Number(price)", "Number(quantity) + Number(price)"),
+    "calculator": ("first + second", "first - second"),
+    "tasks": ('<input type="checkbox"> ساخت', '<input type="checkbox" disabled> ساخت'),
+    "resume": ("max-width:39rem", "width:900px"),
+    "habits": ("if (!days.includes(today)) days.push(today);", "days.push(today);"),
+    "memory": ("previous.value === value", "previous.value !== value"),
+    "reaction": ("'زود بود. دوباره شروع کن.'", "'0 میلی‌ثانیه'"),
+    "flashcards": ("answer.hidden = true;", "answer.hidden = false;"),
+    "research-form": ("JSON.stringify({study})", "JSON.stringify({study, participant: 'DEMO-1'})"),
 }
+
+EARLY_BEHAVIOR = {
+    "tasks": ("کار اول را تیک بزن.", '<label><input type="checkbox"> مرور تمرین</label>', ""),
+    "calculator": ("دو مقدار ثابت را جمع کن.", "", "out.textContent = 12 + 3;"),
+    "expenses": ("جمع یک هزینهٔ نمونه را ببین.", "", "out.textContent = 10;"),
+    "study-planner": ("بازهٔ نمونه را ثبت کن.", "", "out.textContent = 'مطالعه · 10:00 تا 11:00';"),
+    "habits": ("وضعیت امروز را ثبت کن.", "", "out.textContent = 'امروز ثبت شد.';"),
+    "memory": ("یک کارت را برگردان.", "", "out.textContent = 'ماه';"),
+    "reaction": ("صبر کن تا علامت نمایش داده شود.", "", "out.textContent = 'صبر کن…'; setTimeout(() => { out.textContent = 'حالا کلیک کن.'; }, 800);"),
+    "resume": ("بخش مهارت‌ها را باز کن.", "<details><summary>مهارت‌ها</summary><p>طراحی فرم</p></details>", ""),
+    "flashcards": ("پاسخ کارت اول را آشکار کن.", "<p>پسوند صفحهٔ وب چیست؟</p>", "out.textContent = 'html';"),
+    "quiz": ("یک پاسخ را بررسی کن.", '<label>۲ + ۳ <input id="value" type="number"></label>', "out.textContent = document.querySelector('#value').value === '5' ? 'درست' : 'دوباره امتحان کن';"),
+    "research-form": ("خروجی پاسخ ساختگی را بساز.", "", "out.textContent = JSON.stringify({study:'under-30'});"),
+    "spreadsheet": ("جمع دو ردیف ثابت را ببین.", "", "out.textContent = [10,20].reduce((a,b) => a+b, 0);"),
+    "rename-preview": ("پیشنهاد نام جدید را ببین.", '<label>نام <input id="value" value="report.txt"></label>', "out.textContent = 'تمرین-' + document.querySelector('#value').value;"),
+    "csv-json": ("یک ردیف نمونه را تبدیل کن.", "", "const [item,count] = 'کتاب,2'.split(','); out.textContent = JSON.stringify({item,count});"),
+    "invoice": ("جمع یک ردیف از فاکتور را ببین.", "", "out.textContent = 3 * 100 + ' تومان';"),
+    "contacts": ("نتیجهٔ جست‌وجوی یک رکورد را ببین.", '<label>نام <input id="value" value="سارا"></label>', "out.textContent = 'سارا'.includes(document.querySelector('#value').value) ? 'سارا · DEMO-1' : 'پیدا نشد';"),
+    "behavior-task": ("یک پاسخ زودهنگام را به رکورد تبدیل کن.", "", "out.textContent = JSON.stringify({trial:1,early:true,ms:null});"),
+    "independent-project": ("فقط هدف را به برگه اضافه کن.", '<label>هدف <input id="value" required></label>', "out.textContent = 'هدف: ' + document.querySelector('#value').value.trim();"),
+}
+
+def build_behavior_stage(shell, slug):
+    instructions, controls, action = EARLY_BEHAVIOR[slug]
+    contents = f"<p>{instructions}</p>{controls}"
+    if action:
+        contents += (
+            '<button type="button">امتحان کن</button><output aria-live="polite"></output>'
+            "<script>const out = document.querySelector('output'); "
+            f"document.querySelector('button').onclick = () => {{ {action} }};</script>"
+        )
+    return shell.replace("</main>", contents + "</main>").encode()
 
 def add_stages(files, slug, title, complete, fixture=None):
     base = f"projects/{slug}/"
@@ -57,6 +97,7 @@ def add_stages(files, slug, title, complete, fixture=None):
             interface = re.sub(r"<summary>.*?</summary>", "", interface, flags=re.S)
     files[base + "00-start/index.html"] = shell.encode()
     files[base + "01-interface/index.html"] = interface.encode()
+    files[base + "02-behaviour/index.html"] = build_behavior_stage(shell, slug)
     files[base + "03-complete/index.html"] = complete
     fault = FAULTS.get(slug)
     if fixture is None and fault:
@@ -64,13 +105,15 @@ def add_stages(files, slug, title, complete, fixture=None):
         if text.count(original) != 1:
             raise ValueError(f"{slug}: broken-stage source expression must occur once")
         fixture = text.replace(original, replacement, 1).encode()
-    files[base + "broken/index.html"] = fixture or interface.encode()
+    if fixture is None:
+        raise ValueError(f"{slug}: missing project-specific debugging fixture")
+    files[base + "broken/index.html"] = fixture
     files[base + "solution/index.html"] = complete
     files[base + "STAGES-FA.md"] = (
         "# مراحل تمرین\n\n"
         "۱. معیار قبولی را از README بردار و از 00-start شروع کن.\n\n"
         "۲. رابط پیشنهادی را در 01-interface ببین. رفتار را در یک کپی اضافه کن.\n\n"
-        "۳. آزمون README را روی فایل ساخته‌شده و 03-complete اجرا کن.\n\n"
+        "۳. نخستین رفتار را در 02-behaviour امتحان کن. سپس آزمون README را روی 03-complete اجرا کن.\n\n"
         "۴. همان آزمون را روی broken اجرا کن. نتیجهٔ واقعی را شرح بده. "
         "ابتدا محل اتصال رابط و رفتار را ببین، بعد با solution مقایسه کن.\n"
     ).encode()

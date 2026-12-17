@@ -1,6 +1,23 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
+test('workshop previews let learners try projects before downloading', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/workshop');
+  const preview = page.getByRole('region', { name: 'Interactive project previews' });
+  await preview.getByRole('checkbox').check();
+  await expect(preview.locator('output')).toContainText('0');
+  const picker = preview.getByRole('combobox');
+  await picker.selectOption('calculator');
+  await expect(preview.locator('output')).toContainText('15');
+  await picker.selectOption('invoice');
+  await expect(preview.locator('output')).toContainText('36');
+  await picker.selectOption('flashcards');
+  await expect(preview.getByText('.html', { exact: true })).toHaveCount(0);
+  await preview.getByRole('button', { name: 'Reveal answer' }).click();
+  await expect(preview.getByText('.html', { exact: true })).toBeVisible();
+});
+
 test('offline workshop calculator adds amounts and explains division by zero', async ({ page }) => {
   await page.goto('/tutorials/project-calculator.html');
   await page.context().setOffline(true);

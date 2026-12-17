@@ -71,5 +71,24 @@
     "project": "Define and build a project",
     "deliver": "Peer review and handoff",
     "twoDays": "For two days, end day one after debugging and saving a working copy. Start day two with the selected project and finish with peer review."
+  },
+  "preview": {
+    "title": "Interactive project previews",
+    "choose": "Choose an example",
+    "tasks": "Task list",
+    "calculator": "Calculator",
+    "flashcards": "Flashcards",
+    "invoice": "Invoice",
+    "sampleTask": "Open the practice folder",
+    "remaining": "Remaining tasks · {{count}}",
+    "question": "What is the extension for a web page?",
+    "answer": "Reveal answer",
+    "hide": "Hide answer",
+    "first": "First amount",
+    "second": "Second amount",
+    "quantity": "Quantity",
+    "price": "Unit price",
+    "total": "Result · {{value}}",
+    "invalid": "Enter two valid numbers."
   }
 }

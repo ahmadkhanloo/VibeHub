@@ -71,5 +71,24 @@
     "project": "定义并构建选定项目",
     "deliver": "同伴检查和交付",
     "twoDays": "安排为两天时，第一天结束前排错并保存可运行版本。第二天从选定项目开始，最后进行同伴检查。"
+  },
+  "preview": {
+    "title": "交互项目预览",
+    "choose": "选择一个示例",
+    "tasks": "任务列表",
+    "calculator": "计算器",
+    "flashcards": "闪卡",
+    "invoice": "发票",
+    "sampleTask": "打开练习文件夹",
+    "remaining": "剩余任务 · {{count}}",
+    "question": "网页文件的扩展名是什么？",
+    "answer": "显示答案",
+    "hide": "隐藏答案",
+    "first": "第一个数值",
+    "second": "第二个数值",
+    "quantity": "数量",
+    "price": "单价",
+    "total": "结果 · {{value}}",
+    "invalid": "输入两个有效数字。"
   }
 }
