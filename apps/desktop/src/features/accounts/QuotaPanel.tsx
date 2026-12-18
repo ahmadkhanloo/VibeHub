@@ -100,7 +100,7 @@ export function QuotaPanel({ apps }: { apps?: QuotaAppId[] }) {
   const statusTone = (status: AppQuota['status']) =>
     status === 'ok' ? 'success' : status === 'error' ? 'danger' : status === 'signedOut' ? 'warning' : 'muted';
 
-  return <section className="space-y-4" aria-label={t('quota.title')} data-testid="quota-panel">
+  return <section className="vh-accounts-page space-y-2" aria-label={t('quota.title')} data-testid="quota-panel">
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="text-lg font-bold">{t('quota.title')}</h2>
       {busy && <Spinner />}
@@ -110,13 +110,13 @@ export function QuotaPanel({ apps }: { apps?: QuotaAppId[] }) {
     </div>
     <p className="text-sm leading-7 text-muted">{t('quota.intro')}</p>
     {notice && <p role="status" className="text-sm text-warning">{notice}</p>}
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="vh-account-grid">
       {shown.map(appId => {
         const entry = data?.apps.find(item => item.appId === appId);
         const stale = !!entry?.checkedAt && Math.floor(Date.now() / 1000) - entry.checkedAt > STALE_AFTER_SECONDS;
         const claimable = entry?.status === 'ok' && entry.claim.available === true;
         const canOpen = entry?.status === 'appNotRunning' || entry?.status === 'notLaunchedByVibeHub';
-        return <Card key={appId} className="space-y-4" as="section" data-testid={`quota-${appId}`}>
+        return <Card key={appId} className="vh-account-card" as="section" data-testid={`quota-${appId}`}>
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-base font-bold" dir="ltr">{t(`quota.apps.${appId}`)}</h3>
             <Badge tone={statusTone(entry?.status ?? 'error')}>{t(`quota.status.${entry?.status ?? 'error'}`)}</Badge>
@@ -136,28 +136,28 @@ export function QuotaPanel({ apps }: { apps?: QuotaAppId[] }) {
                 unit: t(`units.${entry.plan.unit ?? 'credits'}`, { defaultValue: entry.plan.unit ?? 'credits' }),
               })}
             </p> : null}
-            <dl className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border border-border p-3">
+            <dl className="vh-account-quota-details">
+              <div className="min-w-0">
                 <dt className="text-sm">{t('quota.resets')}</dt>
                 {/* The isolate sits on the span, not the dd: digits keep their LTR
                     order while the block stays on the card's start edge. */}
-                <dd className="mt-2 text-sm"><span dir="ltr">{singapore(entry.resetsAt)}</span></dd>
+                <dd className="text-sm"><span dir="ltr">{singapore(entry.resetsAt)}</span></dd>
               </div>
-              <div className="rounded-lg border border-border p-3">
+              <div className="min-w-0">
                 <dt className="text-sm">{t('quota.checked')}</dt>
-                <dd className="mt-2 text-sm"><span dir="ltr">{date(entry.checkedAt)}</span></dd>
+                <dd className="text-sm"><span dir="ltr">{date(entry.checkedAt)}</span></dd>
               </div>
             </dl>
             <p className="text-xs text-muted">{t(`ux:accountSummary.source.${appId}`)}</p>
           </> : <p role="status" className="text-sm text-warning">
             {t(`quota.errors.${entry?.error ?? entry?.status ?? 'probeFailed'}`, { defaultValue: t('quota.errors.probeFailed') })}
           </p>}
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={!!busy} onClick={() => void act('refresh', appId)}>{t('quota.refresh')}</Button>
-            <Button variant="primary" disabled={!!busy || !claimable} onClick={() => void act('claim', appId)}>
+          <div className="vh-account-actions flex flex-wrap gap-2">
+            <Button size="sm" disabled={!!busy} onClick={() => void act('refresh', appId)}>{t('quota.refresh')}</Button>
+            <Button size="sm" variant="primary" disabled={!!busy || !claimable} onClick={() => void act('claim', appId)}>
               {entry?.status === 'ok' && !claimable ? t('quota.noReward') : t('quota.claim')}
             </Button>
-            {canOpen && <Button disabled={!!busy} onClick={() => void openThroughVibeHub(appId)}>{t('quota.openApp')}</Button>}
+            {canOpen && <Button size="sm" disabled={!!busy} onClick={() => void openThroughVibeHub(appId)}>{t('quota.openApp')}</Button>}
           </div>
           {entry?.status === 'error' && entry.claim.claimed === null && <p className="text-xs text-muted">{t('quota.claimHint')}</p>}
           {entry?.status === 'ok' && !claimable && <p className="text-xs text-muted">{t('quota.noRewardHint')}</p>}

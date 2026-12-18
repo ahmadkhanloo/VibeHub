@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>برنامهٔ مطالعه</title>
+<main>
+  <h1>برنامهٔ مطالعهٔ امروز</h1>
+  <form>
+    <label>موضوع <input name="topic" required maxlength="80"></label>
+    <label>شروع <input name="start" type="time" required></label>
+    <label>پایان <input name="end" type="time" required></label>
+    <button>افزودن</button>
+  </form>
+  <p role="status"></p>
+  <ul></ul>
+</main>
+<script>
+  const activities = [];
+  const form = document.querySelector('form');
+  const status = document.querySelector('[role="status"]');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const {topic, start, end} = Object.fromEntries(new FormData(form));
+    if (!topic.trim() || start >= end) {
+      status.textContent = 'موضوع و بازهٔ معتبر همان روز را وارد کن.';
+      return;
+    }
+    if (activities.some(item => start < item.end && end > item.start)) {
+      status.textContent = 'این بازه با برنامهٔ دیگری تداخل دارد.';
+      return;
+    }
+    activities.push({topic, start, end});
+    const list = document.querySelector('ul');
+    list.replaceChildren();
+    for (const item of [...activities].sort((a, b) => a.start.localeCompare(b.start))) {
+      const row = document.createElement('li');
+      row.textContent = item.topic + ' · ' + item.start + ' تا ' + item.end;
+      list.append(row);
+    }
+    status.textContent = 'به برنامه اضافه شد.';
+    form.reset();
+  });
+</script>
+</html>

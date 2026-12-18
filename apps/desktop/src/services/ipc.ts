@@ -39,11 +39,11 @@ export interface DetectedEditor {
 }
 
 export interface RtlComponentStatus {
+  reason?: string | null;
   id: string;
   available: boolean;
   configured: boolean;
   setupSupported?: boolean;
-  reason?: string;
   testedVersion?: string;
 }
 

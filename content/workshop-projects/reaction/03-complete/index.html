@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بازی واکنش</title>
+<style>
+body { font: 1rem/1.8 Tahoma,sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+button, select { font: inherit; margin: .25rem; padding: .35rem; }
+label, output { display: block; margin: .5rem 0; }
+#board { display: grid; grid-template-columns: repeat(3, 1fr); }
+</style>
+<main>
+<h1>بازی واکنش</h1>
+<p>این بازی تمرینی است و برای اندازه‌گیری پژوهشی تأیید نشده است.</p>
+<button id="start">شروع</button><button id="hit" disabled>واکنش</button><output aria-live="polite"></output>
+</main>
+<script>
+const hit = document.querySelector('#hit');
+const out = document.querySelector('output');
+let timer;
+let readyAt;
+document.querySelector('#start').onclick = () => {
+  clearTimeout(timer);
+  readyAt = undefined;
+  hit.disabled = false;
+  out.textContent = 'صبر کن…';
+  timer = setTimeout(() => {
+    readyAt = performance.now();
+    out.textContent = 'حالا کلیک کن!';
+  }, 1200 + Math.random() * 1200);
+};
+hit.onclick = () => {
+  clearTimeout(timer);
+  hit.disabled = true;
+  out.textContent = readyAt === undefined ? 'زود بود. دوباره شروع کن.' :
+    Math.round(performance.now() - readyAt) + ' میلی‌ثانیه';
+};
+</script>
+</html>

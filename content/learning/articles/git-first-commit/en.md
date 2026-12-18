@@ -115,3 +115,6 @@ git diff HEAD~1 HEAD -- notes.txt
 Add a third line and inspect status and diff without committing. Is the third line in the latest commit? No: it is only in your local file. Review and commit it using the same steps before the next lesson. Git does not back up uncommitted work.
 
 **[Next: lesson 2 — agent changes and GitHub](/learning/git-agent-github?category=git)**
+
+
+![In the official GitHub Desktop example, the checkbox selects the file for the next commit.](../../../../apps/desktop/public/tutorials/screenshots/workshop-github-desktop-changes.webp)

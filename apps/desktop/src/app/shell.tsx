@@ -59,7 +59,10 @@ function RouteView({ main }: { main: RefObject<HTMLElement | null> }) {
     const frame = requestAnimationFrame(() => {
       const content = main.current;
       // A user can reach the newly mounted controls before the next frame.
-      if (content?.contains(document.activeElement)) return;
+      // Keep focus inside an open top-bar details menu (for example the language
+      // picker): moving it to the page heading closes the menu via its blur handler.
+      const active = document.activeElement;
+      if (content?.contains(active) || (active instanceof Element && active.closest('details[open]'))) return;
       content?.scrollTo(0, 0);
       const target = content?.querySelector<HTMLElement>('h1') ?? content;
       target?.setAttribute('tabindex', '-1');

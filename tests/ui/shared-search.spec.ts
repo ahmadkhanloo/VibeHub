@@ -5,10 +5,11 @@ test('global search groups exact app, lesson and navigation matches and returns 
   await mockNative(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  const trigger = page.getByRole('button', { name: 'Search…', exact: true });
+  const trigger = page.getByRole('button', { name: 'Search everything…', exact: true });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
-  expect((await trigger.boundingBox())!.width).toBeLessThanOrEqual(44);
+  expect((await trigger.boundingBox())!.width).toBeGreaterThanOrEqual(150);
+  await expect(trigger.locator('.vh-search-trigger-label')).toHaveText('Search everything…');
   await trigger.focus();
   await page.keyboard.press('Control+k');
   const search = page.getByRole('searchbox');
@@ -43,8 +44,9 @@ test('learning finds Persian text in a lesson outside the selected category', as
   await page.goto('/learning?category=applications');
   await expect(page.locator('.vh-page-title-row button[aria-haspopup="dialog"]')).toHaveCount(0);
   await page.locator('.vh-search-trigger').click();
-  await page.getByRole('dialog').getByRole('combobox').selectOption('reference');
-  const search = page.getByRole('searchbox');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').selectOption('reference');
+  const search = dialog.getByRole('searchbox');
   await search.fill('كتابخانه استاندارد');
   const result = page.getByRole('dialog').locator('a[href="/learning/ponytail"]');
   await expect(result).toBeVisible();
@@ -57,13 +59,13 @@ test('learning finds Persian text in a lesson outside the selected category', as
 test('warm search responds within the budget and opens an exact offer', async ({ page }) => {
   await mockNative(page);
   await page.goto('/learning');
-  await page.getByRole('button', { name: 'Search…', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
-  await page.getByRole('searchbox').fill('Playwright');
+  await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
+  await dialog.getByRole('searchbox').fill('Playwright');
   await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
   await expect(dialog.getByRole('status')).toHaveCount(0);
-  const responseMs = await page.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
+  const responseMs = await dialog.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
     const start = performance.now();
     const target = 'a[href="/learning?view=news&offer=qoder-qwen-flash"]';
     const observer = new MutationObserver(() => {
@@ -86,13 +88,13 @@ test('warm search responds within the budget and opens an exact offer', async ({
 test('terminal search opens the terminal and learning and guides have separate results', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Search…', exact: true }).click();
+  await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const search = dialog.getByRole('searchbox');
   await search.fill('Terminal');
   await dialog.getByRole('link', { name: 'Terminal', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
-  await page.getByRole('button', { name: 'Search…', exact: true }).click();
+  await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
   await search.fill('Playwright');
   await expect(dialog.locator('a[href="/learning/playwright"]')).toHaveCount(0);

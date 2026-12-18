@@ -1,5 +1,22 @@
 [
   {
+    "id": "design-taste-frontend",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 20,
+    "name": "design-taste-frontend",
+    "kind": "skill",
+    "source": "https://github.com/Leonxlnx/taste-skill",
+    "checked": "2026-12-18",
+    "summary": { "fa": "اسکیل راهنمای طراحی و پیاده‌سازی رابط فرانت‌اند.", "en": "A skill for frontend interface design and implementation." },
+    "compatibility": { "fa": "عامل‌های سازگار با ابزار نصب skills.", "en": "Agents supported by the skills installer." },
+    "prerequisites": { "fa": "Node.js و یک عامل سازگار با اسکیل.", "en": "Node.js and a skill-compatible agent." },
+    "install": { "fa": "دستور نصب را در پوشهٔ پروژه اجرا و عامل مقصد را انتخاب کنید.", "en": "Run the installation command in your project and choose the target agent." },
+    "use": { "fa": "در نشست تازه از عامل بخواهید از design-taste-frontend استفاده کند.", "en": "In a new session, ask your agent to use design-taste-frontend." },
+    "remove": { "fa": "پوشهٔ اسکیل را از مسیر عامل مقصد حذف کنید.", "en": "Remove the installed skill folder from the target agent’s skill directory." },
+    "troubleshoot": { "fa": "مسیر نصب و پشتیبانی عامل را بررسی و نشست را تازه کنید.", "en": "Check the installation path and agent support, then start a new session." }
+  },
+  {
     "id": "dsh-deepseek-web-login",
     "topic": "models",
     "level": "intermediate",
@@ -681,6 +698,120 @@
     "troubleshoot": {
       "fa": "وجود Node.js و دسترسی ایجنت به مسیر اسکیل‌ها را بررسی کنید.",
       "en": "Check Node.js and the agent skill path."
+    }
+  },
+  {
+    "id": "ui-research",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 16,
+    "name": "UI Research",
+    "kind": "skill",
+    "source": "https://aiforui.dev/skills/ui-research",
+    "checked": "2026-12-19",
+    "summary": {
+      "fa": "پیش از ساخت یک بخش رابط، چهار تا شش محصول مشابه را بررسی می‌کند و یک توصیهٔ قابل ساخت به‌همراه پرامپت تحویل می‌دهد.",
+      "en": "Researches how leading products solve a UI problem and turns it into one build recommendation plus a handoff prompt."
+    },
+    "compatibility": {
+      "fa": "ایجنت‌های پشتیبانی‌شده توسط skills CLI و Claude Code.",
+      "en": "Agents supported by the skills CLI and Claude Code."
+    },
+    "prerequisites": {
+      "fa": "Node.js نسخهٔ 22.20 یا بالاتر و npm برای اجرای npx.",
+      "en": "Node.js 22.20 or newer and npm for npx."
+    },
+    "install": {
+      "fa": "دستور نصب را در پوشهٔ پروژه اجرا کنید و ایجنت مقصد را انتخاب کنید. این دستور فقط اسکیل ui-research را از مجموعهٔ Emil Kowalski نصب می‌کند.",
+      "en": "Run the installation command in your project and select the target agent. It installs only the ui-research skill from the Emil Kowalski collection."
+    },
+    "use": {
+      "fa": "با دستور /ui-research مسئلهٔ رابط را توصیف کنید؛ مثلاً «منوی فرمان چگونه تصمیم می‌گیرد چه چیزی را نشان دهد؟» یا درخواست پرامپت تحویل برای ایجنت دیگر.",
+      "en": "Invoke /ui-research with the UI problem, for example how command menus decide what to show, or ask it to write a handoff prompt for another agent."
+    },
+    "remove": {
+      "fa": "پوشهٔ اسکیل را از مسیر نصب میزبان حذف کنید.",
+      "en": "Remove the skill folder from the host installation location."
+    },
+    "troubleshoot": {
+      "fa": "دستور /ui-research اگر دیده نشد، Node.js، انتخاب ایجنت در نصب و مسیر اسکیل‌ها را بررسی و نشست تازه باز کنید.",
+      "en": "If /ui-research is missing, check Node.js, the agent selected during install and the skill path, then start a new session."
+    }
+  },
+  {
+    "id": "mattpocock-skills",
+    "topic": "extensions",
+    "level": "beginner",
+    "order": 90,
+    "name": "Matt Pocock Skills",
+    "kind": "skill",
+    "source": "https://github.com/mattpocock/skills",
+    "checked": "2026-12-17",
+    "summary": {
+      "fa": "با grill-me و grill-with-docs نیازها را روشن کنید، با tdd رفتار فرم را بیازمایید و با code-review تغییرات را بازبینی کنید.",
+      "en": "Clarify requirements with grill-me and grill-with-docs, test form behavior with tdd and inspect changes with code-review."
+    },
+    "compatibility": {
+      "fa": "ایجنت‌های سازگار با skills CLI مانند Codex و Claude Code.",
+      "en": "Agents supported by the skills CLI, including Codex and Claude Code."
+    },
+    "prerequisites": {
+      "fa": "برای اجرای npx به Node.js و npm نیاز دارید.",
+      "en": "Install Node.js and npm to use npx."
+    },
+    "install": {
+      "fa": "در پوشهٔ پروژه دستور زیر را اجرا کنید. چهار اسکیل تمرین و `setup-matt-pocock-skills` را برای ایجنت خود انتخاب کنید. سپس یک بار در همان پروژه `/setup-matt-pocock-skills` را اجرا کنید تا محل ثبت کارها و مستندات مشخص شود.",
+      "en": "Select the four workshop skills and `setup-matt-pocock-skills` for your agent. Run `/setup-matt-pocock-skills` once per project to choose where to track work and save documentation."
+    },
+    "use": {
+      "fa": "از ایجنت بپرسید اگر کسی دوباره با همان ایمیل ثبت‌نام کند، فرم چه باید بکند.",
+      "en": "Ask the agent to clarify what should happen when someone signs up twice with the same email."
+    },
+    "remove": {
+      "fa": "اسکیل‌های انتخابی را از مسیر نصب پروژه حذف کنید.",
+      "en": "Remove the selected skills from the project skill directory."
+    },
+    "troubleshoot": {
+      "fa": "اگر اسکیل پیدا نشد، پوشهٔ پروژه و ایجنت انتخاب‌شده را بررسی کنید.",
+      "en": "Check the project folder and selected agent if a skill is missing."
+    }
+  },
+  {
+    "id": "scientific-agent-skills",
+    "topic": "documents",
+    "level": "beginner",
+    "order": 100,
+    "name": "Scientific Agent Skills",
+    "kind": "skill",
+    "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+    "checked": "2026-12-17",
+    "summary": {
+      "fa": "با literature-review شواهد دو مقاله را مقایسه کنید و با citation-management مشخصات منابع را بررسی کنید.",
+      "en": "Compare two papers with literature-review and check their bibliographic details with citation-management."
+    },
+    "compatibility": {
+      "fa": "ایجنت‌های سازگار با skills CLI مانند Codex و Claude Code.",
+      "en": "Agents supported by the skills CLI, including Codex and Claude Code."
+    },
+    "prerequisites": {
+      "fa": "برای اجرای npx به Node.js و npm نیاز دارید.",
+      "en": "Install Node.js and npm to use npx."
+    },
+    "install": {
+      "fa": "در پوشهٔ پروژه دستور زیر را اجرا کنید و فقط `literature-review` و `citation-management` را برای ایجنت خود انتخاب کنید.",
+      "en": "Choose only `literature-review` and `citation-management` for your agent."
+    },
+    "use": {
+      "fa": "دو چکیده و شناسهٔ DOI آن‌ها را بدهید و برای هر نتیجه، جملهٔ پشتیبان بخواهید.",
+      "en": "Provide two abstracts and their DOIs. Ask for the sentence supporting each finding."
+    },
+    "remove": {
+      "fa": "اسکیل‌های انتخابی را از مسیر نصب پروژه حذف کنید.",
+      "en": "Remove the selected skills from the project skill directory."
+    },
+    "troubleshoot": {
+      "fa": "اگر اسکیل پیدا نشد، پوشهٔ پروژه و ایجنت انتخاب‌شده را بررسی کنید.",
+      "en": "Check the project folder and selected agent if a skill is missing."
     }
   }
 ]

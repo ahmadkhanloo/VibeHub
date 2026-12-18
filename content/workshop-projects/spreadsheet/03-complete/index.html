@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>داشبورد دادهٔ اکسل</title>
+<style>
+:root{--accent:#146451;--tint:#e8f4ec;color:#17253a;background:var(--tint);font:16px/1.8 Tahoma,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;overflow-wrap:anywhere}
+main{max-width:660px;margin:auto;background:#fff;border:1px solid #dbe3eb;border-radius:22px;padding:clamp(18px,4vw,36px);box-shadow:0 12px 35px #17253a12}
+header{border-inline-start:4px solid var(--accent);padding-inline-start:14px;margin-bottom:20px}
+h1{font-size:clamp(1.35rem,4vw,2rem);line-height:1.4;margin:0}
+header p{color:#46566b;margin:.35rem 0 0}
+button,input,textarea{font:inherit}
+button{background:var(--accent);color:white;border:0;border-radius:10px;padding:8px 18px;font-weight:bold;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+label{display:block;min-width:0;font-size:.92rem;font-weight:bold}
+input,textarea{display:block;width:100%;margin:.3rem 0 .65rem;background:#f8fafc;color:inherit;border:1px solid #9aabba;border-radius:9px;padding:7px 10px}
+output{display:block;margin-top:12px;padding:10px 14px;background:var(--tint);border-radius:10px;font-weight:bold;white-space:pre-wrap}
+output:empty{display:none}
+textarea{min-height:110px;resize:vertical;font-family:Tahoma,sans-serif}
+output{color:#104c3c;font-size:1.12rem}
+</style>
+<main><header><h1>داشبورد دادهٔ اکسل</h1><p>دادهٔ نمونه را تغییر بده و تعداد ردیف‌ها و جمع مبلغ را ببین.</p></header>
+<p>نمونهٔ سادهٔ CSV با دو ستون موضوع و مبلغ. فایل XLSX را در اکسل به CSV تبدیل کن.</p><label>داده <textarea rows="6" id="data">موضوع,مبلغ
+کتاب,10
+
+مداد,20</textarea></label><button>محاسبه</button><output></output>
+</main>
+<script>
+document.querySelector('button').onclick = () => {
+ const lines = document.querySelector('textarea').value.trim().split(/\r?\n/).slice(1).filter(line => line.trim());
+ const values = lines.map(line => line.split(',')).map(parts => parts.length === 2 && parts[0].trim() && parts[1].trim() ? Number(parts[1]) : NaN);
+ document.querySelector('output').textContent = values.some(n => !Number.isFinite(n)) ? 'دادهٔ نامعتبر' : 'ردیف: ' + values.length + ' · جمع: ' + values.reduce((a,b)=>a+b,0);
+};
+</script>
+</html>

@@ -1,5 +1,6 @@
 // Commands and sources are taken from the linked maintainers' installation guides.
 export const helperInstall: Record<string, { source: string; command?: string; project?: boolean; hostCommand?: string }> = {
+  'design-taste-frontend': { source: 'https://github.com/Leonxlnx/taste-skill', command: 'npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"' },
   playwright: { source: 'https://playwright.dev/docs/intro', command: 'npm init playwright@latest', project: true },
   repowise: { source: 'https://github.com/repowise-dev/repowise', command: 'python -m pip install repowise' },
   hindsight: { source: 'https://github.com/vectorize-io/hindsight/blob/main/hindsight-docs/docs-integrations/coding-agents.md', command: 'npx @vectorize-io/hindsight-coding-agents install all' },
@@ -20,6 +21,7 @@ export const helperInstall: Record<string, { source: string; command?: string; p
   figma: { source: 'https://github.com/openai/plugins/blob/main/plugins/figma/README.md', hostCommand: '/plugins' },
   'openai-developers': { source: 'https://developers.openai.com/learn/developers-codex-plugin', hostCommand: '/plugins' },
   'emil-skills': { source: 'https://github.com/emilkowalski/skills#install', command: 'npx skills@latest add emilkowalski/skills -g' },
+  'ui-research': { source: 'https://aiforui.dev/skills/ui-research', command: 'npx skills@latest add emilkowalski/skills --skill ui-research' },
 };
 
 for (const id of ['frontend-design', 'webapp-testing', 'pdf', 'docx', 'xlsx', 'pptx', 'skill-creator']) {

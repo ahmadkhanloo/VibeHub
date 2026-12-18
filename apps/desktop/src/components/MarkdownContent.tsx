@@ -12,7 +12,8 @@ const CodeBlockContext = createContext(false);
 function CopyableCode({ children, className }: { children: React.ReactNode; className?: string }) {
   const inBlock = useContext(CodeBlockContext);
   const value = typeof children === 'string' ? children : Array.isArray(children) ? children.join('') : '';
-  return <><code dir="ltr" className={className} style={{ unicodeBidi: 'isolate' }}>{children}</code>{!inBlock && value && <CopyButton text={value} />}</>;
+  const prose = !inBlock && /[\u0590-\u08ff]/u.test(value);
+  return <><code dir={prose ? 'rtl' : 'ltr'} className={className} style={{ unicodeBidi: 'isolate' }}>{children}</code>{!inBlock && value && <CopyButton text={value} />}</>;
 }
 
 function TutorialImage({ asset, alt, onError }: { asset: string; alt: string; onError: (error: unknown) => void }) {
@@ -47,11 +48,25 @@ function TutorialImage({ asset, alt, onError }: { asset: string; alt: string; on
   </figure>;
 }
 
-export function MarkdownContent({ source, onError }: { source: string; onError: (error: unknown) => void }) {
+export function MarkdownContent({ source, onError, sectionPrefix = 'lesson' }: { source: string; onError: (error: unknown) => void; sectionPrefix?: string }) {
+  const { i18n } = useTranslation();
+  const markdown = source.replace(/^# [^\n]+\n+/, '');
+  const headings = [...markdown.matchAll(/^## (.+)$/gm)];
   return <div className="guide vh-article-body break-words text-base leading-8">
+    {headings.length >= 4 && <details className="my-4 rounded-lg border border-border p-3">
+      <summary className="cursor-pointer font-semibold">{i18n.resolvedLanguage?.startsWith('fa') ? 'بخش‌های این آموزش' : 'In this lesson'}</summary>
+      <ol className="mt-2">{headings.map((heading, index) => <li key={index}>
+        <a className="vh-link" href={'#' + sectionPrefix + '-' + heading.index} onClick={event => {
+          event.preventDefault();
+          const target = document.getElementById(sectionPrefix + '-' + heading.index);
+          target?.scrollIntoView({ block: 'start' });
+          target?.focus({ preventScroll: true });
+        }}>{heading[1]}</a>
+      </li>)}</ol>
+    </details>}
     <Markdown skipHtml components={{
       p: ({ children, node }) => node?.children.some(child => child.type === 'element' && child.tagName === 'img') ? <div>{children}</div> : <p>{children}</p>,
-      h2: ({ children }) => <h2 className="mb-3 mt-8 text-lg font-bold">{children}</h2>,
+      h2: ({ children, node }) => <h2 id={sectionPrefix + '-' + node?.position?.start.offset} tabIndex={-1} className="mb-3 mt-8 scroll-mt-4 text-lg font-bold">{children}</h2>,
       h3: ({ children }) => <h3 className="mb-2 mt-6 text-base font-semibold">{children}</h3>,
       code: ({ children, className }) => <CopyableCode className={className}>{children}</CopyableCode>,
       pre: ({ children, node }) => {
@@ -60,16 +75,20 @@ export function MarkdownContent({ source, onError }: { source: string; onError: 
         const classes = code?.properties.className;
         const shell = Array.isArray(classes) && classes.some(value => typeof value === 'string' && /^language-(powershell|pwsh|ps1|bash|sh)$/.test(value));
         const command = code?.children.map(child => child.type === 'text' ? child.value : '').join('').trim();
+        const plainText = !classes || (Array.isArray(classes) && classes.includes('language-text'));
+        if (plainText && /[\u0590-\u08ff]/u.test(command ?? '')) {
+          return <div dir="rtl" className="vh-lesson-prompt"><div>{command}</div><CopyButton text={command ?? ''} /></div>;
+        }
         return <div className="my-4 space-y-2"><pre dir="ltr" className="max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left"><CodeBlockContext.Provider value>{children}</CodeBlockContext.Provider></pre><CopyButton text={code.children.map(child => child.type === 'text' ? child.value : '').join('')} />{shell && command && <RunTerminalButton command={command} />}</div>;
       },
       em: ({ children }) => <em className="text-muted">{children}</em>,
-      a: ({ href, children }) => href?.startsWith('/') && !href.startsWith('//')
+      a: ({ href, children }) => href === '/tutorials/opencode-starter.html' ? <a className="vh-link" href={href} download="index.html">{children}</a> : href?.startsWith('/') && !href.startsWith('//')
         ? <Link className="text-primary underline underline-offset-4" to={href}>{children}</Link>
         : <button type="button" className="inline text-primary underline underline-offset-4" onClick={() => { if (href && /^https:\/\//i.test(href)) void openUrl(href).catch(onError); }}>{children}</button>,
       img: ({ src, alt }) => {
         const asset = src?.match(/(?:^|\/)tutorials\/([a-z0-9-]+(?:\/[a-z0-9-]+)*\.(?:png|webp))$/i)?.[1];
         return asset ? <TutorialImage asset={asset} alt={alt ?? ''} onError={onError} /> : null;
       },
-    }}>{source.replace(/^# [^\n]+\n+/, '')}</Markdown>
+    }}>{markdown}</Markdown>
   </div>;
 }

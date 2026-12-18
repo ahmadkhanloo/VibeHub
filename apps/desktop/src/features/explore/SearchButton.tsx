@@ -53,6 +53,8 @@ export function SearchButton() {
       aria-haspopup="dialog" aria-expanded={open} aria-keyshortcuts="Control+K Meta+K"
       onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={() => setOpen(true)}>
       <Search size={17} aria-hidden="true" />
+      <span className="vh-search-trigger-label">{label}</span>
+      <kbd className="vh-search-shortcut" aria-hidden="true">Ctrl K</kbd>
     </Button>
     {open && <Modal open title={label} onClose={close}>
       <form className="vh-search-form" onSubmit={event => {
@@ -64,7 +66,7 @@ export function SearchButton() {
         close();
         navigate('/search?' + params);
       }}>
-        <Input data-autofocus id="global-search" type="search" aria-label={label} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        <Input data-autofocus id="global-search" type="search" aria-label={label} placeholder={t('searchHint')} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
           if (event.key !== 'Escape') return;
           event.preventDefault();
           close();

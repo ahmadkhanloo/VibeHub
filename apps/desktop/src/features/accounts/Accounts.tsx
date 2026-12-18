@@ -178,8 +178,8 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     await act(kind, kind === 'rename' ? { id: account.id, name: rename } : { id: account.id, confirmRestart: kind === 'switch' });
     setDialog(null);
   };
-  return <div className="vh-codex-accounts space-y-6">
-    <div className="vh-accounts-toolbar flex flex-wrap items-center gap-3">{!embedded && <h1>{t('title')}</h1>}
+  return <div className="vh-codex-accounts vh-accounts-page space-y-3">
+    <div className="vh-accounts-toolbar flex flex-wrap items-center gap-2">{!embedded && <h1>{t('title')}</h1>}
       <div className="flex flex-wrap items-center gap-2" data-testid="accounts-versions">
         <Badge>{t('common:version')}: <bdi>{appVersion ?? '—'}</bdi></Badge>
         {!data?.nativePreview && <Badge tone={!data ? 'muted' : data.cliReady ? 'primary' : cliBehind || cliBroken ? 'warning' : 'muted'}>
@@ -222,7 +222,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
         }}>{t('save')}</Button>
         <p className="text-sm leading-7 text-muted">{t('automationHint')}</p>
       </Modal>
-      <section className="space-y-4" aria-label={t('saved')}>
+      <section className="space-y-2" aria-label={t('saved')}>
         <h2 className="text-lg font-bold">{t('saved')}</h2>
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
         {data.cliReady && !data.quotaBatchReady && <p className="text-sm text-muted">{t('batchUnavailable')}</p>}
@@ -236,13 +236,13 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
             <div className="vh-account-identity flex items-center gap-2">
               <span className="vh-account-avatar" aria-hidden="true">{account.name.trim().slice(0, 1).toLocaleUpperCase()}</span>
               <h3 className="min-w-0 flex-1 break-words text-base font-bold"><bdi>{account.name}</bdi></h3>
-              <Button size="sm" variant="ghost" disabled={busy} aria-label={t('accountActions', { name: account.name })} aria-haspopup="dialog" onClick={() => setMenuAccount(account)}><Ellipsis size={17} aria-hidden="true" /></Button>
-            </div>
-            {(account.id === data.activeId || cliActive || account.plan) && <div className="vh-account-badges flex flex-wrap gap-1">
+              {(account.id === data.activeId || cliActive || account.plan) && <div className="vh-account-badges flex flex-wrap gap-1">
               {account.id === data.activeId && <Badge tone="primary">{t('active')}</Badge>}
               {cliActive && <Badge tone="success"><Terminal size={13} aria-hidden="true" />{t('activeInCli')}</Badge>}
               {account.plan && <Badge><bdi>{account.plan}</bdi></Badge>}
-            </div>}
+              </div>}
+              <Button size="sm" variant="ghost" disabled={busy} aria-label={t('accountActions', { name: account.name })} aria-haspopup="dialog" onClick={() => setMenuAccount(account)}><Ellipsis size={17} aria-hidden="true" /></Button>
+            </div>
             {/* Identity and freshness share one quiet line; the card's story is its status. */}
             <p className="vh-account-meta">
               <bdi dir="auto">{account.email}</bdi>
@@ -274,9 +274,9 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
           {!account.windows.length && <p className="text-sm text-muted">{t('quotaUnknown')}</p>}
           {!!account.windows.length && <dl className="vh-account-quotas">{account.windows.map(window => <div key={`${window.bucket}-${window.name}`} className="vh-account-quota">
             <dt className="text-sm"><bdi>{window.bucket}</bdi> · {window.minutes === 300 ? t('fiveHour') : window.minutes === 10080 ? t('weekly') : window.minutes ? t('window', { minutes: window.minutes }) : t('unknown')}</dt>
-            <dd className="mt-2 font-bold">{window.remaining === null ? t('unknown') : t('remaining', { percent: Math.round(window.remaining) })}</dd>
+            <dd className="text-sm font-bold">{window.remaining === null ? t('unknown') : t('remaining', { percent: Math.round(window.remaining) })}</dd>
             {window.remaining !== null && <dd><progress className="vh-quota-progress" max={100} value={Math.max(0, Math.min(100, window.remaining))} aria-label={t('remaining', { percent: Math.round(window.remaining) })} /></dd>}
-            <dd className="mt-1 text-xs text-muted">{t('resets', { date: date(window.resetsAt) })}</dd>
+            <dd className="text-xs text-muted">{t('resets', { date: date(window.resetsAt) })}</dd>
           </div>)}</dl>}
           <div className="vh-account-actions flex gap-2">
             <Button size="sm" disabled={busy || !data.cliReady} onClick={() => void act('refresh', { id: account.id })}>{t('refresh')}</Button>
@@ -285,7 +285,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
               title={account.id === data.activeId ? t('errors.cliDesktopAccount') : undefined}>
               <Terminal size={16} aria-hidden="true" />{t('runAccountCli')}
             </Button>
-            {account.id !== pending?.id && <Button variant="primary" disabled={busy || !data.cliReady} onClick={() => void act('switch', { id: account.id })}>{t(account.id === data.activeId ? 'applyAccount' : 'switch')}</Button>}
+            {account.id !== pending?.id && <Button size="sm" variant="primary" disabled={busy || !data.cliReady} onClick={() => void act('switch', { id: account.id })}>{t(account.id === data.activeId ? 'applyAccount' : 'switch')}</Button>}
           </div>
         </Card>;
         })}</div></div>

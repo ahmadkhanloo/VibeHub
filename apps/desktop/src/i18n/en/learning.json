@@ -2,6 +2,11 @@
   "title": "Learn",
   "subtitle": "Learn to work with coding assistants, step by step.",
   "guidesView": "Learning path",
+  "pathProgress": "Your progress",
+  "pathProgressCount": "{{completed}} of {{total}} lessons completed",
+  "continueLearning": "Continue learning",
+  "startLearning": "Start learning",
+  "pathComplete": "Learning path complete",
   "levels": {
     "beginner": { "title": "Beginner", "description": "Read a little code, build a first project, and learn to work in the terminal and in a desktop app." },
     "intermediate": { "title": "Intermediate", "description": "Design and test a feature, improve its code, work with Git and GitHub, and install skills safely." },

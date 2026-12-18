@@ -31,6 +31,10 @@
   height: 52px;
   background: var(--surface);
 }
+.vh-search-trigger.vh-button { inline-size: min(240px, 30vw); justify-content:flex-start; padding-inline:12px; border:1px solid var(--border); background:var(--surface-alt); color:var(--muted); }
+.vh-search-trigger-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vh-search-shortcut { margin-inline-start:auto; font:inherit; font-size:var(--text-xs); white-space:nowrap; }
+@media (max-width:700px) { .vh-search-trigger.vh-button { inline-size:40px; padding:0; justify-content:center; } .vh-search-trigger-label,.vh-search-shortcut { display:none; } }
 .vh-sidebar {
   width: 228px;
   padding: 18px 12px 12px;

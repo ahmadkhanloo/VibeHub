@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بازی حافظه</title>
+<style>
+:root{--accent:#5441ad;--tint:#f1edfc;color:#17253a;background:var(--tint);font:16px/1.8 Tahoma,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;overflow-wrap:anywhere}
+main{max-width:660px;margin:auto;background:#fff;border:1px solid #dbe3eb;border-radius:22px;padding:clamp(18px,4vw,36px);box-shadow:0 12px 35px #17253a12}
+header{border-inline-start:4px solid var(--accent);padding-inline-start:14px;margin-bottom:20px}
+h1{font-size:clamp(1.35rem,4vw,2rem);line-height:1.4;margin:0}
+header p{color:#46566b;margin:.35rem 0 0}
+button,input,textarea{font:inherit}
+button{background:var(--accent);color:white;border:0;border-radius:10px;padding:8px 18px;font-weight:bold;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+label{display:block;min-width:0;font-size:.92rem;font-weight:bold}
+input,textarea{display:block;width:100%;margin:.3rem 0 .65rem;background:#f8fafc;color:inherit;border:1px solid #9aabba;border-radius:9px;padding:7px 10px}
+output{display:block;margin-top:12px;padding:10px 14px;background:var(--tint);border-radius:10px;font-weight:bold;white-space:pre-wrap}
+output:empty{display:none}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:18px}
+#board button{height:88px;background:linear-gradient(145deg,#eee7ff,#ded4ff);color:#32226d;border:1px solid #d5c7fb;font-size:1.04rem}
+#board button:disabled{background:#d9f4e3;color:#174e38;opacity:1}
+</style>
+<main>
+<header><h1>بازی حافظه</h1><p>کارت‌ها را یکی‌یکی برگردان و سه جفت یکسان پیدا کن.</p></header>
+<button id="reset">شروع مجدد</button><div id="board" role="group" aria-label="کارت‌ها"></div><output aria-live="polite"></output>
+</main>
+<script>
+const board = document.querySelector('#board');
+const out = document.querySelector('output');
+let timeout;
+function reset() {
+  clearTimeout(timeout);
+  board.replaceChildren();
+  const cards = ['ماه', 'خورشید', 'ستاره', 'ماه', 'خورشید', 'ستاره'];
+  for (let index = cards.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [cards[index], cards[other]] = [cards[other], cards[index]];
+  }
+  let first;
+  let busy = false;
+  let matched = 0;
+  out.textContent = 'جفت‌ها: 0';
+  cards.forEach((value, index) => {
+    const card = document.createElement('button');
+    const cover = 'کارت ' + (index + 1);
+    card.textContent = cover;
+    card.onclick = () => {
+      if (busy || card === first?.card) return;
+      card.textContent = value;
+      if (!first) { first = {card, value, cover}; return; }
+      const previous = first;
+      first = undefined;
+      if (previous.value === value) {
+        card.disabled = previous.card.disabled = true;
+        out.textContent = 'جفت‌ها: ' + ++matched;
+        return;
+      }
+      busy = true;
+      timeout = setTimeout(() => {
+        previous.card.textContent = previous.cover;
+        card.textContent = cover;
+        busy = false;
+      }, 650);
+    };
+    board.append(card);
+  });
+}
+document.querySelector('#reset').onclick = reset;
+reset();
+</script>
+</html>

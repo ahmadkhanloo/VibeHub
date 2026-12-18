@@ -19,6 +19,15 @@ test('helper card expands, copies the command and sends it to the terminal', asy
   await expect.poll(() => page.evaluate(() => (window as any).__terminalRequest?.command)).toBe(command);
 });
 
+test('ui-research helper exposes the documented single-skill command', async ({ page }) => {
+  await mockNative(page);
+  await page.goto('/helpers?category=design');
+  const card = page.locator('article').filter({ hasText: 'UI Research' });
+  await expect(card).toBeVisible();
+  await card.locator('summary').click();
+  await expect(card.getByText('npx skills@latest add emilkowalski/skills --skill ui-research', { exact: true })).toBeVisible();
+});
+
 test('learning code snippets copy the displayed text', async ({ page }) => {
   await mockNative(page);
   await page.addInitScript(() => {

@@ -12,7 +12,7 @@
 @font-face {
   font-family: 'Vazirmatn';
   font-style: normal;
-  font-weight:var(--weight-strong);
+  font-weight: 700;
   font-display: swap;
   src: url('../assets/fonts/Vazirmatn-Bold.woff2') format('woff2');
 }

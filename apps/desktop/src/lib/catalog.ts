@@ -111,6 +111,8 @@ export function clearContentCache() {
 const initialCatalog = {apps: [...apps], providers: [...providers], offers: [...bundledCatalog.offers]};
 const bundledAppIds = new Set(['antigravity-ide', 'claude-code', 'claude-desktop', 'copilot-cli', 'minimax-code', 'opencode', 'pi', 'kirocrew', 'kilo-desktop', 'kiro-ide', 'cursor']);
 const bundledLearningIds = new Set([
+  'workshop-tool-guide',
+  'vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context',
   ...bundledAppIds, ...curriculum, 'getting-started', 'rtl-setup',
   'code-review', 'debugging-with-agent', 'long-running', 'git-practice-resources',
 ]);

@@ -115,3 +115,6 @@ git diff HEAD~1 HEAD -- notes.txt
 یک خط سوم اضافه کن و status و diff را بخوان، اما هنوز کامیت نکن. آیا خط سوم در آخرین کامیت هست؟ نه؛ فقط در فایل محلی است. پیش از درس بعد، آن را بررسی و مثل مراحل بالا ثبت کن. Git جای پشتیبان‌گیری فایل‌های ثبت‌نشده را نمی‌گیرد.
 
 **[قدم بعدی: درس ۲؛ تغییرات ایجنت و GitHub](/learning/git-agent-github?category=git)**
+
+
+![در نمونهٔ رسمی GitHub Desktop، تیک کنار فایل مشخص می‌کند کدام تغییر در ثبت بعدی وارد می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/workshop-github-desktop-changes.webp)

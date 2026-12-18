@@ -45,7 +45,7 @@ export function ClaudeAccountsPage() {
     ? t(`notices.${data.notice}`, { defaultValue: t('notices.saved') })
     : null;
 
-  return <div className="space-y-6">
+  return <div className="vh-accounts-page space-y-3">
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="text-lg font-bold">{t('title')}</h2>
       <div className="ms-auto flex flex-wrap gap-3">
@@ -70,26 +70,26 @@ export function ClaudeAccountsPage() {
         <p className="text-sm leading-7 text-muted">{t('explain')}</p>
       </Card>
 
-      {notice && <Card className="space-y-3" as="section">
+      {notice && <Card className="space-y-2" as="section">
         <p role="status">{notice}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={busy} onClick={() => void act('dismiss')}>{t('dismiss')}</Button>
         </div>
       </Card>}
 
-      <section className="space-y-4" aria-label={t('saved')}>
+      <section className="space-y-2" aria-label={t('saved')}>
         <h3 className="text-base font-bold">{t('saved')}</h3>
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
-        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section">
+        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card" as="section">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-base font-bold" dir="auto">{account.name}</h4>
             {account.active && <Badge tone="primary">{t('active')}</Badge>}
           </div>
           <p className="break-all text-sm text-muted" dir="ltr">{account.label}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" disabled={busy || account.active} onClick={() => void act('apply', { id: account.id })}>{account.active ? t('applied') : t('apply')}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => { setName(account.name); setDialog({ kind: 'rename', account }); }}>{t('rename')}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setDialog({ kind: 'delete', account })}>{t('delete')}</Button>
+          <div className="vh-account-actions flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" disabled={busy || account.active} onClick={() => void act('apply', { id: account.id })}>{account.active ? t('applied') : t('apply')}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setName(account.name); setDialog({ kind: 'rename', account }); }}>{t('rename')}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDialog({ kind: 'delete', account })}>{t('delete')}</Button>
           </div>
         </Card>)}</div>
       </section>
