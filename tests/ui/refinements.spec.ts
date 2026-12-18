@@ -5,7 +5,7 @@ test('global search keeps Ctrl+K and appearance uses the preview gallery and ind
   await mockNative(page); await page.goto('/settings');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Control+k');
-  const search = page.getByRole('dialog', { name: 'Search…' });
+  const search = page.getByRole('dialog', { name: 'Search everything…' });
   await expect(search.getByRole('searchbox')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(search).toHaveCount(0);

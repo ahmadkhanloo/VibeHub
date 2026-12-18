@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فلش‌کارت کارگاه</title>
+<!-- workshop-theme --><main>
+  <h1>فلش‌کارت کارگاه</h1>
+  <p id="question"></p>
+  <button id="reveal" aria-controls="answer" aria-expanded="false">نمایش پاسخ</button>
+  <p id="answer" hidden></p>
+  <button id="next">کارت بعدی</button>
+</main>
+<script>
+  const cards = [
+    ['پسوند صفحهٔ وب چیست؟', 'html'],
+    ['در مرورگر چیزی دیده نمی‌شود. اول چه چیزی را بررسی کنم؟', 'نام کامل فایل و پوشهٔ پروژه'],
+    ['Diff چه چیزی را نشان می‌دهد؟', 'تفاوت دو نسخهٔ فایل']
+  ];
+  let index = 0;
+  const answer = document.querySelector('#answer');
+  const reveal = document.querySelector('#reveal');
+  function showCard() {
+    document.querySelector('#question').textContent = cards[index][0];
+    answer.textContent = cards[index][1];
+    answer.hidden = true;
+    reveal.setAttribute('aria-expanded', 'false');
+  }
+  reveal.addEventListener('click', () => {
+    answer.hidden = !answer.hidden;
+    reveal.setAttribute('aria-expanded', String(!answer.hidden));
+  });
+  document.querySelector('#next').addEventListener('click', () => {
+    index = (index + 1) % cards.length;
+    showCard();
+  });
+  showCard();
+</script>
+</html>

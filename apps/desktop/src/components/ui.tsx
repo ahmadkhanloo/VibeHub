@@ -264,6 +264,11 @@ export function PageHeader({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    // A lazily loaded page can mount while the user is picking a language: the
+    // language menu is a details element that closes on blur, so moving focus to
+    // the heading here would dismiss it mid-selection.
+    const active = document.activeElement;
+    if (active instanceof Element && active.closest('details[open]')) return;
     heading.current?.focus({ preventScroll: true });
   }, []);
   return (

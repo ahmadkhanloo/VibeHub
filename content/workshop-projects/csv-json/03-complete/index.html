@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تبدیل CSV به JSON</title>
+<style>
+body{font:1rem/1.8 Tahoma,sans-serif;max-width:39rem;margin:2rem auto;padding:0 1rem;overflow-wrap:anywhere}
+label,output{display:block;margin:.5rem 0} output{white-space:pre-wrap}
+input,textarea,button{box-sizing:border-box;font:inherit;max-width:100%;margin:.25rem;padding:.3rem} textarea{display:block;width:100%}
+</style>
+<main><h1>تبدیل CSV به JSON</h1>
+<label>متن CSV سادهٔ دو ستونه <textarea rows="5">item,count
+کتاب,2
+مداد,1</textarea></label><button>تبدیل</button><output dir="ltr"></output>
+</main>
+<script>
+document.querySelector('button').onclick = () => {
+ const [header,...lines] = document.querySelector('textarea').value.trim().split(/\r?\n/);
+ const fields = header.split(',').map(x => x.trim());
+ const rows = lines.filter(line => line.trim()).map(line => line.split(',').map(x => x.trim()));
+ const output = document.querySelector('output');
+ if (fields.length !== 2 || !fields.every(Boolean) || new Set(fields).size !== fields.length || rows.some(row => row.length !== fields.length)) {
+  output.textContent = 'قالب دو ستونه را بررسی کن.';
+  return;
+ }
+ output.textContent = JSON.stringify(rows.map(row => Object.fromEntries(fields.map((field,i) => [field,row[i]]))),null,2);
+};
+</script>
+</html>

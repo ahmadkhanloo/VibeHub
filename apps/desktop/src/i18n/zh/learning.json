@@ -2,6 +2,11 @@
   "title": "学习",
   "subtitle": "循序渐进地学习使用编程助手。",
   "guidesView": "学习路径",
+  "pathProgress": "学习进度",
+  "pathProgressCount": "已完成 {{total}} 课中的 {{completed}} 课",
+  "continueLearning": "继续学习",
+  "startLearning": "开始学习",
+  "pathComplete": "已完成学习路径",
   "levels": {
     "beginner": {
       "title": "初学者",

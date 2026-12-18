@@ -68,6 +68,7 @@ export function LaunchControls({
       {(rtlSetupSupported || rtlNeedsCheck) && (!rtlReady || showRtlRepair) && <RtlSetup key={id} id={id} name={name} available={rtlAvailable} configured={rtlReady} onRetry={rtlNeedsCheck ? ctx.refresh : undefined} onReady={() => void ctx.refresh()} />}
       {installedCli && <RunCliInTerminal app={installedCli} name={name} />}
     </div>
+    {id === 'opencode' && ctx.components.some(component => component.id === id && component.reason === 'opencode-rune') && <p className="text-xs text-muted" role="status">{t('opencodeRuneRtl')}</p>}
     {state === undefined && !busy && <p className="text-xs text-muted" role="status">{t('stateUnknown')} <button className="ms-2 underline" aria-label={t('recheckFor', { name })} onClick={() => void ctx.checkState(id)}>{t('retry')}</button></p>}
     {ctx.messages[key] && <p role="status" className="text-xs text-success">{t('requestAccepted')}</p>}
     {focusError != null && <ErrorNotice error={focusError} />}

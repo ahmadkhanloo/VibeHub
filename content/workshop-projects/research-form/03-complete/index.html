@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پرسش‌نامهٔ فرضی</title>
+<main>
+  <h1>پرسش‌نامهٔ تمرینی</h1>
+  <p>از پاسخ ساختگی استفاده کن. خروجی نمونه فقط در همین صفحه نمایش داده می‌شود.</p>
+  <form>
+    <label>مدت مطالعهٔ فرضی
+      <select name="study" required>
+        <option value="">انتخاب کن</option>
+        <option value="under-30">کمتر از ۳۰ دقیقه</option>
+        <option value="30-plus">۳۰ دقیقه یا بیشتر</option>
+      </select>
+    </label>
+    <button>نمایش خروجی نمونه</button>
+  </form>
+  <output aria-live="polite" dir="ltr"></output>
+</main>
+<script>
+  const form = document.querySelector('form');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const study = new FormData(form).get('study');
+    document.querySelector('output').textContent = JSON.stringify({study});
+  });
+</script>
+</html>

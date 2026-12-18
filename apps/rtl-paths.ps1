@@ -1,3 +1,14 @@
+function Test-OpenCodeRune([string]$Executable) {
+  if (-not $Executable) { return $false }
+  $versionFile = Join-Path (Split-Path -Parent $Executable) 'opencode-cli.version'
+  if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) { return $false }
+  try {
+    $raw = ([IO.File]::ReadAllText($versionFile)).Trim() -replace '-.*$', ''
+    $parsed = $null
+    return [version]::TryParse($raw, [ref]$parsed) -and $parsed -ge [version]'2.6.0'
+  } catch { return $false }
+}
+
 function Get-RtlSavedPath([string]$Id) {
   $path = Join-Path $env:LOCALAPPDATA 'ahmadkhanloo\VibeHub\rtl-paths.json'
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
@@ -68,7 +79,7 @@ function Get-RtlExecutable([string]$Id, [string]$AdapterDir) {
     'qoder' { @('Qoder.exe', 'Qoder IDE.exe') }
     'deepseek-harness' { @('DeepSeek Harness.exe') }
     'antigravity' { @('Antigravity.exe') }
-    'opencode' { @('OpenCode.exe') }
+    'opencode' { @('opencode-desktop.exe', 'OpenCode.exe') }
     'cursor' { @('Cursor.exe') }
     'claude-desktop' { @('Claude.exe') }
     'minimax-code' { @('MiniMax Code.exe') }

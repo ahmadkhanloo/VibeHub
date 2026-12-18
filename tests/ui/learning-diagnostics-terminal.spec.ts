@@ -15,10 +15,10 @@ test('one compact learning destination keeps legacy guide links active and only 
   await expect(page.getByRole('tooltip')).toHaveText('Tool guides');
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Learning path', level: 1 })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: 'Search…' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Search…', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search everything…' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   await page.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
-  await expect(page.getByRole('searchbox', { name: 'Search…' })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Search everything…' })).toBeFocused();
   await page.keyboard.press('Escape');
   await learn.click();
   await expect(page.getByLabel('Guide categories').locator('option', { hasText: 'App guides' })).toHaveCount(1);

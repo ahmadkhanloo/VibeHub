@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاکتور فرضی</title>
+<style>
+:root{--accent:#244d94;--tint:#ebf2ff;color:#17253a;background:var(--tint);font:16px/1.8 Tahoma,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;overflow-wrap:anywhere}
+main{max-width:660px;margin:auto;background:#fff;border:1px solid #dbe3eb;border-radius:22px;padding:clamp(18px,4vw,36px);box-shadow:0 12px 35px #17253a12}
+header{border-inline-start:4px solid var(--accent);padding-inline-start:14px;margin-bottom:20px}
+h1{font-size:clamp(1.35rem,4vw,2rem);line-height:1.4;margin:0}
+header p{color:#46566b;margin:.35rem 0 0}
+button,input,textarea{font:inherit}
+button{background:var(--accent);color:white;border:0;border-radius:10px;padding:8px 18px;font-weight:bold;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+label{display:block;min-width:0;font-size:.92rem;font-weight:bold}
+input,textarea{display:block;width:100%;margin:.3rem 0 .65rem;background:#f8fafc;color:inherit;border:1px solid #9aabba;border-radius:9px;padding:7px 10px}
+output{display:block;margin-top:12px;padding:10px 14px;background:var(--tint);border-radius:10px;font-weight:bold;white-space:pre-wrap}
+output:empty{display:none}
+form{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+form button{grid-column:1/-1;justify-self:start}
+ul{list-style:none;padding:0}
+li{padding:10px 0;border-bottom:1px solid #dbe5f1}
+@media(max-width:550px){form{grid-template-columns:1fr 1fr}form label:first-child{grid-column:1/-1}}
+</style>
+<main>
+  <header><h1>فاکتور فرضی</h1><p>چند کالای فرضی ثبت کن و جمع فاکتور را بررسی کن.</p></header>
+  <form>
+    <label>نام کالا <input name="item" maxlength="80" required></label>
+    <label>تعداد <input name="quantity" type="number" min="1" max="1000000" required></label>
+    <label>قیمت واحد به تومان <input name="price" type="number" min="0" max="1000000000" required></label>
+    <button>افزودن ردیف</button>
+  </form>
+  <ul></ul>
+  <p>جمع به تومان <output aria-live="polite">۰</output></p>
+</main>
+<script>
+  let total = 0;
+  const format = new Intl.NumberFormat('fa-IR');
+  const form = document.querySelector('form');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const {item, quantity, price} = Object.fromEntries(new FormData(form));
+    if (!item.trim()) return;
+    const subtotal = Number(quantity) * Number(price);
+    if (!Number.isSafeInteger(total + subtotal)) return;
+    total += subtotal;
+    const row = document.createElement('li');
+    row.textContent = item.trim() + ' · ' + format.format(subtotal) + ' تومان';
+    document.querySelector('ul').append(row);
+    document.querySelector('output').textContent = format.format(total);
+    form.reset();
+  });
+</script>
+</html>

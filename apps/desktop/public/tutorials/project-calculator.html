@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماشین‌حساب تمرینی</title>
+<style>
+  body { font: 1.1rem/1.8 Tahoma, sans-serif; margin: 2rem auto; padding: 0 1rem; max-width: 30rem; }
+  label, output { display: block; margin: .75rem 0; }
+  input, select, button { font: inherit; max-width: 100%; }
+</style>
+<main>
+  <h1>ماشین‌حساب تمرینی</h1>
+  <form>
+    <label>عدد اول <input name="first" type="number" step="any" required dir="ltr"></label>
+    <label>عدد دوم <input name="second" type="number" step="any" required dir="ltr"></label>
+    <label>عملیات <select name="operation"><option value="add">جمع</option><option value="divide">تقسیم</option></select></label>
+    <button>محاسبه</button>
+    <output aria-live="polite"></output>
+  </form>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const output = document.querySelector('output');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const first = Number(fields.get('first'));
+    const second = Number(fields.get('second'));
+    if (fields.get('operation') === 'divide' && second === 0) {
+      output.textContent = 'تقسیم بر صفر ممکن نیست.';
+      return;
+    }
+    const result = fields.get('operation') === 'divide' ? first / second : first + second;
+    output.textContent = Number.isFinite(result) ? String(result) : 'عدد خارج از محدوده است.';
+  });
+</script>
+</html>

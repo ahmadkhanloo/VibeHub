@@ -619,5 +619,123 @@
     "kind": "diagram",
     "width": 960,
     "height": 362
+  },
+  {
+    "id": "opencode-workshop-composer",
+    "file": "screenshots/opencode-workshop-composer.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 889,
+    "height": 97,
+    "sourceVersion": "2.5.1",
+    "captureDescription": "Fresh desktop composer; cropped to exclude project path and session tabs."
+  },
+  {
+    "id": "opencode-workshop-plan",
+    "file": "screenshots/opencode-workshop-plan.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 728,
+    "height": 117,
+    "sourceVersion": "2.5.1",
+    "captureDescription": "OpenCode desktop agent picker with Plan and Build; cropped to exclude conversation and paths."
+  },
+  {
+    "id": "workshop-explorer-starter",
+    "file": "screenshots/workshop-explorer-starter.webp",
+    "sourcePage": "https://support.microsoft.com/windows",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 624,
+    "height": 119,
+    "sourceVersion": null,
+    "captureDescription": "Windows File Explorer showing the workshop starter file. Cropped above the folder path and to the right of personal navigation."
+  },
+  {
+    "id": "opencode-workshop-add-project",
+    "file": "screenshots/opencode-workshop-add-project.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 700,
+    "height": 99,
+    "sourceVersion": null,
+    "captureDescription": "OpenCode project switcher filtered to the workshop folder name, cropped to the Add project action."
+  },
+  {
+    "id": "opencode-workshop-select-folder",
+    "file": "screenshots/opencode-workshop-select-folder.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 123,
+    "height": 37,
+    "sourceVersion": null,
+    "captureDescription": "Windows Select Folder confirmation button, cropped to omit the filesystem and personal path."
+  },
+  {
+    "id": "opencode-workshop-confirmed-project",
+    "file": "screenshots/opencode-workshop-confirmed-project.webp",
+    "sourcePage": "https://opencode.ai/",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 466,
+    "height": 130,
+    "sourceVersion": null,
+    "captureDescription": "OpenCode composer and selected workshop project name; the absolute path and other controls are outside the crop."
+  },
+  {
+    "id": "workshop-edge-console",
+    "file": "screenshots/workshop-edge-console.webp",
+    "sourcePage": "https://learn.microsoft.com/en-us/microsoft-edge/devtools/console/console-debug-javascript",
+    "sourceImage": "https://learn.microsoft.com/en-us/microsoft-edge/devtools/console/console-debug-javascript-images/displays-error.png",
+    "retrievedAt": "2026-12-18",
+    "kind": "official-screenshot",
+    "width": 1200,
+    "height": 715,
+    "sourceVersion": null
+  },
+  {
+    "id": "workshop-github-desktop-changes",
+    "file": "screenshots/workshop-github-desktop-changes.webp",
+    "sourcePage": "https://docs.github.com/en/desktop/overview/creating-your-first-repository-using-github-desktop",
+    "sourceImage": "https://docs.github.com/assets/cb-25546/images/help/desktop/viewing-changes.png",
+    "retrievedAt": "2026-12-18",
+    "kind": "official-screenshot",
+    "width": 1456,
+    "height": 322,
+    "sourceVersion": null
+  },
+  {
+    "id": "workshop-expenses-preview",
+    "file": "screenshots/workshop-expenses-preview.webp",
+    "sourcePage": "https://github.com/ahmadkhanloo/VibeHub",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 896,
+    "height": 741,
+    "sourceVersion": null,
+    "captureDescription": "VibeHub browser-mode capture of the workshop in-app preview for the offline expenses project after entering 20000 and pressing +; the total shows 20000."
+  },
+  {
+    "id": "workshop-context-practice",
+    "file": "screenshots/workshop-context-practice.webp",
+    "sourcePage": "https://github.com/ahmadkhanloo/VibeHub",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 738,
+    "height": 221,
+    "sourceVersion": null,
+    "captureDescription": "VibeHub browser-mode capture of the Persian context-window practice after three added files; the practice limit warning is visible."
   }
 ]

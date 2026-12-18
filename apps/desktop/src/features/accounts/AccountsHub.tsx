@@ -38,7 +38,7 @@ export function AccountsHubPage() {
     setParams({ app: id });
     setAdding(false);
   };
-  return <div className="space-y-5">
+  return <div className="space-y-3">
     {/* The first-read note belongs to the ChatGPT tab, so its tooltip only sits beside
         the title while that tab is active. */}
     <PageHeader title={t('ux:accountsHub')} titleAside={app === 'chatgpt' && <Tooltip text={t('accounts:initialRead')} />} actions={<Button disabled={added.length >= HUB_APPS.length - 1} onClick={() => setAdding(true)}>{t('accounts:addAccountApp')}</Button>} />
@@ -53,7 +53,7 @@ export function AccountsHubPage() {
       {app === 'zcode' && <OpaqueAccountsPage appId="zcode" appName={name('zcode')} />}
       {app === 'qoder' && <>
         <OpaqueAccountsPage appId="qoder" appName={name('qoder')} />
-        <div className="mt-6"><QuotaPanel apps={['qoder']} /></div>
+        <div className="mt-3"><QuotaPanel apps={['qoder']} /></div>
       </>}
       {app === 'minimax-code' && <QuotaPanel apps={['minimax-code']} />}
     </div>

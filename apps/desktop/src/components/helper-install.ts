@@ -1,5 +1,6 @@
 // Commands and sources are taken from the linked maintainers' installation guides.
 export const helperInstall: Record<string, { source: string; command?: string; project?: boolean; hostCommand?: string }> = {
+  'design-taste-frontend': { source: 'https://github.com/Leonxlnx/taste-skill', command: 'npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"' },
   playwright: { source: 'https://playwright.dev/docs/intro', command: 'npm init playwright@latest', project: true },
   repowise: { source: 'https://github.com/repowise-dev/repowise', command: 'python -m pip install repowise' },
   hindsight: { source: 'https://github.com/vectorize-io/hindsight/blob/main/hindsight-docs/docs-integrations/coding-agents.md', command: 'npx @vectorize-io/hindsight-coding-agents install all' },

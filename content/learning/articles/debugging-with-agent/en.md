@@ -43,3 +43,6 @@ If the fix did not land and you looped twice, there is a third path: ask the ass
 Take a deliberate error from your facilitator or from yourself: rename a function in `index.html` on purpose and do not tell the assistant. Open the page, read the full console error, hand it over, and let it fix. Checkpoint: the error is fixed without a second guess, and you saw the change in the file.
 
 **[Next step: code review with an agent](/learning/code-review?category=workflows)**
+
+
+![The official Edge example shows a JavaScript error and its location in Console.](../../../../apps/desktop/public/tutorials/screenshots/workshop-edge-console.webp)

@@ -183,7 +183,7 @@ function Find-RegisteredAppPath([string]$id) {
         'zcode' { @('ZCode.exe') }
         'qoder' { @('Qoder IDE.exe', 'Qoder.exe') }
         'deepseek-harness' { @('DeepSeek Harness.exe') }
-        'opencode' { @('OpenCode.exe') }
+        'opencode' { @('opencode-desktop.exe', 'OpenCode.exe') }
         'cursor' { @('Cursor.exe') }
         'kilo-desktop' { @('kilo-desktop.exe') }
         'freebuff-desktop' { @('Freebuff.exe') }
@@ -504,7 +504,7 @@ function Find-App([string]$id) {
         'kiro-ide' { $candidates = @("$env:LOCALAPPDATA\Programs\Kiro\Kiro.exe", "$env:ProgramFiles\Kiro\Kiro.exe") }
         'cursor' { $candidates = @("$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe", "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe", "$env:ProgramFiles\Cursor\Cursor.exe") }
         'copilot-cli' { return Find-App 'copilot' }
-        'opencode' { $candidates = @("$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe") }
+        'opencode' { $candidates = @("$env:LOCALAPPDATA\Programs\ai.opencode.desktop\opencode-desktop.exe", "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe") }
         'minimax-code' { $candidates = @("$env:LOCALAPPDATA\Programs\MiniMax Code\MiniMax Code.exe") }
         default {
             # Native file checks avoid module discovery for missing CLI commands.
@@ -550,7 +550,9 @@ function Get-RtlComponents([string]$resourceRoot) {
         if ($id -in @('qoder','antigravity','opencode','minimax-code','cursor')) { $required += Join-Path $adapter 'style.mjs' }
         if ($id -in @('minimax-code','cursor')) { $required += Join-Path $adapter 'cdp-targets.mjs' }
         if ($id -in @('qoder','zcode','deepseek-harness','antigravity','opencode','minimax-code','cursor')) { $required += @('Vazirmatn-Regular.woff2','Vazirmatn-Bold.woff2') | ForEach-Object { Join-Path $adapter ('assets\' + $_) } }
-        $available = $runtime -and ($required | ForEach-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Where-Object { -not $_ } | Measure-Object).Count -eq 0 -and [bool](Find-App $id)
+        $exe = Find-App $id
+        $rune = $id -eq 'opencode' -and (Test-OpenCodeRune $exe)
+        $available = $runtime -and -not $rune -and ($required | ForEach-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Where-Object { -not $_ } | Measure-Object).Count -eq 0 -and [bool]$exe
         $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) ('VibeHub\' + $labels[$id] + ' RTL.lnk')
         $configured = $false
         if ($available -and (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
@@ -560,7 +562,7 @@ function Get-RtlComponents([string]$resourceRoot) {
                 $configured = Test-HubRtlShortcutTarget $target $adapter $names[$id]
             } catch { $configured = $false }
         }
-        @{id=$id;available=$available;configured=$configured;setupSupported=$true}
+        @{id=$id;available=$available;configured=$configured;setupSupported=(-not $rune);reason=$(if ($rune) { 'opencode-rune' } else { $null })}
       } catch {
         # A failed probe is unknown, not an unavailable adapter. Omit only this
         # item so the UI can offer a recheck while other apps remain usable.
@@ -577,7 +579,7 @@ function Get-RtlSessionBinding([string]$appId) {
         'qoder' { @{folder='Qoder';defaultPort=9225;portVariable='QODER_RTL_PORT';processNames=@('Qoder.exe','Qoder IDE.exe')} }
         'deepseek-harness' { @{folder='DeepSeekHarness';defaultPort=9228;portVariable='DEEPSEEK_HARNESS_RTL_PORT';processNames=@('DeepSeek Harness.exe','DeepSeek.exe')} }
         'antigravity' { @{folder='Antigravity';defaultPort=9231;portVariable='ANTIGRAVITY_RTL_PORT';processNames=@('Antigravity.exe')} }
-        'opencode' { @{folder='OpenCode';defaultPort=9234;portVariable='OPENCODE_RTL_PORT';processNames=@('OpenCode.exe')} }
+        'opencode' { @{folder='OpenCode';defaultPort=9234;portVariable='OPENCODE_RTL_PORT';processNames=@('opencode-desktop.exe','OpenCode.exe')} }
         'cursor' { @{folder='Cursor';defaultPort=9239;portVariable='CURSOR_RTL_PORT';processNames=@('Cursor.exe')} }
         'claude-desktop' { @{folder='Claude';defaultPort=9237;portVariable='CLAUDE_RTL_PORT';processNames=@('Claude.exe')} }
         'minimax-code' { @{folder='MiniMax';defaultPort=9240;portVariable='MINIMAX_RTL_PORT';processNames=@('MiniMax Code.exe')} }
@@ -1135,7 +1137,7 @@ try {
             } finally { if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download } }
         }
         'app-path' {
-            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('OpenCode.exe');cursor=@('Cursor.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
+            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('opencode-desktop.exe','OpenCode.exe');cursor=@('Cursor.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
             $id = [string]$request.appId
             $path = [string]$request.path
             $names['pi'] = @('pi.exe','pi.cmd','pi.bat')
@@ -1152,13 +1154,37 @@ try {
             $exe = Find-App $id
             $target = Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -ieq $exe -and $_.MainWindowHandle -ne 0 } catch { $false } } | Select-Object -First 1
             if (-not $exe -or -not $target) { throw 'No application window was found.' }
-            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class HubWindow { [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h,int n); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }'
-            [HubWindow]::ShowWindowAsync($target.MainWindowHandle,9) | Out-Null
-            if (-not [HubWindow]::SetForegroundWindow($target.MainWindowHandle)) { throw 'Windows did not activate the application window.' }
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class HubWindow {
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint first, uint second, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    public static bool Activate(IntPtr window) {
+        uint current = GetCurrentThreadId();
+        uint foreground = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+        bool attached = foreground != 0 && foreground != current && AttachThreadInput(current, foreground, true);
+        try {
+            ShowWindowAsync(window, 9);
+            BringWindowToTop(window);
+            return SetForegroundWindow(window) || GetForegroundWindow() == window;
+        } finally {
+            if (attached) AttachThreadInput(current, foreground, false);
+        }
+    }
+}
+'@
+            if (-not [HubWindow]::Activate($target.MainWindowHandle)) { throw 'Windows did not activate the application window.' }
             @{ok=$true;rtl=$false;detail='Application window activated'}
         }
         'rtl-setup' {
             $id = [string]$request.appId
+            if ($id -eq 'opencode' -and (Test-OpenCodeRune (Find-App $id))) { throw 'VIBEHUB_OPENCODE_RUNE_RTL_UNSUPPORTED' }
             if ($id -eq 'freebuff-desktop') { throw 'RTL is unavailable because the official executable and renderer have not been verified.' }
             if ($id -eq 'chatgpt') {
                 $exe = Find-App 'chatgpt'
@@ -1192,6 +1218,7 @@ try {
             }
             $package = if ($id -eq 'claude-desktop') { Find-ClaudeDesktopPackage }
             $exe = if ($package) { $package.path } else { Find-App $id }
+            if ($id -eq 'opencode' -and $request.req.rtl -and (Test-OpenCodeRune $exe)) { throw 'VIBEHUB_OPENCODE_RUNE_RTL_UNSUPPORTED' }
             if (-not $exe -and -not $request.req.rtl) { throw 'App is not installed in a recognized location.' }
             $cwd = if ($request.req.cwd) { [string]$request.req.cwd } else { [Environment]::GetFolderPath('UserProfile') }
             if (-not (Test-Path -LiteralPath $cwd -PathType Container)) { throw 'Working directory does not exist.' }

@@ -7,9 +7,10 @@ $Dir = Split-Path -Parent $PSCommandPath
 $Port = if ($env:OPENCODE_RTL_PORT) { [int]$env:OPENCODE_RTL_PORT } else { 9234 }
 if ($Port -lt 1024 -or $Port -gt 65534) { throw 'Invalid OpenCode RTL port.' }
 $exe = Get-RtlExecutable 'opencode' $Dir
-if (-not $exe -and -not $Discover) { $exe = Select-RtlExecutable 'opencode' 'OpenCode' 'OpenCode.exe' }
-if (-not $exe) { throw 'OpenCode.exe was not found. Install standalone OpenCode or select its executable.' }
+if (-not $exe -and -not $Discover) { $exe = Select-RtlExecutable 'opencode' 'OpenCode' 'opencode-desktop.exe|OpenCode.exe' }
+if (-not $exe) { throw 'OpenCode was not found (opencode-desktop.exe or OpenCode.exe). Install standalone OpenCode or select its executable.' }
 if ($Discover) { ConvertTo-RtlDiscoverLine $exe; exit 0 }
+if (Test-OpenCodeRune $exe) { throw 'VIBEHUB_OPENCODE_RUNE_RTL_UNSUPPORTED' }
 $ProxyUrl = Resolve-RtlProxy $ProxyUrl $env:HTTPS_PROXY
 $injector = Join-Path $Dir 'injector.mjs'
 $owner = Get-RtlPortOwner $Port
@@ -19,7 +20,7 @@ if ($owner) {
   $hostProcess = Get-Process -Id $owner.OwningProcess -ErrorAction Stop
   if ($hostProcess.Path -ine $exe) { throw "Port $Port belongs to another program." }
 } else {
-  $running = Get-CimInstance Win32_Process -Filter "Name='OpenCode.exe'" -ErrorAction SilentlyContinue |
+  $running = Get-CimInstance Win32_Process -Filter "Name='opencode-desktop.exe' OR Name='OpenCode.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.ExecutablePath -ieq $exe -and $_.CommandLine -notmatch '--type=' }
   if ($running) { throw 'OpenCode is already open without the RTL port. Fully quit it, including the tray, and start OpenCode RTL.' }
   $launchArgs = "--remote-debugging-address=127.0.0.1 --remote-debugging-port=$Port"

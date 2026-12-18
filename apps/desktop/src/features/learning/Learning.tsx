@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, Link, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Circle, RefreshCw } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { groupArticles } from '@core';
+import { groupArticles, normalizeSearch } from '@core';
 import type { LearningArticle } from '@core';
 import { articleBody } from '@/lib/catalog';
 import { curriculum, curriculumLevels } from '@/lib/learning-curriculum';
-import { Button, EmptyState, ErrorNotice, PageHeader } from '@/components/ui';
+import { Button, EmptyState, ErrorNotice, Input, PageHeader } from '@/components/ui';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { InstallCommand } from '@/components/InstallCommand';
 import { helperCommands } from '@/lib/helper-commands';
@@ -18,6 +18,15 @@ import { useSettings } from '@/app/settings';
 import { ipc } from '@/services/ipc';
 import { articleLink, isReference, isReferenceCategory, learningView } from './sections';
 import { contentLanguage, contentText } from '@/lib/content-language';
+import { OpenCodeLesson } from './OpenCodeLesson';
+import { LessonExample } from './LessonExample';
+import { FileExtensions, WebLayers } from './WebLayers';
+import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
+import { ReviewPractice } from './ReviewPractice';
+import { searchWorkshopTools, ToolGuide } from './ToolGuide';
+import { LessonBrief } from './LessonBrief';
+import { lessonPracticeFor, ContextPractice, SecurityPractice, FixPractice, SessionPractice, SafetyPractice, GitComparePractice, TreePractice, RecordPractice, AddressPractice } from './LessonPractices';
+import { ProjectJourney, SoftwareTypes, ChatVsAssistant, RunMethods, EnvironmentMap, RuntimeRows, ClickPath, ServerMap, SetupFacts, McpMap, FailureHelp, LessonDiagram, ConnectionPaths, MaintenancePractice, GuidePoints } from './ConceptPanels';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -43,6 +52,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
+  const [query, setQuery] = useState('');
   const categoryId = params.get('category') ?? 'all';
   const article = articles.find(item => item.id === articleId);
   const helperCommand = article ? helperCommands[article.id] : undefined;
@@ -64,16 +74,27 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   }, [article?.id, contentLang]);
   const listed = useMemo(() => articles.filter(item => isReference(item) === (view === 'reference') &&
     !(view === 'reference' && item.id === 'skill-creator')), [articles, view]);
-  const groups = useMemo(() => groupArticles(listed, categories, { category: categoryId, query: '', lang }), [listed, categories, categoryId, lang]);
+  const groups = useMemo(() => {
+    const needle = normalizeSearch(query).trim();
+    const matches = needle ? listed.filter(item => normalizeSearch([item.id, text(item.title), text(item.summary)].join(' ')).includes(needle)) : listed;
+    return groupArticles(matches, categories, { category: categoryId, query: '', lang });
+  }, [listed, categories, categoryId, lang, contentLang, query]);
   const levels = curriculumLevels.map(level => ({
     ...level, items: level.lessons.flatMap(id => articles.find(item => item.id === id) ?? []),
   }));
   const path = levels.flatMap(level => level.items);
+  const completed = path.filter(item => done[item.id]).length;
+  const nextLesson = path.find(item => !done[item.id]);
   const step = path.findIndex(item => item.id === articleId);
   const formatNumber = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
-  const showPath = view === 'guides' && categoryId === 'all';
+  const showPath = view === 'guides' && categoryId === 'all' && !query.trim();
+  const searchWorkshop = view === 'reference' && categoryId === 'all';
+  const workshopMatches = searchWorkshop && query.trim() ? searchWorkshopTools(query) : [];
+  const showWorkshopTools = searchWorkshop && (!query.trim() || workshopMatches.length > 0);
   const shelves = showPath ? groups.map(group => ({
     ...group, items: group.items.filter(item => !curriculum.includes(item.id)),
+  })).filter(group => group.items.length) : workshopMatches.length ? groups.map(group => ({
+    ...group, items: group.items.filter(item => !workshopMatches.some(tool => tool.path.split('?')[0] === item.id)),
   })).filter(group => group.items.length) : groups;
 
   const refresh = async () => {
@@ -97,14 +118,65 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{t('stepPosition', {
         step: formatNumber.format(step + 1), total: formatNumber.format(path.length),
       })}</p>}
+      {!embeddedArticleId && step >= 0 && <details className="rounded-xl border border-border bg-surface px-4 py-2">
+        <summary className="min-h-8 cursor-pointer font-semibold">{lang === 'fa' ? 'فهرست درس‌ها' : 'Course lessons'}</summary>
+        <ol className="vh-course-steps mt-2 sm:grid-cols-2">
+          {path.map((lesson, index) => <li key={lesson.id}>
+            <Link aria-current={lesson.id === article.id ? 'page' : undefined}
+              className="vh-course-lesson-link" to={articleLink(lesson)}>
+              <span aria-hidden="true">{formatNumber.format(index + 1)}</span>{text(lesson.title)}
+            </Link>
+          </li>)}
+        </ol>
+      </details>}
       {embeddedArticleId ? <header><h2 className="text-xl font-bold">{text(article.title)}</h2><p className="text-sm text-muted">{text(article.summary)}</p></header> : <PageHeader title={text(article.title)} description={text(article.summary)} />}
+      {!embeddedArticleId && step >= 0 && <LessonBrief id={article.id} fa={lang === 'fa'} position={step + 1} total={path.length}
+        nextTitle={path[step + 1] ? text(path[step + 1]!.title) : undefined} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
       {error != null && <ErrorNotice error={error} />}
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
+        {body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
-        {body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
+        {body && article.id === 'desktop-agent-basics' ? (
+          <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />
+        ) : body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
+        {body && article.id === 'web-building-blocks' && <WebLayers fa={lang === 'fa'} />}
+        {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
+        {body && article.id === 'prompt-basics' && <PromptComparison fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <PermissionPractice fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <SecurityPractice fa={lang === 'fa'} />}
+        {body && article.id === 'model-cost-context' && <ModelCostPractice fa={lang === 'fa'} />}
+        {body && article.id === 'model-cost-context' && <ContextPractice fa={lang === 'fa'} />}
+        {body && article.id === 'files-and-projects' && <TreePractice fa={lang === 'fa'} />}
+        {body && article.id === 'data-storage' && <RecordPractice fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <AddressPractice fa={lang === 'fa'} />}
+        {body && article.id === 'data-storage' && <StoragePractice fa={lang === 'fa'} />}
+        {body && article.id === 'code-review' && <ReviewPractice fa={lang === 'fa'} />}
+        {body && lessonPracticeFor(article.id, lang === 'fa')}
+        {body && article.id === 'prompt-basics' && <SessionPractice fa={lang === 'fa'} />}
+        {body && article.id === 'debugging-with-agent' && <FixPractice fa={lang === 'fa'} />}
+        {body && article.id === 'testing-basics' && <FixPractice fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <SafetyPractice fa={lang === 'fa'} />}
+        {body && article.id === 'git-first-commit' && <GitComparePractice fa={lang === 'fa'} />}
+        {body && article.id === 'git-agent-github' && <GitComparePractice fa={lang === 'fa'} />}
+        {body && article.id === 'vibe-intro' && <SoftwareTypes fa={lang === 'fa'} />}
+        {body && article.id === 'vibe-intro' && <LessonDiagram fa={lang === 'fa'} />}
+        {body && article.id === 'agent-model-basics' && <ChatVsAssistant fa={lang === 'fa'} />}
+        {body && article.id === 'first-project' && <ProjectJourney fa={lang === 'fa'} />}
+        {body && article.id === 'first-project' && <RunMethods fa={lang === 'fa'} />}
+        {body && article.id === 'desktop-agent-basics' && <EnvironmentMap fa={lang === 'fa'} />}
+        {body && article.id === 'programming-basics' && <RuntimeRows fa={lang === 'fa'} />}
+        {body && article.id === 'web-building-blocks' && <ClickPath fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <ServerMap fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <SetupFacts fa={lang === 'fa'} />}
+        {body && article.id === 'external-model-api' && <SetupFacts fa={lang === 'fa'} />}
+        {body && article.id === 'external-model-api' && <ConnectionPaths fa={lang === 'fa'} />}
+        {body && (article.id === 'config-deploy' || article.id === 'release-basics') && <MaintenancePractice fa={lang === 'fa'} />}
+        {body && article.id === 'design-basics' && <GuidePoints fa={lang === 'fa'} />}
+        {body && article.id === 'skill-basics' && <McpMap fa={lang === 'fa'} />}
+        {body && article.id === 'cli-basics' && <FailureHelp fa={lang === 'fa'} />}
         <footer className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted">
           <span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
           <button type="button" className="text-primary hover:underline" onClick={() => void openUrl(article.sourceUrl).catch(setError)}>{t('source')}</button>
@@ -147,6 +219,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     </div>;
   };
 
+  if (params.get('view') === 'workshop') return <Navigate replace to="/learning/desktop-agent-basics" />;
   return <div className="vh-learning-home space-y-5">
     <PageHeader title={t(view === 'guides' ? 'guidesView' : view === 'reference' ? 'referenceView' : 'newsView')} actions={view !== 'news' ?
       <Button size="sm" variant="ghost" loading={refreshing} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" />{t('refresh')}</Button>
@@ -154,7 +227,16 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {view === 'news' ? <NewsAndOffers embedded /> : <>
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
-    <div className="vh-learning-controls">
+    {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
+      <div className="vh-learning-progress-copy">
+        <h2 id="learning-progress-title">{t('pathProgress')}</h2>
+        <p>{t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(path.length) })}</p>
+        <progress value={completed} max={path.length} aria-label={t('pathProgress')} />
+      </div>
+      {nextLesson ? <Link className="vh-button vh-button-secondary" to={articleLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}
+    </section>}
+    <div className={view === 'reference' ? 'vh-learning-controls vh-learning-reference-controls' : 'vh-learning-controls'}>
+      <label className="vh-learning-search"><span>{t('search')}</span><Input type="search" dir={i18n.dir()} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchHint')} /></label>
       <label className="vh-learning-level"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
           <option value="all">{t(view === 'reference' ? 'allReferences' : 'all')}</option>
@@ -173,8 +255,9 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           </ol>
         </section>)}
       </section> : null}
-      {shelves.length ? <div className="vh-learning-results">
+      {shelves.length || showWorkshopTools ? <div className="vh-learning-results">
       {showPath && <h2 className="vh-learning-supplementary">{t('supplementary')}</h2>}
+      {showWorkshopTools && <ToolGuide fa={lang === 'fa'} query={query} />}
       {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={text(group.category.title)}>
         {categoryId === 'all' && <h2>{text(group.category.title)}</h2>}
         <div>{group.items.map(item => row(item))}</div>

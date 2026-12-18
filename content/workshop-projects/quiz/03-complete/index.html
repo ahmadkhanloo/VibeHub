@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آزمون سه‌سؤالی</title>
+<style>
+body { font: 1rem/1.8 Tahoma,sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+button, select { font: inherit; margin: .25rem; padding: .35rem; }
+label, output { display: block; margin: .5rem 0; }
+#board { display: grid; grid-template-columns: repeat(3, 1fr); }
+</style>
+<main>
+<h1>آزمون سه‌سؤالی</h1>
+<form>
+<label>۲ + ۳ <select name="sum" required><option value="">انتخاب کن</option><option>5</option><option>6</option></select></label>
+<label>پسوند صفحهٔ وب <select name="ext" required><option value="">انتخاب کن</option><option>html</option><option>zip</option></select></label>
+<label>برای برگشت به نسخهٔ سالم کدام فایل را نگه می‌داری؟ <select name="backup" required><option value="">انتخاب کن</option><option value="safe">کپی سالم</option><option value="broken">فقط فایل خراب</option></select></label>
+<button>دیدن نمره</button></form><output aria-live="polite"></output>
+</main>
+<script>
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault();
+  const answers = new FormData(event.currentTarget);
+  const key = {sum: '5', ext: 'html', backup: 'safe'};
+  const score = Object.entries(key).filter(([name, correct]) => answers.get(name) === correct).length;
+  document.querySelector('output').textContent = score + ' از 3';
+};
+</script>
+</html>

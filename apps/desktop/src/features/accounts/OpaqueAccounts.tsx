@@ -52,7 +52,7 @@ export function OpaqueAccountsPage({ appId, appName }: { appId: OpaqueAccountApp
   const notice = data?.notice ? t(`notices.${data.notice}`, { defaultValue: t('notices.captured') }) : null;
   const blocked = busy || !data || !data.filesPresent;
 
-  return <div className="space-y-6">
+  return <div className="vh-accounts-page space-y-3">
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="text-lg font-bold">{t('title', { app: appName })}</h2>
       <Badge tone={data?.running ? 'warning' : 'muted'}>{data?.running ? t('running') : t('notRunning')}</Badge>
@@ -68,7 +68,7 @@ export function OpaqueAccountsPage({ appId, appName }: { appId: OpaqueAccountApp
       <p role="status" className="text-sm leading-7">{t('browserHint')}</p>
       <code dir="ltr" className="block">pnpm dev:desktop</code>
     </Card> : <>
-      <Card className="space-y-3" as="section">
+      <Card className="space-y-2" as="section">
         {data.running && <p role="status" className="text-sm leading-7">{t('closeToCapture')}</p>}
         {!data.filesPresent && <p role="status" className="text-sm leading-7">{t('notSignedIn', { app: appName })}</p>}
         <p className="text-sm leading-7 text-muted">{t('explain', { app: appName })}</p>
@@ -79,37 +79,34 @@ export function OpaqueAccountsPage({ appId, appName }: { appId: OpaqueAccountApp
           {data.lastBackupAt && <span>· {t('lastBackup', { date: date(data.lastBackupAt) })}</span>}
           {data.backupCount > 0 && <Button variant="ghost" disabled={busy || data.running} onClick={() => setDialog({ kind: 'revert' })}>{t('revert')}</Button>}
         </div>
-      </Card>
-
-      {/* The three things that surprise people about blob switching, stated up front. */}
-      <Card className="space-y-2" as="section">
+        {/* Keep the switching caveats with the session and backup information. */}
         <p className="text-sm leading-7">{t('warnNotPortable')}</p>
         <p className="text-sm leading-7">{t('warnSharedFile')}</p>
         <p className="text-sm leading-7">{t('warnVerifyInApp', { app: appName })}</p>
       </Card>
 
       {data.sessionChanged && <p role="status" className="text-sm leading-7 text-warning">{t('sessionChanged', { app: appName })}</p>}
-      {notice && <Card className="space-y-3" as="section">
+      {notice && <Card className="space-y-2" as="section">
         <p role="status">{notice}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={busy} onClick={() => void act('dismiss')}>{t('dismiss')}</Button>
         </div>
       </Card>}
 
-      <section className="space-y-4" aria-label={t('saved')}>
+      <section className="space-y-2" aria-label={t('saved')}>
         <h3 className="text-base font-bold">{t('saved')}</h3>
         {!data.accounts.length && <EmptyState title={t('empty')} sub={t('emptyHint', { app: appName })} />}
-        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card space-y-3" as="section">
+        <div className="vh-account-grid">{data.accounts.map(account => <Card key={account.id} className="vh-account-card" as="section">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-base font-bold" dir="auto">{account.name}</h4>
             {account.active && <Badge tone="primary">{t('active')}</Badge>}
           </div>
           <p className="text-xs text-muted" dir="ltr">{account.size} B · {account.files.join(' · ')}</p>
           <p className="text-xs text-muted">{t('capturedAt', { date: date(account.capturedAt) })}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" disabled={busy || account.active} onClick={() => void act('apply', { id: account.id })}>{account.active ? t('applied') : t('apply')}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => { setName(account.name); setDialog({ kind: 'rename', account }); }}>{t('rename')}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setDialog({ kind: 'delete', account })}>{t('delete')}</Button>
+          <div className="vh-account-actions flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" disabled={busy || account.active} onClick={() => void act('apply', { id: account.id })}>{account.active ? t('applied') : t('apply')}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setName(account.name); setDialog({ kind: 'rename', account }); }}>{t('rename')}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDialog({ kind: 'delete', account })}>{t('delete')}</Button>
           </div>
         </Card>)}</div>
       </section>
