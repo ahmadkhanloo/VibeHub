@@ -23,7 +23,7 @@ import { LessonExample } from './LessonExample';
 import { FileExtensions, WebLayers } from './WebLayers';
 import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
 import { ReviewPractice } from './ReviewPractice';
-import { ToolGuide } from './ToolGuide';
+import { searchWorkshopTools, ToolGuide } from './ToolGuide';
 import { LessonBrief } from './LessonBrief';
 import { lessonPracticeFor, ContextPractice, SecurityPractice, FixPractice, SessionPractice, SafetyPractice, GitComparePractice, TreePractice, RecordPractice, AddressPractice } from './LessonPractices';
 import { ProjectJourney, SoftwareTypes, ChatVsAssistant, RunMethods, EnvironmentMap, RuntimeRows, ClickPath, ServerMap, SetupFacts, McpMap, FailureHelp, LessonDiagram, ConnectionPaths, MaintenancePractice, GuidePoints } from './ConceptPanels';
@@ -88,8 +88,13 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const step = path.findIndex(item => item.id === articleId);
   const formatNumber = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
   const showPath = view === 'guides' && categoryId === 'all' && !query.trim();
+  const searchWorkshop = view === 'reference' && categoryId === 'all';
+  const workshopMatches = searchWorkshop && query.trim() ? searchWorkshopTools(query) : [];
+  const showWorkshopTools = searchWorkshop && (!query.trim() || workshopMatches.length > 0);
   const shelves = showPath ? groups.map(group => ({
     ...group, items: group.items.filter(item => !curriculum.includes(item.id)),
+  })).filter(group => group.items.length) : workshopMatches.length ? groups.map(group => ({
+    ...group, items: group.items.filter(item => !workshopMatches.some(tool => tool.path.split('?')[0] === item.id)),
   })).filter(group => group.items.length) : groups;
 
   const refresh = async () => {
@@ -222,7 +227,6 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {view === 'news' ? <NewsAndOffers embedded /> : <>
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
-    {view === 'reference' && categoryId === 'all' && !query.trim() && <ToolGuide fa={lang === 'fa'} />}
     {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
       <div className="vh-learning-progress-copy">
         <h2 id="learning-progress-title">{t('pathProgress')}</h2>
@@ -231,7 +235,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       </div>
       {nextLesson ? <Link className="vh-button vh-button-secondary" to={articleLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}
     </section>}
-    <div className="vh-learning-controls">
+    <div className={view === 'reference' ? 'vh-learning-controls vh-learning-reference-controls' : 'vh-learning-controls'}>
       <label className="vh-learning-search"><span>{t('search')}</span><Input type="search" dir={i18n.dir()} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchHint')} /></label>
       <label className="vh-learning-level"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
@@ -251,8 +255,9 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           </ol>
         </section>)}
       </section> : null}
-      {shelves.length ? <div className="vh-learning-results">
+      {shelves.length || showWorkshopTools ? <div className="vh-learning-results">
       {showPath && <h2 className="vh-learning-supplementary">{t('supplementary')}</h2>}
+      {showWorkshopTools && <ToolGuide fa={lang === 'fa'} query={query} />}
       {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={text(group.category.title)}>
         {categoryId === 'all' && <h2>{text(group.category.title)}</h2>}
         <div>{group.items.map(item => row(item))}</div>

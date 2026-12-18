@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
+import { normalizeSearch } from '@core';
 import { usePersistentState } from '@/lib/lesson-state';
 
 const groups = [
@@ -42,6 +44,12 @@ const levels = [
   ['advanced', 'پیشرفته', 'Advanced'],
 ] as const;
 
+export function searchWorkshopTools(query: string) {
+  const needle = normalizeSearch(query).trim();
+  return guides.flat().filter(tool =>
+    normalizeSearch([tool.name, tool.fa, tool.en, tool.input, tool.output].join(' ')).includes(needle));
+}
+
 const comparisons = [
   {
     title: ['Python و Node.js', 'Python and Node.js'],
@@ -63,76 +71,83 @@ const comparisons = [
   },
 ];
 
-export function ToolGuide({ fa }: { fa: boolean }) {
+export function ToolGuide({ fa, query = '' }: { fa: boolean; query?: string }) {
   const titleId = useId();
   const [group, setGroup] = usePersistentState('tool-guide.group', 0);
   const [level, setLevel] = usePersistentState<'all' | 'beginner' | 'advanced'>('tool-guide.level', 'all');
-  const list = guides[group]?.filter(tool => level === 'all' || tool.level === level) ?? [];
+  const searching = Boolean(query.trim());
+  const list = searching ? searchWorkshopTools(query) :
+    guides[group]?.filter(tool => level === 'all' || tool.level === level) ?? [];
   const hidden = (guides[group]?.length ?? 0) - list.length;
-  return <section aria-labelledby={titleId} className="vh-learning-progress">
-    <div className="vh-learning-progress-copy w-full space-y-3">
-      <h2 id={titleId}>{fa ? 'برای کاری که می‌خواهی انجام بدهی' : 'Choose tools by what you want to do'}</h2>
-      <Link className="vh-link" to="/learning/workshop-tool-guide?view=reference">
-        {fa ? 'راهنمای تمرین چهارده ابزار' : 'Practice guide for fourteen tools'}
-      </Link>
-      <div role="group" aria-label={fa ? 'هدف تمرین' : 'Practice goal'} className="flex flex-wrap gap-2">
-        {groups.map(([persian, english], index) => (
-          <button type="button" key={english} aria-pressed={group === index}
-            className={'vh-button ' + (group === index ? 'vh-button-primary' : 'vh-button-secondary')}
-            onClick={() => setGroup(index)}>{fa ? persian : english}</button>
-        ))}
-      </div>
-      <div role="group" aria-label={fa ? 'سطح ابزار' : 'Tool level'} className="flex flex-wrap gap-2">
-        {levels.map(([value, persian, english]) => (
-          <button type="button" key={value} aria-pressed={level === value}
-            className={'vh-button ' + (level === value ? 'vh-button-primary' : 'vh-button-secondary')}
-            onClick={() => setLevel(value)}>{fa ? persian : english}</button>
-        ))}
-      </div>
-      <p role="status">
-        {fa ? `${list.length} ابزار در این گروه؛ ${hidden} ابزار اختیاری پنهان شد.` : `${list.length} tool(s) shown; ${hidden} optional tool(s) hidden.`}
-      </p>
-      <p className="text-sm text-muted">
-        {fa ? 'ابزارهای پیشرفته اختیاری‌اند؛ همهٔ ۲۴ درس با ابزار مبتدی و تمرین‌های محلی کامل می‌شوند.' : 'Advanced tools are optional; all 24 lessons work with beginner tools and local practices.'}
-      </p>
-      <ul className="divide-y divide-border">
+  return <section aria-labelledby={titleId} className="vh-learning-group">
+    <h2 id={titleId}>{fa ? 'برای کاری که می‌خواهی انجام بدهی' : 'Choose tools by what you want to do'}</h2>
+    <div>
+      {!searching && <header className="vh-tool-guide-controls">
+        <div role="group" aria-label={fa ? 'هدف تمرین' : 'Practice goal'} className="vh-learning-categories">
+          {groups.map(([persian, english], index) => (
+            <button type="button" key={english} aria-pressed={group === index}
+              onClick={() => setGroup(index)}>{fa ? persian : english}</button>
+          ))}
+        </div>
+        <div role="group" aria-label={fa ? 'سطح ابزار' : 'Tool level'} className="vh-learning-categories">
+          {levels.map(([value, persian, english]) => (
+            <button type="button" key={value} aria-pressed={level === value}
+              onClick={() => setLevel(value)}>{fa ? persian : english}</button>
+          ))}
+        </div>
+        <p role="status" className="text-sm text-muted">
+          {fa ? `${list.length} ابزار در این گروه؛ ${hidden} ابزار اختیاری پنهان شد.` : `${list.length} tool(s) shown; ${hidden} optional tool(s) hidden.`}
+        </p>
+        <p className="text-sm text-muted">
+          {fa ? 'ابزارهای پیشرفته اختیاری‌اند؛ همهٔ ۲۴ درس با ابزار مبتدی و تمرین‌های محلی کامل می‌شوند.' : 'Advanced tools are optional; all 24 lessons work with beginner tools and local practices.'}
+        </p>
+      </header>}
+      <ul className="m-0 list-none p-0">
         {list.map(tool => (
-          <li key={tool.name} className="space-y-1 py-2">
-            <Link className="vh-link font-semibold" to={'/learning/' + tool.path}><bdi>{tool.name}</bdi></Link>
-            <p className="text-sm text-muted">{fa ? tool.fa : tool.en}</p>
-            <p className="text-xs text-muted" dir={fa ? 'rtl' : 'ltr'}>
-              <span>{fa ? 'ورودی: ' : 'Input: '}<bdi>{tool.input}</bdi></span>
-              <span aria-hidden="true"> → </span>
-              <span>{fa ? 'خروجی: ' : 'Output: '}<bdi>{tool.output}</bdi></span>
-            </p>
+          <li key={tool.name} className="vh-learning-row vh-learning-reference-row">
+            <div className="vh-learning-row-copy">
+              <h3><Link to={'/learning/' + tool.path}><bdi>{tool.name}</bdi></Link></h3>
+              <p>{fa ? tool.fa : tool.en}</p>
+              <p dir={fa ? 'rtl' : 'ltr'}>
+                <span>{fa ? 'ورودی: ' : 'Input: '}<bdi>{tool.input}</bdi></span>
+                <span aria-hidden="true"> → </span>
+                <span>{fa ? 'خروجی: ' : 'Output: '}<bdi>{tool.output}</bdi></span>
+              </p>
+            </div>
+            <BookOpen size={17} aria-hidden="true" />
           </li>
         ))}
       </ul>
-      <h3 className="pt-2 font-semibold">{fa ? 'مقایسهٔ ابزارهای هم‌کارکرد' : 'Compare similar tools'}</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {comparisons.map(item => (
-          <div key={item.tools[0]} className="space-y-1">
-            <p className="font-semibold">{fa ? item.title[0] : item.title[1]}</p>
-            <table className="w-full text-xs">
-              <thead>
-                <tr>
-                  <th className="text-start">{fa ? 'معیار' : 'Criterion'}</th>
-                  {item.tools.map(tool => <th key={tool} className="text-start" dir="ltr">{tool}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {item.rows.map(row => (
-                  <tr key={fa ? row.fa[0] : row.en[0]}>
-                    <td>{(fa ? row.fa : row.en)[0]}</td>
-                    <td>{(fa ? row.fa : row.en)[1]}</td>
-                    <td>{(fa ? row.fa : row.en)[2]}</td>
+      {!searching && <div className="vh-tool-guide-comparison">
+        <h3 className="font-semibold">{fa ? 'مقایسهٔ ابزارهای هم‌کارکرد' : 'Compare similar tools'}</h3>
+        <div className="vh-tool-guide-tables">
+          {comparisons.map(item => (
+            <div key={item.tools[0]} className="min-w-0 space-y-1">
+              <p className="font-semibold">{fa ? item.title[0] : item.title[1]}</p>
+              <table>
+                <thead>
+                  <tr>
+                    <th className="text-start">{fa ? 'معیار' : 'Criterion'}</th>
+                    {item.tools.map(tool => <th key={tool} className="text-start" dir="ltr">{tool}</th>)}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
-      </div>
+                </thead>
+                <tbody>
+                  {item.rows.map(row => (
+                    <tr key={fa ? row.fa[0] : row.en[0]}>
+                      <td>{(fa ? row.fa : row.en)[0]}</td>
+                      <td>{(fa ? row.fa : row.en)[1]}</td>
+                      <td>{(fa ? row.fa : row.en)[2]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+        <Link className="vh-link" to="/learning/workshop-tool-guide?view=reference">
+          {fa ? 'راهنمای تمرین چهارده ابزار' : 'Practice guide for fourteen tools'}
+        </Link>
+      </div>}
     </div>
   </section>;
 }

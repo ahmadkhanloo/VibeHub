@@ -191,6 +191,38 @@ test('tool guide filters by level, shows examples and comparison and remembers t
   await expect(back.getByRole('button', { name: 'Beginner (essential)' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('reference catalog keeps the workshop tools in the same full-width list', async ({ page }) => {
+  await mockNative(page, 'ready', 'fa');
+  await page.goto('/learning?view=reference');
+  const guide = page.getByRole('region', { name: 'برای کاری که می‌خواهی انجام بدهی' });
+  const search = page.getByRole('searchbox');
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(guide).toBeVisible();
+    const layout = await guide.evaluate(section => {
+      const card = section.querySelector(':scope > div')!;
+      const controls = card.querySelector('header')!;
+      const list = card.querySelector('ul')!;
+      return {
+        cardWidth: card.clientWidth,
+        controlsWidth: controls.clientWidth,
+        listWidth: list.clientWidth,
+        cardOverflow: card.scrollWidth - card.clientWidth,
+      };
+    });
+    expect(layout.controlsWidth).toBe(layout.cardWidth);
+    expect(layout.listWidth).toBe(layout.cardWidth);
+    expect(layout.cardOverflow).toBeLessThanOrEqual(1);
+    expect((await search.boundingBox())!.y).toBeLessThan((await guide.boundingBox())!.y);
+  }
+  await search.fill('File Explorer');
+  await expect(guide.getByRole('link', { name: 'File Explorer' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'OpenCode Desktop' })).toHaveCount(0);
+  await search.fill('Playwright');
+  await expect(guide.getByRole('link', { name: 'Playwright', exact: true })).toBeVisible();
+  await expect(page.getByTestId('learning-row').filter({ hasText: 'Playwright' })).toHaveCount(0);
+});
+
 test('project tree finds data, the boundary table records error and preserved behaviour, and every lesson previews its result', async ({ page }) => {
   test.setTimeout(180000);
   await mockNative(page, 'ready', 'en');

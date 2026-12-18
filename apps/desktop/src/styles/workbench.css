@@ -248,6 +248,8 @@
 .vh-learning-library button:focus-visible,.vh-learning-library summary:focus-visible,.vh-learning-library select:focus-visible,.vh-learning-nav a:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}
 .vh-learning-home .vh-page-header{margin-bottom:0;}
 .vh-learning-controls{display:grid;gap:var(--s-3);max-inline-size:24rem;}
+.vh-learning-reference-controls{grid-template-columns:minmax(0,1fr) minmax(0,16rem);max-inline-size:none;align-items:end;}
+.vh-learning-reference-controls .vh-learning-search{width:100%;}
 @media(max-width:620px){.vh-learning-controls{grid-template-columns:minmax(0,1fr);}}
 .vh-learning-categories,.vh-news-filters{display:flex;flex-wrap:wrap;gap:7px;}
 .vh-learning-categories button,.vh-learning-filter,.vh-news-filters button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:7px 13px;border:1px solid var(--border);border-radius:var(--r-control);background:var(--surface);color:var(--muted);font-size:0.75rem;font-weight:var(--weight-strong);}
@@ -274,6 +276,12 @@
 .vh-learning-step-link:hover{border-color:var(--primary);}
 .vh-learning-step-link span{color:var(--muted);font-size:0.75rem;}
 .vh-learning-row.vh-learning-reference-row{grid-template-columns:minmax(0,1fr) auto;}
+.vh-tool-guide-controls,.vh-tool-guide-comparison{display:grid;gap:var(--s-3);padding:14px 17px;border-block-end:1px solid var(--border);}
+.vh-tool-guide-comparison{border-block-end:0;border-block-start:1px solid var(--border);}
+.vh-tool-guide-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--s-4);}
+.vh-tool-guide-tables table{width:100%;border-collapse:collapse;font-size:0.75rem;line-height:1.75;}
+.vh-tool-guide-tables th,.vh-tool-guide-tables td{text-align:start;padding:6px 8px;overflow-wrap:anywhere;border-block-end:1px solid var(--border);}
+.vh-tool-guide-tables th{background:var(--surface-alt);font-weight:var(--weight-strong);}
 .vh-learning-done{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-control);color:var(--muted);}
 .vh-learning-done:hover{background:var(--surface-alt);color:var(--text);}
 .vh-learning-done[aria-pressed='true']{color:var(--primary);}
