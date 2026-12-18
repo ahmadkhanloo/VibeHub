@@ -43,6 +43,8 @@
 
 在批准的练习环境中用另一浏览器查看静态页面，并记录下线方式。
 
+[VibeHub 在线示例](https://ahmadkhanloo.github.io/VibeHub/) 提供静态页面和数据索引链接。Pages 适合发布静态文件。请避免在站点中放置敏感数据或交易。撤下练习部署时，在 Settings → Pages 中打开站点网址旁的菜单，选择 Unpublish site。获授权的维护者之后可以重新部署。[使用限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)和[撤下发布的方法](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)。
+
 ## Vercel / Netlify
 
 在发布前比较构建目录、访问范围和费用，练习结束后移除预览。

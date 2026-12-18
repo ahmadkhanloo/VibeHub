@@ -62,6 +62,8 @@ Identify the entry file, destination, and visibility before a static release.
 
 **Check** — In an approved exercise environment, open the URL in a second browser and record how to remove the preview.
 
+The [live VibeHub example](https://ahmadkhanloo.github.io/VibeHub/) serves a static page and links to the data index. Pages is suitable for serving static files. Keep sensitive data and transactions out of the site. To take down a practice deployment, open Settings → Pages and choose Unpublish site from the menu next to the site URL. An authorized maintainer can deploy again later. [Limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) and [unpublishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site).
+
 ## Vercel / Netlify
 
 Compare build requirements, output folder, access, and cost for the same sample.

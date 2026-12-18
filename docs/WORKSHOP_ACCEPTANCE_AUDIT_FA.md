@@ -2,7 +2,7 @@
 
 تاریخ بررسی ۲۷ آذر ۱۴۰۵. «تکمیل» یعنی در سورس، آزمون اجراشده یا گزارش اجرای قبلی شاهدی برای معیار وجود دارد. «باز» شامل موارد جزئی، موارد وابسته به حساب یا هنرجو و موارد بدون شاهد کافی است. بررسی همهٔ ردیف‌ها به معنی اجرای دوبارهٔ همهٔ سناریوها نیست. ردیف‌های کنارگذاشته جدا شمرده شده‌اند.
 
-**206 تکمیل، 19 باز، 4 خارج از دامنه.**
+**208 تکمیل، 17 باز، 4 خارج از دامنه.**
 
 |ردیف|وضعیت|موضوع|شاهد یا معیار باز|
 |---|---|---|---|
@@ -49,7 +49,7 @@
 |41|تکمیل|درخواست قابل کپی|[آزمون برابری متن کپی‌شده با نمونهٔ فارسی و انگلیسی](../tests/ui/lesson-concepts.spec.ts)|
 |42|خارج از دامنه|پرامپت‌ساز مجزا|تصمیم صریح در سند برنامه|
 |43|تکمیل|معرفی و کاربرد|[نقشهٔ محیط و یک ویرایش واقعی با تفاوت فایل](../apps/desktop/src/features/learning/ConceptPanels.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|
-|44|باز|نصب و اجرا|نصب VibeHub تا بازشدن پنجره و رفع خطای شناسایی به ویندوز تمیز و نسخهٔ نصب‌شدهٔ برنامه نیاز دارد. شاهد لازم: اجرای واقعی روی دستگاه/ویندوز تمیز و ثبت نتیجهٔ رفع خطا.|
+|44|باز|نصب و اجرا|در ویندوز میزبان، VibeHub 0.5.2 نصب بود. آداپتور بومی شاخهٔ کارگاه عملیات launch عادی OpenCode را با ok=true و شناسهٔ فرایند برگرداند و پردازش دسکتاپ پنجره داشت. شناسایی خودکار و دستی فایل واقعی در ردیف ۲۱۹ ثبت شد. اجرای روی ویندوز تمیز باقی است.|
 |45|تکمیل|نقشهٔ محیط|[پنج نقطهٔ راهنمای پوشه، نشست، ورودی، مدل و تغییرات](../apps/desktop/src/features/learning/ConceptPanels.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|
 |46|تکمیل|انتخاب مدل|در OpenCode Desktop نصب‌شده با نسخهٔ فایل 1.1.1، فهرست مدل از پنجرهٔ نشست تازه باز شد و Nemotron 3.5 Lightning جای DeepSeek V4.1 Flash را در انتخاب‌گر گرفت. مدل انتخاب‌شده به درخواست آزمایشی در همان پنجره پاسخ داد.|
 |47|تکمیل|اتصال سرویس|[مسیر آماده و مسیر سفارشی با مقادیر نمایشی](../apps/desktop/src/features/learning/ConceptPanels.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|
@@ -67,7 +67,7 @@
 |59|تکمیل|دستورهای کاربردی|کاربرد و خروجی مشاهده‌شدهٔ models، run، session list و mcp list در OpenCode CLI نسخهٔ 2.6.3 در [راهنمای فارسی](tutorials/opencode/fa.md)، [انگلیسی](tutorials/opencode/en.md) و [چینی](tutorials/opencode/zh.md) ثبت شد. راهنما بررسی نسخهٔ نصب‌شده روی دستگاه کلاس را هم توضیح می‌دهد.|
 |60|تکمیل|تصویر در درخواست|OpenCode CLI تصویر ساختگی یک دایرهٔ قرمز روی زمینهٔ سفید را با گزینهٔ file دریافت کرد. مدل شکل و رنگ را درست تشخیص داد و فرمان با کد صفر پایان یافت.|
 |61|تکمیل|اسکیل در OpenCode|در CLI نسخهٔ 2.6.3، اسکیل محلی پروژه با ابزار skill بارگذاری شد و نشانگر اختصاصی را برگرداند. بعد از انتقال پوشهٔ اسکیل به خارج از مسیر کشف و شروع نشست تازه، ابزار خطا داد و مدل UNAVAILABLE برگرداند.|
-|62|باز|MCP در OpenCode|mcp add سرور فقط‌خواندنی را در opencode.json پروژهٔ موقت ثبت کرد. در CLI نسخهٔ 2.6.3، mcp list حتی با نمایهٔ موقت ایزوله و گزینهٔ رسمی disabled در هر دو حالت پیام No MCP servers configured داد. [مستندات MCP در OpenCode](https://opencode.ai/docs/mcp-servers/)|
+|62|باز|MCP در OpenCode|با پیکربندی پروژه‌ای و همچنین با سرور OpenCode مستقل روی loopback، نمایهٔ موقت و تنظیم محیط جدا، mcp list در هر دو حالت disabled پاسخ No MCP servers configured داد. ساختار ثبت پیکربندی در mcp.servers تأیید شد ولی اتصال و قطع موفق هنوز باز است. [مستندات](https://opencode.ai/docs/mcp-servers/)|
 |63|تکمیل|نسخهٔ ترمینال|OpenCode CLI 2.6.3 از خود پوشهٔ تمرینی اجرا شد، پاسخ واقعی گرفت و با کد صفر به ترمینال برگشت. بازخوانی نشست‌ها با session list جداگانه بررسی شد.|
 |64|تکمیل|عیب‌یابی|[بازبینی سه تغییر و چهار مسیر عیب‌یابی](../apps/desktop/src/features/learning/ReviewPractice.tsx)|
 |65|تکمیل|مدل چیست|[تمرین تفکیک مدل از برنامه و ارائه‌دهنده](../apps/desktop/src/features/learning/LessonPractices.tsx) و [آزمون](../tests/ui/lesson-practices.spec.ts)|
@@ -126,7 +126,7 @@
 |118|تکمیل|آزمون موقعیت|[رد حذف و ارسال کلید در تمرین مجوز](../apps/desktop/src/features/learning/WorkshopExercises.tsx)|
 |119|تکمیل|Git|[نمایش تفاوت همان فایل بین دو ثبت محلی](../apps/desktop/src/features/learning/LessonPractices.tsx) و [آزمون](../tests/ui/lesson-more-practices.spec.ts)|
 |120|تکمیل|GitHub|[نمایش ثبت روی مقصد پس از ارسال](../apps/desktop/src/features/learning/LessonPractices.tsx) و [آزمون](../tests/ui/lesson-more-practices.spec.ts)|
-|121|باز|GitHub Desktop|[تصویر رسمی انتخاب فایل](../content/learning/articles/git-first-commit/fa.md) اضافه شد. ثبت و مشاهدهٔ تاریخچه در GitHub Desktop واقعی به نصب برنامه و حساب/مخزن نیاز دارد؛ شاهد لازم: اجرای واقعی در همان دستگاه.|
+|121|باز|GitHub Desktop|نصب رسمی نسخهٔ 4.0.1 با WinGet آغاز شد ولی دریافت از Delivery Optimization پیش نرفت. اجرای مستقیم نصب‌کننده توسط سیاست ابزار رد شد. ثبت و مشاهدهٔ تاریخچه در رابط برنامه هنوز انجام نشده است.|
 |122|تکمیل|بازگشت گرافیکی|[برگرداندن نسخهٔ قبل در کپی جدا با حفظ کار فعلی](../apps/desktop/src/features/learning/LessonPractices.tsx) و [آزمون](../tests/ui/lesson-more-practices.spec.ts)|
 |123|تکمیل|Branch|[دو شاخه و نقطهٔ اتصال روی خط زمان](../apps/desktop/src/features/learning/LessonPractices.tsx)|
 |124|تکمیل|نسخه‌گذاری|[رفع خطای سازگار از ۱٫۲٫۰ به ۱٫۲٫۱](../apps/desktop/src/features/learning/LessonPractices.tsx)|
@@ -183,13 +183,13 @@
 |175|باز|OpenCode Desktop|در نسخهٔ نصب‌شده، پروژهٔ تمرینی انتخاب و یک نشست تازه با Nemotron 3.5 Lightning اجرا شد. پاسخ DESKTOP_WORKSHOP_OK در پنجره دیده شد. تغییر کوچک و اجرای تمرین‌های OC01 تا OC10 هنوز کامل بررسی نشده‌اند.|
 |176|تکمیل|File Explorer|[عکس واقعی نام و پسوند و دستور تهیهٔ کپی](../content/learning/articles/files-and-projects/fa.md)|
 |177|تکمیل|VS Code|در ۲۷ آذر ۱۴۰۵، VS Code 1.151.0 با نمایهٔ موقت و افزونه‌های غیرفعال، پوشهٔ تمرینی و فایل index.html را باز کرد. عنوان پنجره index.html - project - Visual Studio Code بود و هش فایل قبل و بعد یکسان ماند.|
-|178|باز|GitHub Desktop|[تصویر رسمی انتخاب فایل](../content/learning/articles/git-first-commit/fa.md) اضافه شد. ثبت و مشاهدهٔ تاریخچه در GitHub Desktop واقعی به نصب برنامه و مخزن نیاز دارد؛ شاهد لازم: اجرای واقعی در دستگاه کلاس.|
+|178|باز|GitHub Desktop|تلاش نصب در ردیف ۱۲۱ ثبت شد. برنامه در دستگاه فعلی برای آزمون رابط در دسترس نبود. ثبت یک فایل و مشاهدهٔ تاریخچه همچنان باقی است.|
 |179|تکمیل|Chrome و Edge DevTools|[بازپخش خطای Console، اصلاح و بازخوانی در تمرین محلی](../apps/desktop/src/features/learning/LessonPractices.tsx) با [آزمون](../tests/ui/lesson-concepts.spec.ts) و [تصویر رسمی Console](../content/learning/articles/debugging-with-agent/fa.md)|
 |180|تکمیل|Python|[بررسی نسخهٔ Python و پردازش فایل دادهٔ ساختگی با ماندهٔ ۷۵۰](../scripts/verify-workshop-local-tools.py) و [راهنمای ابزار](../content/learning/articles/workshop-tool-guide/fa.md)|
 |181|تکمیل|Node.js و npm|[معرفی package.json و تفکیک Node.js از npm](../apps/desktop/src/features/learning/ConceptPanels.tsx) با [آزمون](../tests/ui/lesson-concepts.spec.ts) و [اجرای Node روی فایل نمونه](../scripts/verify-workshop-local-tools.py)|
 |182|تکمیل|PowerShell|[مسیر، فهرست و توقف اجرای نمونه در تمرین ترمینال](../apps/desktop/src/features/learning/LessonPractices.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|
 |183|تکمیل|SQLite|[فهرست فایل و پرس‌وجوی ۲ ردیف SQLite با جمع ۳۰](../scripts/verify-workshop-local-tools.py)|
-|184|باز|GitHub Pages|در مخزن VibeHub، API رسمی Pages با حساب موجود پاسخ داد و نوع انتشار workflow بود. برای تمرین مستقل انتشار و حذف یک سایت آزمایشی، مخزن یا محیط مقصد مجاز لازم است.|
+|184|تکمیل|GitHub Pages|صفحهٔ ایستای زندهٔ VibeHub و عنوان آن در Edge و Chrome واقعی تأیید شد. محدودیت‌های میزبانی و روش Unpublish site در راهنمای ابزار سه‌زبانه ثبت شدند. این معیار روش حذف انتشار را می‌خواهد؛ سایت عملیاتی VibeHub منتشر باقی ماند.|
 |185|باز|Vercel و Netlify|در دستگاه فعلی CLI هر دو سرویس و متغیرهای توکن آن‌ها در دسترس نبودند. انتشار آزمایشی و کنترل دسترسی و حذف نسخه در حساب‌های واقعی باقی است.|
 |186|تکمیل|Ollama|بستهٔ رسمی Linux نسخهٔ 0.40.24 در WSL و مسیر موقت اجرا شد. مدل smollm2:135m با دو رشتهٔ CPU پاسخ درست ۴۵ را در حدود ۱٫۰۱ ثانیه تولید کرد. ollama ps مصرف ۳۸۳ MB و اجرای ۱۰۰٪ CPU را نشان داد. پس از ollama stop smollm2:135m فهرست مدل‌های فعال خالی شد و سرویس موقت نیز پایان یافت. [راهنمای رسمی](https://docs.ollama.com/docker)|
 |187|باز|Supabase و Firebase|در دستگاه فعلی CLI هر دو سرویس و متغیرهای توکن آن‌ها در دسترس نبودند. ثبت و خواندن رکورد آزمایشی و آزمون قواعد دسترسی در پروژه‌های مجاز هر دو سرویس باقی است.|
@@ -224,7 +224,7 @@
 |216|تکمیل|حالت ساده|[پیش‌نمایش، حالت کارگاه، آمادگی و مقصد تحویل](../tests/ui/workshop.spec.ts)|
 |217|تکمیل|هماهنگی مسیر دوروزه|[پیش‌نمایش، حالت کارگاه، آمادگی و مقصد تحویل](../tests/ui/workshop.spec.ts)|
 |218|تکمیل|آمادگی پیش از کلاس|[پیش‌نمایش، حالت کارگاه، آمادگی و مقصد تحویل](../tests/ui/workshop.spec.ts)|
-|219|باز|شناسایی OpenCode|اسکن نصب و انتخاب مسیر دستی OpenCode باید جداگانه آزموده شوند؛ آزمون‌های محلی شناسایی/انتخاب پوشه وجود دارند اما وابسته به نصب واقعی OpenCode روی ویندوز تمیز هستند. شاهد لازم: اجرای اسکن و انتخاب دستی روی دستگاه واقعی و ثبت نتیجه.|
+|219|تکمیل|شناسایی OpenCode|روی همین ویندوز، عملیات detect در آداپتور بومی فایل اجرایی واقعی نصب OpenCode را خودکار یافت. در نمایهٔ موقت جدا، عملیات app-path همان فایل واقعی را پذیرفت و detect مسیر دستی ذخیره‌شده را بازگرداند. آزمون شناسایی برنامه روی ویندوز تمیز همچنان در ردیف ۴۴ باز است.|
 |220|تکمیل|پاسخ واقعی مدل|در ۲۷ آذر ۱۴۰۵، پاسخ فقط‌خواندنی VIBEHUB_READINESS_OK با DeepSeek V4.1 Flash در OpenCode CLI 2.6.3 پس از ۸٫۳ ثانیه دریافت شد و فایل تمرینی ثابت ماند. سپس دریافت پاسخ در مسیر آمادگی کارگاه شاخهٔ جاری در مرورگر، بدون جایگزین‌کردن backend با mock، به‌صورت دستی تأیید شد. تأیید پس از بازخوانی برقرار بود و شمارندهٔ درس‌ها صفر از هشت ماند.|
 |221|تکمیل|وابستگی هر تمرین|[فیلتر ابزارهای اختیاری و اشاره به کامل‌شدن ۲۴ درس با ابزار مبتدی](../apps/desktop/src/features/learning/ToolGuide.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|
 |222|تکمیل|رفع کمبود|[راهنمای کنار مورد ناموفق و دکمهٔ بررسی دوباره](../apps/desktop/src/features/learning/ConceptPanels.tsx) و [آزمون](../tests/ui/lesson-concepts.spec.ts)|

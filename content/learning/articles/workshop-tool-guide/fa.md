@@ -62,6 +62,8 @@
 
 **نشانهٔ موفقیت** — در محیط آموزشی تأییدشده، نشانی را در مرورگر دوم باز کن و مسیر جمع‌کردن پیش‌نمایش را ثبت کن.
 
+[نمونهٔ زندهٔ VibeHub](https://ahmadkhanloo.github.io/VibeHub/) یک صفحهٔ ایستا و پیوند فهرست داده دارد. Pages برای نمایش فایل‌های ایستا مناسب است. دادهٔ حساس و تراکنش‌ها را در آن قرار نده. برای برداشتن نسخهٔ آزمایشی، در Settings → Pages از منوی کنار نشانی سایت، Unpublish site را انتخاب کن. مالک یا نگهدارندهٔ مجاز می‌تواند بعداً دوباره منتشر کند. [محدودیت‌ها](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) و [روش برداشتن انتشار](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site).
+
 ## Vercel / Netlify
 
 برای نمونهٔ یکسان، نیاز ساخت، پوشهٔ خروجی، دسترسی و هزینه را با حساب کلاس مقایسه کن.
