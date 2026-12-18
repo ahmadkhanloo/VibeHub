@@ -21,6 +21,7 @@ export const helperInstall: Record<string, { source: string; command?: string; p
   figma: { source: 'https://github.com/openai/plugins/blob/main/plugins/figma/README.md', hostCommand: '/plugins' },
   'openai-developers': { source: 'https://developers.openai.com/learn/developers-codex-plugin', hostCommand: '/plugins' },
   'emil-skills': { source: 'https://github.com/emilkowalski/skills#install', command: 'npx skills@latest add emilkowalski/skills -g' },
+  'ui-research': { source: 'https://aiforui.dev/skills/ui-research', command: 'npx skills@latest add emilkowalski/skills --skill ui-research' },
 };
 
 for (const id of ['frontend-design', 'webapp-testing', 'pdf', 'docx', 'xlsx', 'pptx', 'skill-creator']) {

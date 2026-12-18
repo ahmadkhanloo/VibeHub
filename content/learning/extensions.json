@@ -701,6 +701,44 @@
     }
   },
   {
+    "id": "ui-research",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 16,
+    "name": "UI Research",
+    "kind": "skill",
+    "source": "https://aiforui.dev/skills/ui-research",
+    "checked": "2026-12-19",
+    "summary": {
+      "fa": "پیش از ساخت یک بخش رابط، چهار تا شش محصول مشابه را بررسی می‌کند و یک توصیهٔ قابل ساخت به‌همراه پرامپت تحویل می‌دهد.",
+      "en": "Researches how leading products solve a UI problem and turns it into one build recommendation plus a handoff prompt."
+    },
+    "compatibility": {
+      "fa": "ایجنت‌های پشتیبانی‌شده توسط skills CLI و Claude Code.",
+      "en": "Agents supported by the skills CLI and Claude Code."
+    },
+    "prerequisites": {
+      "fa": "Node.js نسخهٔ 22.20 یا بالاتر و npm برای اجرای npx.",
+      "en": "Node.js 22.20 or newer and npm for npx."
+    },
+    "install": {
+      "fa": "دستور نصب را در پوشهٔ پروژه اجرا کنید و ایجنت مقصد را انتخاب کنید. این دستور فقط اسکیل ui-research را از مجموعهٔ Emil Kowalski نصب می‌کند.",
+      "en": "Run the installation command in your project and select the target agent. It installs only the ui-research skill from the Emil Kowalski collection."
+    },
+    "use": {
+      "fa": "با دستور /ui-research مسئلهٔ رابط را توصیف کنید؛ مثلاً «منوی فرمان چگونه تصمیم می‌گیرد چه چیزی را نشان دهد؟» یا درخواست پرامپت تحویل برای ایجنت دیگر.",
+      "en": "Invoke /ui-research with the UI problem, for example how command menus decide what to show, or ask it to write a handoff prompt for another agent."
+    },
+    "remove": {
+      "fa": "پوشهٔ اسکیل را از مسیر نصب میزبان حذف کنید.",
+      "en": "Remove the skill folder from the host installation location."
+    },
+    "troubleshoot": {
+      "fa": "دستور /ui-research اگر دیده نشد، Node.js، انتخاب ایجنت در نصب و مسیر اسکیل‌ها را بررسی و نشست تازه باز کنید.",
+      "en": "If /ui-research is missing, check Node.js, the agent selected during install and the skill path, then start a new session."
+    }
+  },
+  {
     "id": "mattpocock-skills",
     "topic": "extensions",
     "level": "beginner",
