@@ -34,7 +34,7 @@ const names = {
 const notes = {
   tasks: ['برای تمرین افزودن کار، تیک زدن و بازگشت تغییر در همین پیش‌نمایش.', 'Practice adding a task, ticking it and undoing the change in this preview.'],
   calculator: ['برای تمرین جمع، تفریق و پیام تقسیم بر صفر.', 'Practice addition, subtraction and the divide-by-zero message.'],
-  expenses: ['برای تمرین ثبت مبلغ به تومان و ماندگاری پس از بازخوانی.', 'Practice saving a toman amount and keeping it after reload.'],
+  expenses: ['مبلغ را به تومان وارد کن و جمع را ببین. ماندگاری بعد از بازخوانی را در نسخهٔ دانلودی امتحان کن.', 'Enter a toman amount and see the total. Test persistence after reloading the downloaded sample.'],
   'study-planner': ['برای تمرین ثبت بازهٔ مطالعه و مقایسهٔ زمان شروع و پایان.', 'Practice saving a study slot and comparing start and end times.'],
   habits: ['برای تمرین علامت‌زدن روز و دیدن فهرست روزهای ثبت‌شده.', 'Practice marking a day and viewing the recorded days.'],
   memory: ['بازی حافظه برای تمرین جفت‌کردن کارت‌ها و شمردن حرکت‌ها.', 'A memory game to practice matching cards and counting moves.'],

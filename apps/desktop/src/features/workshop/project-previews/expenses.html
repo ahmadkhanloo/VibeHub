@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><!-- workshop-theme --><main dir="rtl"><h1>هزینه‌ها</h1>
-<form><input type="number" min="0" step="any" required><button>+</button></form><output>0</output></main>
+<form><label for="amount">مبلغ (تومان)</label><input id="amount" type="number" min="0" step="any" required><button>افزودن هزینه</button></form><output aria-label="جمع هزینه‌ها">0</output></main>
 <script>
 const storageKey = 'vibehub-workshop-expenses-total';
 const out = document.querySelector('output');

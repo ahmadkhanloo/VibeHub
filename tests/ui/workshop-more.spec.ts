@@ -24,6 +24,17 @@ test('workshop preview accepts a direct preview link for a game', async ({ page 
   await expect(previews).toContainText('بازی حافظه برای تمرین جفت‌کردن کارت‌ها');
 });
 
+test('expense preview labels the amount and explains where to test persistence', async ({ page }) => {
+  await mockNative(page, 'ready', 'fa');
+  await page.goto('/workshop?preview=expenses');
+  const previews = page.getByRole('region', { name: 'نمونه‌های تعاملی کارگاه' });
+  await expect(previews).toContainText('ماندگاری بعد از بازخوانی را در نسخهٔ دانلودی امتحان کن');
+  const example = previews.frameLocator('iframe');
+  await example.getByLabel('مبلغ (تومان)').fill('120');
+  await example.getByRole('button', { name: 'افزودن هزینه' }).click();
+  await expect(example.getByLabel('جمع هزینه‌ها')).toHaveText('120');
+});
+
 test('instructor view states its fictional data, hides the answer and enlarges text', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/workshop');
