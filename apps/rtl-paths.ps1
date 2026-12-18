@@ -68,7 +68,7 @@ function Get-RtlExecutable([string]$Id, [string]$AdapterDir) {
     'qoder' { @('Qoder.exe', 'Qoder IDE.exe') }
     'deepseek-harness' { @('DeepSeek Harness.exe') }
     'antigravity' { @('Antigravity.exe') }
-    'opencode' { @('OpenCode.exe') }
+    'opencode' { @('opencode-desktop.exe', 'OpenCode.exe') }
     'cursor' { @('Cursor.exe') }
     'claude-desktop' { @('Claude.exe') }
     'minimax-code' { @('MiniMax Code.exe') }

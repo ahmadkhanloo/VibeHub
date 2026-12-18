@@ -703,5 +703,29 @@
     "width": 1456,
     "height": 322,
     "sourceVersion": null
+  },
+  {
+    "id": "workshop-expenses-preview",
+    "file": "screenshots/workshop-expenses-preview.webp",
+    "sourcePage": "https://github.com/ahmadkhanloo/VibeHub",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 896,
+    "height": 741,
+    "sourceVersion": null,
+    "captureDescription": "VibeHub browser-mode capture of the workshop in-app preview for the offline expenses project after entering 20000 and pressing +; the total shows 20000."
+  },
+  {
+    "id": "workshop-context-practice",
+    "file": "screenshots/workshop-context-practice.webp",
+    "sourcePage": "https://github.com/ahmadkhanloo/VibeHub",
+    "sourceImage": null,
+    "retrievedAt": "2026-12-18",
+    "kind": "local-screenshot",
+    "width": 738,
+    "height": 221,
+    "sourceVersion": null,
+    "captureDescription": "VibeHub browser-mode capture of the Persian context-window practice after three added files; the practice limit warning is visible."
   }
 ]

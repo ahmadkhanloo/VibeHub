@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { usePersistentState } from '@/lib/lesson-state';
 
 const groups = [
   ['شروع کارگاه', 'Start the workshop'],
@@ -9,34 +10,65 @@ const groups = [
 ] as const;
 
 // Each entry leads to a local lesson, even when the tool itself requires a
-// separate installation or service account.
+// separate installation or service account. Every entry shows a small input
+// and output so a beginner can picture the result before opening the tool.
 const guides = [
   [
-    ['OpenCode Desktop', 'پوشهٔ تمرین را باز کن و پیش از ویرایش یک پاسخ آزمایشی بگیر.', 'Open the practice folder and get a read-only reply before editing.', 'desktop-agent-basics'],
-    ['File Explorer', 'پسوند فایل‌ها را ببین و یک کپی تمرینی بساز.', 'Show filename extensions and make a practice copy.', 'files-and-projects'],
-    ['Edge یا Chrome', 'صفحهٔ محلی را باز کن و یک کار به فهرست اضافه کن.', 'Open the local page and add a task.', 'first-project'],
-    ['مدل کلاس / Class model', 'پیش از اتصال، حساب، سهمیه و هزینه را بررسی کن. نیاز به کلید به سرویس بستگی دارد.', 'Check the account, quota, and cost before connecting. Key requirements depend on the provider.', 'external-model-api'],
+    { name: 'OpenCode Desktop', fa: 'پوشهٔ تمرین را باز کن و پیش از ویرایش یک پاسخ آزمایشی بگیر.', en: 'Open the practice folder and get a read-only reply before editing.', path: 'desktop-agent-basics', level: 'beginner', input: 'این پوشه چیست؟', output: 'سه فایل بدون تغییر' },
+    { name: 'File Explorer', fa: 'پسوند فایل‌ها را ببین و یک کپی تمرینی بساز.', en: 'Show filename extensions and make a practice copy.', path: 'files-and-projects', level: 'beginner', input: 'index.html', output: 'index.html + index copy.html' },
+    { name: 'Edge یا Chrome', fa: 'صفحهٔ محلی را باز کن و یک کار به فهرست اضافه کن.', en: 'Open the local page and add a task.', path: 'first-project', level: 'beginner', input: 'خرید نان', output: 'فهرست دو کاره' },
+    { name: 'مدل کلاس / Class model', fa: 'پیش از اتصال، حساب، سهمیه و هزینه را بررسی کن. نیاز به کلید به سرویس بستگی دارد.', en: 'Check the account, quota, and cost before connecting. Key requirements depend on the provider.', path: 'external-model-api', level: 'beginner', input: 'مدل و کلید', output: 'پاسخ آزمایشی' },
   ],
   [
-    ['Browser Console', 'اگر صفحه باز می‌شود ولی دکمه کار نمی‌کند، اولین خطا را پیدا کن.', 'If the page opens but a button fails, find the first browser error.', 'debugging-with-agent'],
-    ['PowerShell', 'پوشهٔ جاری و فایل‌ها را بدون تغییر دادنشان بررسی کن.', 'Check the current folder and list its files without editing them.', 'cli-basics'],
-    ['Playwright', 'بعد از یادگیری آزمون دستی، رفتار مرورگر را دوباره و خودکار بررسی کن.', 'After manual testing, automate a repeatable browser check.', 'playwright?view=reference'],
+    { name: 'Browser Console', fa: 'اگر صفحه باز می‌شود ولی دکمه کار نمی‌کند، اولین خطا را پیدا کن.', en: 'If the page opens but a button fails, find the first browser error.', path: 'debugging-with-agent', level: 'beginner', input: 'app.js:12', output: 'Uncaught ReferenceError' },
+    { name: 'PowerShell', fa: 'پوشهٔ جاری و فایل‌ها را بدون تغییر دادنشان بررسی کن.', en: 'Check the current folder and list its files without editing them.', path: 'cli-basics', level: 'beginner', input: 'dir', output: 'فهرست فایل‌ها' },
+    { name: 'Playwright', fa: 'بعد از یادگیری آزمون دستی، رفتار مرورگر را دوباره و خودکار بررسی کن.', en: 'After manual testing, automate a repeatable browser check.', path: 'playwright?view=reference', level: 'advanced', input: 'کلیک روی محاسبه', output: 'خروجی ۱۵' },
   ],
   [
-    ['Git', 'دو نسخهٔ محلی از یک فایل تمرینی ثبت و مقایسه کن.', 'Save and compare two local versions of a practice file.', 'git-first-commit'],
-    ['GitHub', 'مقصد و فایل‌های ارسالی را پیش از اشتراک بررسی کن. ارسال به حساب نیاز دارد.', 'Check the remote destination and files before sharing. Pushing requires an account.', 'git-agent-github'],
-    ['انتشار وب / Web publishing', 'قبل از انتخاب سرویس انتشار، برنامه را محلی اجرا کن.', 'Run the project locally before picking a hosting provider.', 'config-deploy'],
+    { name: 'Git', fa: 'دو نسخهٔ محلی از یک فایل تمرینی ثبت و مقایسه کن.', en: 'Save and compare two local versions of a practice file.', path: 'git-first-commit', level: 'beginner', input: 'total = 0', output: 'diff یک خطی' },
+    { name: 'GitHub', fa: 'مقصد و فایل‌های ارسالی را پیش از اشتراک بررسی کن. ارسال به حساب نیاز دارد.', en: 'Check the remote destination and files before sharing. Pushing requires an account.', path: 'git-agent-github', level: 'advanced', input: 'git push', output: 'origin/main به‌روز' },
+    { name: 'انتشار وب / Web publishing', fa: 'قبل از انتخاب سرویس انتشار، برنامه را محلی اجرا کن.', en: 'Run the project locally before picking a hosting provider.', path: 'config-deploy', level: 'advanced', input: 'پیش‌نمایش محلی', output: 'نشانی عمومی' },
   ],
   [
-    ['اسکیل / Skill', 'بعد از چند تمرین، یک دستورالعمل تکرارشونده را به اسکیل تبدیل کن.', 'Turn a repeatable workflow into a skill after a few exercises.', 'skill-basics'],
-    ['Python', 'برای شناخت ورودی و خروجی، مثال بودجه را بررسی کن. اجرای کد به Python نیاز دارد.', 'Use the budget example to understand inputs and outputs. Running it requires Python.', 'programming-basics'],
-    ['API', 'فرق ابزار، ارائه‌دهنده و مدل را از روی یک اتصال نمونه ببین.', 'Use a sample connection to distinguish the tool, provider, and model.', 'external-model-api'],
+    { name: 'اسکیل / Skill', fa: 'بعد از چند تمرین، یک دستورالعمل تکرارشونده را به اسکیل تبدیل کن.', en: 'Turn a repeatable workflow into a skill after a few exercises.', path: 'skill-basics', level: 'advanced', input: 'بازبینی فرم', output: 'دستورالعمل تکرارشدنی' },
+    { name: 'Python', fa: 'برای شناخت ورودی و خروجی، مثال بودجه را بررسی کن. اجرای کد به Python نیاز دارد.', en: 'Use the budget example to understand inputs and outputs. Running it requires Python.', path: 'programming-basics', level: 'advanced', input: '8, 5', output: '3' },
+    { name: 'API', fa: 'فرق ابزار، ارائه‌دهنده و مدل را از روی یک اتصال نمونه ببین.', en: 'Use a sample connection to distinguish the tool, provider, and model.', path: 'external-model-api', level: 'advanced', input: 'درخواست با کلید', output: 'پاسخ ۲۰۰' },
   ],
 ] as const;
 
+const levels = [
+  ['all', 'همه', 'All'],
+  ['beginner', 'مبتدی (ضروری)', 'Beginner (essential)'],
+  ['advanced', 'پیشرفته', 'Advanced'],
+] as const;
+
+const comparisons = [
+  {
+    title: ['Python و Node.js', 'Python and Node.js'],
+    tools: ['Python', 'Node.js'],
+    rows: [
+      { fa: ['نصب', 'ابزار سیستمی', 'همراه Node'], en: ['Install', 'System tool', 'Comes with Node'] },
+      { fa: ['مدیر بسته', 'pip', 'npm'], en: ['Package manager', 'pip', 'npm'] },
+      { fa: ['مناسب برای', 'داده و اسکریپت', 'وب و ابزار خط فرمان'], en: ['Best for', 'Data and scripts', 'Web and command-line tools'] },
+    ],
+  },
+  {
+    title: ['Git و GitHub', 'Git and GitHub'],
+    tools: ['Git', 'GitHub'],
+    rows: [
+      { fa: ['محل اجرا', 'روی رایانه', 'سرویس آنلاین'], en: ['Where it runs', 'On your computer', 'Online service'] },
+      { fa: ['حساب لازم', 'ندارد', 'دارد'], en: ['Account needed', 'No', 'Yes'] },
+      { fa: ['خروجی', 'ثبت محلی', 'مقصد مشترک'], en: ['Result', 'Local commit', 'Shared remote'] },
+    ],
+  },
+];
+
 export function ToolGuide({ fa }: { fa: boolean }) {
   const titleId = useId();
-  const [group, setGroup] = useState(0);
+  const [group, setGroup] = usePersistentState('tool-guide.group', 0);
+  const [level, setLevel] = usePersistentState<'all' | 'beginner' | 'advanced'>('tool-guide.level', 'all');
+  const list = guides[group]?.filter(tool => level === 'all' || tool.level === level) ?? [];
+  const hidden = (guides[group]?.length ?? 0) - list.length;
   return <section aria-labelledby={titleId} className="vh-learning-progress">
     <div className="vh-learning-progress-copy w-full space-y-3">
       <h2 id={titleId}>{fa ? 'برای کاری که می‌خواهی انجام بدهی' : 'Choose tools by what you want to do'}</h2>
@@ -50,14 +82,57 @@ export function ToolGuide({ fa }: { fa: boolean }) {
             onClick={() => setGroup(index)}>{fa ? persian : english}</button>
         ))}
       </div>
+      <div role="group" aria-label={fa ? 'سطح ابزار' : 'Tool level'} className="flex flex-wrap gap-2">
+        {levels.map(([value, persian, english]) => (
+          <button type="button" key={value} aria-pressed={level === value}
+            className={'vh-button ' + (level === value ? 'vh-button-primary' : 'vh-button-secondary')}
+            onClick={() => setLevel(value)}>{fa ? persian : english}</button>
+        ))}
+      </div>
+      <p role="status">
+        {fa ? `${list.length} ابزار در این گروه؛ ${hidden} ابزار اختیاری پنهان شد.` : `${list.length} tool(s) shown; ${hidden} optional tool(s) hidden.`}
+      </p>
+      <p className="text-sm text-muted">
+        {fa ? 'ابزارهای پیشرفته اختیاری‌اند؛ همهٔ ۲۴ درس با ابزار مبتدی و تمرین‌های محلی کامل می‌شوند.' : 'Advanced tools are optional; all 24 lessons work with beginner tools and local practices.'}
+      </p>
       <ul className="divide-y divide-border">
-        {guides[group]?.map(([name, persian, english, path]) => (
-          <li key={name} className="py-2">
-            <Link className="vh-link font-semibold" to={'/learning/' + path}><bdi>{name}</bdi></Link>
-            <p className="text-sm text-muted">{fa ? persian : english}</p>
+        {list.map(tool => (
+          <li key={tool.name} className="space-y-1 py-2">
+            <Link className="vh-link font-semibold" to={'/learning/' + tool.path}><bdi>{tool.name}</bdi></Link>
+            <p className="text-sm text-muted">{fa ? tool.fa : tool.en}</p>
+            <p className="text-xs text-muted" dir={fa ? 'rtl' : 'ltr'}>
+              <span>{fa ? 'ورودی: ' : 'Input: '}<bdi>{tool.input}</bdi></span>
+              <span aria-hidden="true"> → </span>
+              <span>{fa ? 'خروجی: ' : 'Output: '}<bdi>{tool.output}</bdi></span>
+            </p>
           </li>
         ))}
       </ul>
+      <h3 className="pt-2 font-semibold">{fa ? 'مقایسهٔ ابزارهای هم‌کارکرد' : 'Compare similar tools'}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {comparisons.map(item => (
+          <div key={item.tools[0]} className="space-y-1">
+            <p className="font-semibold">{fa ? item.title[0] : item.title[1]}</p>
+            <table className="w-full text-xs">
+              <thead>
+                <tr>
+                  <th className="text-start">{fa ? 'معیار' : 'Criterion'}</th>
+                  {item.tools.map(tool => <th key={tool} className="text-start" dir="ltr">{tool}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {item.rows.map(row => (
+                  <tr key={fa ? row.fa[0] : row.en[0]}>
+                    <td>{(fa ? row.fa : row.en)[0]}</td>
+                    <td>{(fa ? row.fa : row.en)[1]}</td>
+                    <td>{(fa ? row.fa : row.en)[2]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
     </div>
   </section>;
 }

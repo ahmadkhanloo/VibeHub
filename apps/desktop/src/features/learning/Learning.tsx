@@ -24,6 +24,9 @@ import { FileExtensions, WebLayers } from './WebLayers';
 import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
 import { ReviewPractice } from './ReviewPractice';
 import { ToolGuide } from './ToolGuide';
+import { LessonBrief } from './LessonBrief';
+import { lessonPracticeFor, ContextPractice, SecurityPractice, FixPractice, SessionPractice, SafetyPractice, GitComparePractice, TreePractice, RecordPractice, AddressPractice } from './LessonPractices';
+import { ProjectJourney, SoftwareTypes, ChatVsAssistant, RunMethods, EnvironmentMap, RuntimeRows, ClickPath, ServerMap, SetupFacts, McpMap, FailureHelp, LessonDiagram, ConnectionPaths, MaintenancePractice, GuidePoints } from './ConceptPanels';
 
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
@@ -110,7 +113,20 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{t('stepPosition', {
         step: formatNumber.format(step + 1), total: formatNumber.format(path.length),
       })}</p>}
+      {!embeddedArticleId && step >= 0 && <details className="rounded-xl border border-border bg-surface px-4 py-2">
+        <summary className="min-h-8 cursor-pointer font-semibold">{lang === 'fa' ? 'فهرست درس‌ها' : 'Course lessons'}</summary>
+        <ol className="vh-course-steps mt-2 sm:grid-cols-2">
+          {path.map((lesson, index) => <li key={lesson.id}>
+            <Link aria-current={lesson.id === article.id ? 'page' : undefined}
+              className="vh-course-lesson-link" to={articleLink(lesson)}>
+              <span aria-hidden="true">{formatNumber.format(index + 1)}</span>{text(lesson.title)}
+            </Link>
+          </li>)}
+        </ol>
+      </details>}
       {embeddedArticleId ? <header><h2 className="text-xl font-bold">{text(article.title)}</h2><p className="text-sm text-muted">{text(article.summary)}</p></header> : <PageHeader title={text(article.title)} description={text(article.summary)} />}
+      {!embeddedArticleId && step >= 0 && <LessonBrief id={article.id} fa={lang === 'fa'} position={step + 1} total={path.length}
+        nextTitle={path[step + 1] ? text(path[step + 1]!.title) : undefined} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
@@ -121,9 +137,37 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
         {body && article.id === 'prompt-basics' && <PromptComparison fa={lang === 'fa'} />}
         {body && article.id === 'safe-agent-use' && <PermissionPractice fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <SecurityPractice fa={lang === 'fa'} />}
         {body && article.id === 'model-cost-context' && <ModelCostPractice fa={lang === 'fa'} />}
+        {body && article.id === 'model-cost-context' && <ContextPractice fa={lang === 'fa'} />}
+        {body && article.id === 'files-and-projects' && <TreePractice fa={lang === 'fa'} />}
+        {body && article.id === 'data-storage' && <RecordPractice fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <AddressPractice fa={lang === 'fa'} />}
         {body && article.id === 'data-storage' && <StoragePractice fa={lang === 'fa'} />}
         {body && article.id === 'code-review' && <ReviewPractice fa={lang === 'fa'} />}
+        {body && lessonPracticeFor(article.id, lang === 'fa')}
+        {body && article.id === 'prompt-basics' && <SessionPractice fa={lang === 'fa'} />}
+        {body && article.id === 'debugging-with-agent' && <FixPractice fa={lang === 'fa'} />}
+        {body && article.id === 'testing-basics' && <FixPractice fa={lang === 'fa'} />}
+        {body && article.id === 'safe-agent-use' && <SafetyPractice fa={lang === 'fa'} />}
+        {body && article.id === 'git-first-commit' && <GitComparePractice fa={lang === 'fa'} />}
+        {body && article.id === 'git-agent-github' && <GitComparePractice fa={lang === 'fa'} />}
+        {body && article.id === 'vibe-intro' && <SoftwareTypes fa={lang === 'fa'} />}
+        {body && article.id === 'vibe-intro' && <LessonDiagram fa={lang === 'fa'} />}
+        {body && article.id === 'agent-model-basics' && <ChatVsAssistant fa={lang === 'fa'} />}
+        {body && article.id === 'first-project' && <ProjectJourney fa={lang === 'fa'} />}
+        {body && article.id === 'first-project' && <RunMethods fa={lang === 'fa'} />}
+        {body && article.id === 'desktop-agent-basics' && <EnvironmentMap fa={lang === 'fa'} />}
+        {body && article.id === 'programming-basics' && <RuntimeRows fa={lang === 'fa'} />}
+        {body && article.id === 'web-building-blocks' && <ClickPath fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <ServerMap fa={lang === 'fa'} />}
+        {body && article.id === 'config-deploy' && <SetupFacts fa={lang === 'fa'} />}
+        {body && article.id === 'external-model-api' && <SetupFacts fa={lang === 'fa'} />}
+        {body && article.id === 'external-model-api' && <ConnectionPaths fa={lang === 'fa'} />}
+        {body && (article.id === 'config-deploy' || article.id === 'release-basics') && <MaintenancePractice fa={lang === 'fa'} />}
+        {body && article.id === 'design-basics' && <GuidePoints fa={lang === 'fa'} />}
+        {body && article.id === 'skill-basics' && <McpMap fa={lang === 'fa'} />}
+        {body && article.id === 'cli-basics' && <FailureHelp fa={lang === 'fa'} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
         {body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />

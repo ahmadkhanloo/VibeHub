@@ -5,4 +5,51 @@
   <h1>کارهای امروز</h1>
   <label><input type="checkbox"> مرور تمرین</label>
   <label><input type="checkbox"> ساخت پوشه</label>
+  <form id="add"><input name="title" placeholder="کار تازه" required><button>افزودن</button></form>
+  <ul id="list"></ul>
+  <output aria-live="polite"></output>
+  <button type="button" id="undo">بازگشت</button>
 </main>
+<script>
+const labels = [...document.querySelectorAll('main > label')];
+const list = document.getElementById('list');
+const output = document.querySelector('output');
+let tasks = labels.map(label => ({ title: label.textContent.trim(), done: false, locked: label.querySelector('input').disabled }));
+labels.forEach(label => label.remove());
+const history = [];
+const render = () => {
+  list.replaceChildren();
+  tasks.forEach((task, index) => {
+    const item = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = task.done;
+    box.disabled = task.locked;
+    box.addEventListener('change', () => {
+      history.push(tasks.map(value => ({ ...value })));
+      tasks[index].done = box.checked;
+      render();
+    });
+    label.append(box, ' ' + task.title);
+    item.append(label);
+    list.append(item);
+  });
+  output.textContent = 'کارهای باقی‌مانده: ' + tasks.filter(task => !task.done).length;
+};
+document.getElementById('add').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = event.currentTarget.elements.title;
+  if (!input.value.trim()) return;
+  history.push(tasks.map(value => ({ ...value })));
+  tasks.push({ title: input.value.trim(), done: false, locked: false });
+  input.value = '';
+  render();
+});
+document.getElementById('undo').addEventListener('click', () => {
+  if (!history.length) return;
+  tasks = history.pop();
+  render();
+});
+render();
+</script>

@@ -25,6 +25,20 @@ def main():
         assert result == "30", result
         print("PowerShell: distinct filenames. Node.js: sample sum = 30.")
 
+        budget = {"budget": 1000, "spent": 250}
+        (folder / "budget.json").write_text(json.dumps(budget), encoding="utf-8")
+        (folder / "budget.py").write_text(
+            "import json, sys\nfrom pathlib import Path\n"
+            "data = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+            "print(data['budget'] - data['spent'])\n",
+            encoding="utf-8",
+        )
+        version = run(folder, "python", "--version")
+        assert version.startswith("Python 3."), version
+        remaining = run(folder, "python", "budget.py", "budget.json")
+        assert remaining == "750", remaining
+        print(f"Python ({version}): fictional budget file leaves 750.")
+
         with sqlite3.connect(":memory:") as connection:
             connection.execute("CREATE TABLE expense(amount INTEGER)")
             connection.executemany("INSERT INTO expense VALUES (?)", [(10,), (20,)])

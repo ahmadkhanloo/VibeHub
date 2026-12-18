@@ -1,12 +1,25 @@
 <!doctype html><meta charset="utf-8"><!-- workshop-theme --><main dir="rtl"><h1>هزینه‌ها</h1>
 <form><input type="number" min="0" step="any" required><button>+</button></form><output>0</output></main>
 <script>
+const storageKey = 'vibehub-workshop-expenses-total';
+const out = document.querySelector('output');
 let total = 0;
+try {
+  total = Number(localStorage.getItem(storageKey)) || 0;
+} catch {
+  // The sandboxed preview has no persistent storage.
+}
+out.textContent = total;
 document.querySelector("form").onsubmit = event => {
   event.preventDefault();
   const input = document.querySelector("input");
   total += Number(input.value);
-  document.querySelector("output").textContent = total;
+  out.textContent = total;
+  try {
+    localStorage.setItem(storageKey, String(total));
+  } catch {
+    // Keep the result in memory when storage is unavailable.
+  }
   input.value = "";
 };
 </script>

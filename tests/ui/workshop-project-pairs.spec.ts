@@ -20,6 +20,7 @@ const pairs: Record<string, [Scenario, unknown, unknown]> = {
   tasks: [async page => {
     const boxes = page.getByRole('checkbox');
     await boxes.first().click();
+    expect(await output(page)).toBe('کارهای باقی‌مانده: 1');
     await boxes.nth(1).click({ force: true });
     return [await boxes.first().isChecked(), await boxes.nth(1).isChecked()];
   }, [true, false], [true, true]],
@@ -113,6 +114,10 @@ for (const [slug, [exercise, broken, solution]] of Object.entries(pairs)) {
       await page.addInitScript(() => { Math.random = () => 0.999; });
       await page.goto(pathToFileURL(join(extracted, 'projects', slug, stage, 'index.html')).href);
       expect(await exercise(page)).toEqual(expected);
+      if (slug === 'expenses' && stage === 'solution') {
+        await page.reload();
+        await expect(page.locator('output')).toHaveText('30');
+      }
     });
   }
 }

@@ -68,6 +68,8 @@ Review permission requests. No installation, deletion or outside access is neede
 
 Review each edited file before approving. A minus marks an old line and a plus marks the proposed line. Ask about unrelated edits. If you stop an ongoing action, check the files again because some edits may already have landed.
 
+<!-- practice:plan-build -->
+
 <!-- practice:review -->
 
 ## 5. Diagnose an error

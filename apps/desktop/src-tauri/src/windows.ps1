@@ -183,7 +183,7 @@ function Find-RegisteredAppPath([string]$id) {
         'zcode' { @('ZCode.exe') }
         'qoder' { @('Qoder IDE.exe', 'Qoder.exe') }
         'deepseek-harness' { @('DeepSeek Harness.exe') }
-        'opencode' { @('OpenCode.exe') }
+        'opencode' { @('opencode-desktop.exe', 'OpenCode.exe') }
         'cursor' { @('Cursor.exe') }
         'kilo-desktop' { @('kilo-desktop.exe') }
         'freebuff-desktop' { @('Freebuff.exe') }
@@ -504,7 +504,7 @@ function Find-App([string]$id) {
         'kiro-ide' { $candidates = @("$env:LOCALAPPDATA\Programs\Kiro\Kiro.exe", "$env:ProgramFiles\Kiro\Kiro.exe") }
         'cursor' { $candidates = @("$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe", "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe", "$env:ProgramFiles\Cursor\Cursor.exe") }
         'copilot-cli' { return Find-App 'copilot' }
-        'opencode' { $candidates = @("$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe") }
+        'opencode' { $candidates = @("$env:LOCALAPPDATA\Programs\ai.opencode.desktop\opencode-desktop.exe", "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe") }
         'minimax-code' { $candidates = @("$env:LOCALAPPDATA\Programs\MiniMax Code\MiniMax Code.exe") }
         default {
             # Native file checks avoid module discovery for missing CLI commands.
@@ -577,7 +577,7 @@ function Get-RtlSessionBinding([string]$appId) {
         'qoder' { @{folder='Qoder';defaultPort=9225;portVariable='QODER_RTL_PORT';processNames=@('Qoder.exe','Qoder IDE.exe')} }
         'deepseek-harness' { @{folder='DeepSeekHarness';defaultPort=9228;portVariable='DEEPSEEK_HARNESS_RTL_PORT';processNames=@('DeepSeek Harness.exe','DeepSeek.exe')} }
         'antigravity' { @{folder='Antigravity';defaultPort=9231;portVariable='ANTIGRAVITY_RTL_PORT';processNames=@('Antigravity.exe')} }
-        'opencode' { @{folder='OpenCode';defaultPort=9234;portVariable='OPENCODE_RTL_PORT';processNames=@('OpenCode.exe')} }
+        'opencode' { @{folder='OpenCode';defaultPort=9234;portVariable='OPENCODE_RTL_PORT';processNames=@('opencode-desktop.exe','OpenCode.exe')} }
         'cursor' { @{folder='Cursor';defaultPort=9239;portVariable='CURSOR_RTL_PORT';processNames=@('Cursor.exe')} }
         'claude-desktop' { @{folder='Claude';defaultPort=9237;portVariable='CLAUDE_RTL_PORT';processNames=@('Claude.exe')} }
         'minimax-code' { @{folder='MiniMax';defaultPort=9240;portVariable='MINIMAX_RTL_PORT';processNames=@('MiniMax Code.exe')} }
@@ -1136,7 +1136,7 @@ try {
             } finally { if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download } }
         }
         'app-path' {
-            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('OpenCode.exe');cursor=@('Cursor.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
+            $names = @{qoder=@('Qoder.exe','Qoder IDE.exe','QoderAI.exe');zcode=@('ZCode.exe');'deepseek-harness'=@('DeepSeek Harness.exe','DeepSeek.exe');'antigravity-ide'=@('Antigravity IDE.exe');opencode=@('opencode-desktop.exe','OpenCode.exe');cursor=@('Cursor.exe');chatgpt=@('ChatGPT.exe','Codex.exe');'claude-code'=@('claude.exe','claude.cmd','claude.bat');mimocode=@('mimocode.exe','mimocode.cmd','mimocode.bat');freebuff=@('freebuff.exe','freebuff.cmd','freebuff.bat');'freebuff-desktop'=@('Freebuff.exe');'minimax-code'=@('MiniMax Code.exe')}
             $id = [string]$request.appId
             $path = [string]$request.path
             $names['pi'] = @('pi.exe','pi.cmd','pi.bat')

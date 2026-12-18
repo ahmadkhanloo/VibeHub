@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePersistentState } from '@/lib/lesson-state';
 import {
   ArrowLeft,
   FolderOpen,
@@ -565,7 +566,7 @@ const examples: Record<string, Example> = {
 };
 
 export function LessonExample({ id }: { id: string }) {
-  const [choice, pick] = useState<number | null>(null);
+  const [choice, pick, reset] = usePersistentState<number | null>(`${id}.example`, null);
   const item = examples[id];
   if (!item) return null;
   const [intro, Start, start, Action, action, End, end, question, a, b, correct, reason] = item;
@@ -613,6 +614,9 @@ export function LessonExample({ id }: { id: string }) {
           )}
         </div>
       </fieldset>
+      {choice !== null && <button type="button" className="vh-lesson-reset mt-2" onClick={reset}>
+        <bdi>{'↺'}</bdi> پاک کردن پاسخ تمرین
+      </button>}
     </section>
   );
 }

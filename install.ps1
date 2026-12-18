@@ -10,12 +10,13 @@ $zcodeExe = @(
 . (Join-Path $PSScriptRoot 'apps\rtl-paths.ps1')
 $claudeExe = Get-RtlExecutable 'claude-desktop' (Join-Path $PSScriptRoot 'apps\Claude')
 $minimaxExe = Get-RtlExecutable 'minimax-code' (Join-Path $PSScriptRoot 'apps\MiniMax')
+$opencodeExe = Get-RtlExecutable 'opencode' (Join-Path $PSScriptRoot 'apps\OpenCode')
 $definitions = @{
   zcode = @{ Name = 'ZCode RTL'; Dir = 'ZCode'; Exe = $zcodeExe }
   qoder = @{ Name = 'Qoder RTL'; Dir = 'Qoder'; Exe = $null }
   deepseek = @{ Name = 'DeepSeek Harness RTL'; Dir = 'DeepSeekHarness'; Exe = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" }
   antigravity = @{ Name = 'Antigravity RTL'; Dir = 'Antigravity'; Exe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe" }
-  opencode = @{ Name = 'OpenCode RTL'; Dir = 'OpenCode'; Exe = "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\OpenCode.exe" }
+  opencode = @{ Name = 'OpenCode RTL'; Dir = 'OpenCode'; Exe = $opencodeExe }
   cursor = @{ Name = 'Cursor RTL'; Dir = 'Cursor'; Exe = "$env:LOCALAPPDATA\Programs\Cursor\Cursor.exe" }
   'claude-desktop' = @{ Name = 'Claude Desktop RTL'; Dir = 'Claude'; Exe = $claudeExe }
   'minimax-code' = @{ Name = 'MiniMax Code RTL'; Dir = 'MiniMax'; Exe = $minimaxExe }

@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { PermissionPractice } from './WorkshopExercises';
 import { ReviewPractice, TroubleshootPractice } from './ReviewPractice';
+
+const stepHints = [
+  ['اگر پوشه را پیدا نمی‌کنی، اول فایل فشرده را استخراج کن و پوشه‌ای را پیدا کن که index.html داخل آن است.', 'If the folder is missing, extract the archive and find the folder containing index.html.'],
+  ['اگر پاسخ نمی‌آید، نام مدل انتخاب‌شده و پیام خطای اتصال را بررسی کن.', 'If you get no reply, check the selected model and the connection error.'],
+  ['اول یک کار موجود را تیک بزن. شمارنده باید یک واحد کم شود.', 'Check one existing task first. The counter should decrease by one.'],
+  ['اگر بیش از یک فایل تغییر کرده، فهرست تغییرات را باز کن و نام هر فایل را با طرح مقایسه کن.', 'If more than one file changed, open the change list and compare the file names with your plan.'],
+  ['همان دو عدد را در هر دو نسخه وارد کن تا بتوانی محل اختلاف را پیدا کنی.', 'Enter the same two numbers in both versions to isolate the difference.'],
+  ['با کپی سالم شروع کن. فقط یک تغییر بده و یک آزمون که نتیجه‌اش روشن است بنویس.', 'Start with a working copy. Make one change and write one check with a clear expected result.'],
+] as const;
 
 export function OpenCodeLesson({
   source,
@@ -12,14 +21,70 @@ export function OpenCodeLesson({
   fa: boolean;
   onError: (error: unknown) => void;
 }) {
+  const [active, select] = useState(0);
+  const id = useId();
+  const progress = useRef<HTMLDivElement>(null);
+  // Only numbered H2 headings are steps. Nested troubleshooting headings stay in their step.
+  const parts = source.split(/(?=^## [۱-۹1-9][.،] )/m);
+  const steps = parts.slice(1).map((text, index) => ({
+    title: (text.split('\n', 1)[0] ?? '').replace(/^## [۱-۹1-9][.،] /, ''),
+    body: index === 0 ? (parts[0] ?? '') + text : text,
+  }));
+  if (!steps.length) return <LessonBody source={source} fa={fa} onError={onError} />;
+  const current = Math.min(active, steps.length - 1);
+  const number = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US');
+  const move = (index: number) => {
+    select(index);
+    progress.current?.focus();
+  };
+  return (
+    <div className="vh-course-layout">
+      <nav aria-label={fa ? 'گام‌های درس OpenCode' : 'OpenCode lesson steps'}>
+        <ol className="vh-course-steps">
+          {steps.map(({ title }, index) => (
+            <li key={title}>
+              <button type="button" aria-current={index === current ? 'step' : undefined}
+                aria-controls={`${id}-${index}`} onClick={() => move(index)}>
+                <span aria-hidden="true">{number.format(index + 1)}</span>{title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="vh-course-stage">
+        <div ref={progress} tabIndex={-1} aria-live="polite" className="text-sm font-semibold text-primary">
+          {fa ? 'گام ' : 'Step '}{number.format(current + 1)}{fa ? ' از ' : ' of '}{number.format(steps.length)}
+        </div>
+        {steps.map(({ body, title }, index) => (
+          <section key={title} id={`${id}-${index}`} aria-label={title} hidden={current !== index}>
+            <LessonBody source={body} fa={fa} onError={onError} prefix={'step-' + index} />
+            {stepHints[index] && <details className="my-3 rounded-lg border border-border bg-surface-alt p-3">
+              <summary className="cursor-pointer font-semibold">{fa ? 'گیر کردم' : 'I’m stuck'}</summary>
+              <p className="mt-2">{stepHints[index][fa ? 0 : 1]}</p>
+            </details>}
+          </section>
+        ))}
+        <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
+          <button type="button" className="vh-button vh-button-secondary" disabled={current === 0}
+            onClick={() => move(current - 1)}>{fa ? 'گام قبلی' : 'Previous step'}</button>
+          <button type="button" className="vh-button vh-button-primary" disabled={current === steps.length - 1}
+            onClick={() => move(current + 1)}>{fa ? 'گام بعدی' : 'Next step'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LessonBody({ source, fa, onError, prefix = 'lesson' }: Parameters<typeof OpenCodeLesson>[0] & { prefix?: string }) {
   return (
     <>
-      {source.split(/<!-- practice:(model|tasks|expenses|permissions|review|troubleshoot) -->/).map((part, i) => {
-        if (i % 2 === 0) return <MarkdownContent key={i} sectionPrefix={'opencode-' + i} source={part.trim()} onError={onError} />;
+      {source.split(/<!-- practice:(model|tasks|expenses|permissions|review|troubleshoot|plan-build) -->/).map((part, i) => {
+        if (i % 2 === 0) return <MarkdownContent key={i} sectionPrefix={`${prefix}-opencode-${i}`} source={part.trim()} onError={onError} />;
         if (part === 'model') return <ModelTour key={i} fa={fa} />;
         if (part === 'tasks') return <TaskDemo key={i} fa={fa} />;
         if (part === 'permissions') return <PermissionPractice key={i} fa={fa} />;
         if (part === 'review') return <ReviewPractice key={i} fa={fa} />;
+        if (part === 'plan-build') return <PlanBuild key={i} fa={fa} />;
         if (part === 'troubleshoot') return <TroubleshootPractice key={i} fa={fa} />;
         return (
           <div key={i} className="my-4 space-y-2">
@@ -37,6 +102,22 @@ export function OpenCodeLesson({
 }
 
 type DemoProps = { fa: boolean };
+
+function PlanBuild({ fa }: DemoProps) {
+  const [build, select] = useState(false);
+  return <section className="vh-lesson-example space-y-3" aria-label={fa ? 'تمرین طرح و ساخت' : 'Plan and build exercise'}>
+    <p>{fa ? 'درخواست نمونه: تعداد کارهای باقی‌مانده را نشان بده.' : 'Sample request: show the number of remaining tasks.'}</p>
+    <div className="flex flex-wrap gap-2" dir="ltr">
+      {[false, true].map(mode => <button key={String(mode)} type="button" aria-pressed={mode === build}
+        className={mode === build ? 'vh-button vh-button-primary' : 'vh-button vh-button-secondary'}
+        onClick={() => select(mode)}>{mode ? 'Build' : 'Plan'}</button>)}
+    </div>
+    <p role="status">{build
+      ? fa ? 'نتیجهٔ شبیه‌سازی: پیش‌نمایش شمارنده تغییر کرد. حالا با تیک‌زدن یک کار، نتیجه را بررسی کن.' : 'Simulated result: the preview changed. Check a task to verify the result.'
+      : fa ? 'طرح پیشنهادی: index.html را بررسی کن و شمارنده را بعد از هر تیک تازه کن. پیش‌نمایش هنوز تغییری نکرده است.' : 'Proposed plan: inspect index.html and update the count after each check. The preview is unchanged.'}</p>
+    {build && <TaskDemo fa={fa} />}
+  </section>;
+}
 
 function ModelTour({ fa }: DemoProps) {
   const [part, select] = useState(0);

@@ -10,6 +10,7 @@ import { ProjectPreview } from './ProjectPreview';
 import { PeerReview } from './PeerReview';
 import { useState } from 'react';
 import { InstructorView } from './InstructorView';
+import { WorkshopExtras } from './WorkshopExtras';
 
 type StepAction =
   | { kind: 'lesson'; to: string }
@@ -113,6 +114,7 @@ export function WorkshopPage() {
       </Card>
     </section>
     <ProjectPreview />
+    <WorkshopExtras fa={i18n.resolvedLanguage?.startsWith('fa') ?? false} />
     <ol className="space-y-3">
       {STEPS.map((step, index) => {
         const isDone = !!done[step.id];

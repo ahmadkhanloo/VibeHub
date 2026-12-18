@@ -1,7 +1,7 @@
 # 开放代码桌面
 
 ## 安装并启动
-从 [official website](https://opencode.ai/) 安装桌面应用程序。刷新其在VibeHub中的状态；如果未检测到，请选择应用程序可执行文件并选择 OpenCode.exe。启动应用程序并打开其中的项目文件夹。
+从 [official website](https://opencode.ai/) 安装桌面应用程序。刷新其在VibeHub中的状态；如果未检测到，请选择应用程序可执行文件并选择 opencode-desktop.exe（2.5 及更早版本中为 OpenCode.exe）。启动应用程序并打开其中的项目文件夹。
 
 
 打开提示下方的模型选择器并选择可用模型。首先询问测试文件的解释而不对其进行编辑。

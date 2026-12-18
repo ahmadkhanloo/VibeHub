@@ -35,11 +35,18 @@ test('web styling and behavior can be toggled independently', async ({ page }) =
   await page.goto('/learning/web-building-blocks');
   const exercise = page.getByRole('region', { name: 'Web layers exercise' });
   const add = exercise.getByRole('button', { name: 'Add' });
+  const taskName = exercise.getByRole('textbox', { name: 'Task name' });
+  const html = exercise.getByLabel('Button in HTML');
+  await taskName.fill('Read the project brief');
+  await html.uncheck();
+  await expect(add).toHaveCount(0);
+  await html.check();
   await exercise.getByLabel('CSS', { exact: true }).check();
   await add.click();
   await expect(exercise.locator('output')).toHaveText('Count 0');
   await exercise.getByLabel('JavaScript', { exact: true }).check();
   await exercise.getByLabel('CSS', { exact: true }).uncheck();
+  await expect(taskName).toHaveValue('Read the project brief');
   await add.click();
   await expect(exercise.locator('output')).toHaveText('Count 1');
   await exercise.getByRole('button', { name: 'Reset example' }).click();
@@ -56,6 +63,18 @@ test('Persian lessons give feedback and keep prose separate from code', async ({
     const article = page.locator('article');
     if (id === 'desktop-agent-basics') {
       await expect(article.locator('.vh-lesson-prompt')).toHaveCount(4);
+      const step = article.getByRole('navigation', { name: 'گام‌های درس OpenCode' });
+      await expect(step.getByRole('button', { name: 'پوشهٔ پروژه را باز کن' })).toHaveAttribute('aria-current', 'step');
+      await article.getByRole('button', { name: 'گام بعدی' }).click();
+      await expect(step.getByRole('button', { name: 'مدل را انتخاب کن و یک پیام بفرست' })).toHaveAttribute('aria-current', 'step');
+      await step.getByRole('button', { name: 'تغییر را بساز و بررسی کن' }).click();
+      const modes = article.getByRole('region', { name: 'تمرین طرح و ساخت' });
+      await expect(modes.getByRole('checkbox')).toHaveCount(0);
+      await modes.getByRole('button', { name: 'Build' }).click();
+      await modes.getByRole('checkbox').first().check();
+      await expect(modes.getByText('نمونهٔ تعاملی · باقی‌مانده 1')).toBeVisible();
+    } else if (id === 'workshop-tool-guide') {
+      await expect(article.getByRole('heading', { level: 2 }).first()).toBeVisible();
     } else {
       const sample = article.getByRole('region', { name: 'تمرین کوتاه', exact: true });
       await expect(sample, id).toBeVisible();

@@ -1,7 +1,7 @@
 # OpenCode Desktop
 
 ## Install and launch
-Install the desktop app from the [official website](https://opencode.ai/). Refresh its status in VibeHub; if it is not detected, choose the app executable and select OpenCode.exe. Launch the app and open your project folder inside it.
+Install the desktop app from the [official website](https://opencode.ai/). Refresh its status in VibeHub; if it is not detected, choose the app executable and select opencode-desktop.exe (OpenCode.exe in older 2.5 and earlier installs). Launch the app and open your project folder inside it.
 
 
 Open the model selector below the prompt and choose an available model. Start by asking for an explanation of a test file without editing it.

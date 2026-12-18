@@ -25,6 +25,7 @@ export function InstructorView({ onExit }: { onExit: () => void }) {
       </select>
     </label>
     <p>{fa ? 'مرور ۸۰ دقیقه‌ای برای اجرای آزمایشی. برای کلاس اصلی، برنامهٔ شش‌ساعته در صفحهٔ کارگاه است.' : 'An 80-minute rehearsal. The six-hour class schedule is on the workshop page.'}</p>
+    <p className="text-sm text-muted">{fa ? 'این نما فقط دادهٔ ساختگی دارد و نام یا اطلاعات هنرجویان را ذخیره نمی‌کند.' : 'This view contains fictional sample data only and stores no student names or personal information.'}</p>
     <ol className="space-y-3">
       {agenda.map(([timeFa, timeEn, titleFa, titleEn, slug, taskFa, taskEn]) => <li key={slug} className="vh-card break-words">
         <h2 className="font-bold"><Link className="vh-link" to={'/learning/' + slug}>{fa ? titleFa : titleEn}</Link> · {fa ? timeFa : timeEn}</h2>

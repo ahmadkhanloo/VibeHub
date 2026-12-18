@@ -27,9 +27,9 @@ GUIDE = """# فایل‌های شروع کارگاه
 """
 
 LEGACY_PROJECTS = {
-    "tasks": ("فهرست کارها", "01-tasks/index.html", "دو کار را جداگانه تیک بزن."),
+    "tasks": ("فهرست کارها", "01-tasks/index.html", "در تمرین ۳۰ دقیقه‌ای، از دو کار یکی را تیک بزن. شمارنده باید ۱ کار باقی‌مانده نشان دهد."),
     "calculator": ("ماشین‌حساب", "02-calculator/index.html", "۱۲ و ۳ را جمع کن و تقسیم بر صفر را امتحان کن."),
-    "expenses": ("هزینه‌ها", "03-expenses/fa3.html", "هزینهٔ ۱۰ و ۲۰ را وارد کن تا جمع ۳۰ شود."),
+    "expenses": ("هزینه‌ها", "03-expenses/fa3.html", "در تمرین ۴۵ دقیقه‌ای، فایل استخراج‌شده را مستقیم باز کن. هزینهٔ ۱۰ و ۲۰ را وارد و صفحه را بازخوانی کن. جمع باید ۳۰ بماند. پیش‌نمایش داخل وایب‌هاب فقط در همان نشست داده را نگه می‌دارد."),
 }
 
 FAULTS = {
@@ -119,7 +119,23 @@ def add_stages(files, slug, title, complete, fixture=None):
         "۲. رابط پیشنهادی را در 01-interface ببین. رفتار را در یک کپی اضافه کن.\n\n"
         "۳. نخستین رفتار را در 02-behaviour امتحان کن. سپس آزمون README را روی 03-complete اجرا کن.\n\n"
         "۴. همان آزمون را روی broken اجرا کن. نتیجهٔ واقعی را شرح بده. "
-        "ابتدا محل اتصال رابط و رفتار را ببین، بعد با solution مقایسه کن.\n"
+        "ابتدا محل اتصال رابط و رفتار را ببین، بعد با solution مقایسه کن.\n\n"
+        "## درخواست‌های قابل کپی\n\n"
+        "معیار README را همراه درخواست بفرست و هر مرحله را در یک کپی تمرین کن.\n\n"
+        "### شروع\n\n"
+        f"    برای «{title}» یک ورودی نمونه و نتیجهٔ قابل مشاهده بنویس. هیچ فایلی را تغییر نده.\n\n"
+        "### رابط\n\n"
+        "    فقط کادر ورودی و محل نتیجه را در index.html مشخص کن. رفتار را تغییر نده.\n\n"
+        "### رفتار\n\n"
+        f"    فقط همین رفتار را در index.html اضافه کن: {EARLY_BEHAVIOR[slug][0]} ظاهر را تغییر نده.\n\n"
+        "### نسخهٔ کامل\n\n"
+        "    فقط رفتارهای باقی‌ماندهٔ معیار README را اضافه کن. رفتار قبلی را دوباره بررسی کن.\n\n"
+        "### عیب‌یابی\n\n"
+        "    ورودی README را امتحان کن و مشاهده و انتظار را بنویس. پس از تأیید من فقط علت را اصلاح کن.\n\n"
+        "## راهنمای تدریجی\n\n"
+        "۱. سرنخ: ببین ورودی ثبت می‌شود و کدام بخش نتیجه با README فرق دارد.\n\n"
+        "۲. روش: همان ورودی را در نسخهٔ کامل و broken امتحان کن. خط اتصال ورودی به خروجی را پیدا کن.\n\n"
+        "۳. پاسخ نمونه: برای مقایسهٔ اصلاح خودت، `solution/index.html` را جداگانه باز کن.\n"
     ).encode()
 
 
@@ -144,9 +160,85 @@ def collect_files():
         title = (folder / "README.fa.md").read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
         add_stages(files, folder.name, title, complete)
     for slug, (title, source, check) in LEGACY_PROJECTS.items():
-        files[f"projects/{slug}/README.fa.md"] = f"# {title}\n\n## آزمون قبولی\n\n{check}\n".encode()
+        files[f"projects/{slug}/README.fa.md"] = (
+            f"# {title}\n\n"
+            f"فایل `{source}` را در مرورگر باز کن؛ برای اجرای محلی به اینترنت یا حساب نیاز نیست. "
+            "پوشهٔ assets را کنار فایل نگه دار تا فونت و ظاهر نمونه بارگذاری شوند.\n\n"
+            f"## آزمون قبولی\n\n{check}\n"
+        ).encode()
         fixture = files["03-expenses/fa2.html"] if slug == "expenses" else None
-        add_stages(files, slug, title, files[source], fixture)
+        complete = files[source]
+        if slug == "tasks":
+            complete = complete.decode().replace("</main>", """  <form id="add"><input name="title" placeholder="کار تازه" required><button>افزودن</button></form>
+  <ul id="list"></ul>
+  <output aria-live="polite"></output>
+  <button type="button" id="undo">بازگشت</button>
+</main>
+<script>
+const labels = [...document.querySelectorAll('main > label')];
+const list = document.getElementById('list');
+const output = document.querySelector('output');
+let tasks = labels.map(label => ({ title: label.textContent.trim(), done: false, locked: label.querySelector('input').disabled }));
+labels.forEach(label => label.remove());
+const history = [];
+const render = () => {
+  list.replaceChildren();
+  tasks.forEach((task, index) => {
+    const item = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = task.done;
+    box.disabled = task.locked;
+    box.addEventListener('change', () => {
+      history.push(tasks.map(value => ({ ...value })));
+      tasks[index].done = box.checked;
+      render();
+    });
+    label.append(box, ' ' + task.title);
+    item.append(label);
+    list.append(item);
+  });
+  output.textContent = 'کارهای باقی‌مانده: ' + tasks.filter(task => !task.done).length;
+};
+document.getElementById('add').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = event.currentTarget.elements.title;
+  if (!input.value.trim()) return;
+  history.push(tasks.map(value => ({ ...value })));
+  tasks.push({ title: input.value.trim(), done: false, locked: false });
+  input.value = '';
+  render();
+});
+document.getElementById('undo').addEventListener('click', () => {
+  if (!history.length) return;
+  tasks = history.pop();
+  render();
+});
+render();
+</script>""").encode()
+        if slug == "expenses":
+            complete = complete.decode().replace(
+                "let total = 0;",
+                """const storageKey = 'vibehub-workshop-expenses-total';
+const out = document.querySelector('output');
+let total = 0;
+try {
+  total = Number(localStorage.getItem(storageKey)) || 0;
+} catch {
+  // The sandboxed preview has no persistent storage.
+}
+out.textContent = total;""",
+            ).replace(
+                'document.querySelector("output").textContent = total;',
+                """out.textContent = total;
+  try {
+    localStorage.setItem(storageKey, String(total));
+  } catch {
+    // Keep the result in memory when storage is unavailable.
+  }""",
+            ).encode()
+        add_stages(files, slug, title, complete, fixture)
     if len({name.split("/")[1] for name in files if name.startswith("projects/")}) != 18:
         raise ValueError("The starter archive must contain 18 project folders.")
     return files
@@ -157,6 +249,7 @@ def style_examples(files):
     files["assets/theme.css"] = css
     for name in ("Vazirmatn-Regular.woff2", "Vazirmatn-Bold.woff2", "OFL.txt"):
         files[f"assets/{name}"] = (FONTS / name).read_bytes()
+    files["assets/guide.webp"] = (TUTORIALS / "screenshots" / "workshop-expenses-preview.webp").read_bytes()
 
     links = []
     for name, contents in sorted(files.items()):
@@ -171,6 +264,9 @@ def style_examples(files):
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>نمونه‌های تمرینی</title><main><h1>نمونه‌های تمرینی</h1>'
         '<p>یک نمونه را باز کن. فایل‌های شروع، نسخهٔ خراب و راهنمای هر پروژه کنار نمونهٔ کامل قرار دارند.</p>'
+        '<p>متن‌ها، فایل‌های نمونه و تصویر راهنما داخل همین بسته‌اند و بدون اینترنت باز می‌شوند. '
+        'ارسال درخواست تازه به مدل آنلاین به اتصال و حساب نیاز دارد.</p>'
+        '<img src="assets/guide.webp" alt="نمونهٔ صفحهٔ مدیریت هزینه در مرورگر" width="360">'
         f'<ul>{"".join(links)}</ul></main></html>'
     ).encode()
 
