@@ -18,3 +18,14 @@
 ## 终端界面对比
 
 ![Official macOS TUI example: the request is at the top, file reads in the middle, and model and Build mode at the bottom.](../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)
+
+### 已在 OpenCode CLI 2.6.3 中验证的命令
+
+在练习目录中运行这些命令。先用 `opencode --version` 检查课堂电脑的版本。如果 PATH 中没有 `opencode`，请使用已安装的 CLI 可执行文件的完整路径。
+
+| 命令 | 用途和实测结果 |
+|---|---|
+| `opencode models` | 列出可选的模型 ID。本次运行显示了十个模型。 |
+| `opencode run --archived -- "Reply exactly WORKSHOP_OK. Do not use tools or change files."` | 默认模型返回了 `WORKSHOP_OK`，练习文件未发生变化。 |
+| `opencode session list` | 在同一项目中重新打开 CLI 后找到了两个练习会话。 |
+| `opencode mcp list` | 列出已识别的连接及其状态。本次运行显示 `No MCP servers configured`。 |

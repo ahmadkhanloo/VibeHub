@@ -18,3 +18,14 @@
 ## مقایسه با نسخهٔ ترمینال
 
 ![نمونهٔ رسمی محیط TUI در macOS؛ درخواست بالا، عملیات خواندن فایل‌ها در میانه و مدل و حالت Build پایین تصویر دیده می‌شوند.](../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)
+
+### فرمان‌های بررسی‌شده در OpenCode CLI نسخهٔ 2.6.3
+
+فرمان‌ها را از ترمینالِ پوشهٔ تمرینی اجرا کنید. ابتدا با `opencode --version` نسخهٔ دستگاه کلاس را بررسی کنید. اگر `opencode` در PATH نیست، مسیر کامل فایل اجرایی CLI نصب‌شده را به کار ببرید.
+
+| فرمان | کاربرد و نتیجهٔ مشاهده‌شده |
+|---|---|
+| `opencode models` | فهرست شناسه‌های قابل انتخاب را نشان داد. در این اجرا ده مدل فهرست شد. |
+| `opencode run --archived -- "Reply exactly WORKSHOP_OK. Do not use tools or change files."` | مدل پیش‌فرض پاسخ `WORKSHOP_OK` داد و فایل تمرینی تغییر نکرد. |
+| `opencode session list` | پس از بازکردن دوبارهٔ CLI در همان پروژه، دو نشست تمرینی را پیدا کرد. |
+| `opencode mcp list` | وضعیت اتصال‌های شناخته‌شده را نشان می‌دهد. در این اجرا پیام `No MCP servers configured` ظاهر شد. |
