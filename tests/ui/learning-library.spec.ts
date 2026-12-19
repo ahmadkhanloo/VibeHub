@@ -121,7 +121,12 @@ for (const language of ['fa', 'en'] as const) {
       if (language === 'fa' && course.includes(href)) {
         await expect(page.locator('.sketch'),href).toBeVisible();
         const figures=page.locator('article img');
-        await figures.evaluateAll(images=>Promise.all(images.map(el=>(el as HTMLImageElement).decode())));
+        await figures.evaluateAll(images=>Promise.all(images.map(async el=>{
+          const image=el as HTMLImageElement;
+          image.loading='eager';
+          await image.decode();
+          if (!image.naturalWidth || !image.alt.trim()) throw new Error(image.src);
+        })));
         await expect(page.locator(href.includes('/cards-session-') ? '.goal' : '.vh-cf')).toBeVisible();
         continue;
       }
