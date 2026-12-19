@@ -1,3 +1,4 @@
+import {persianPath} from '../../apps/desktop/src/lib/learning-curriculum';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 import { readFile } from 'node:fs/promises';
@@ -61,18 +62,11 @@ test('Persian lessons give feedback and keep prose separate from code', async ({
   for (const { id } of index.articles) {
     await page.goto('/learning/' + id);
     const article = page.locator('article');
-    if (id === 'desktop-agent-basics') {
-      await expect(article.locator('.vh-lesson-prompt')).toHaveCount(4);
-      const step = article.getByRole('navigation', { name: 'گام‌های درس OpenCode' });
-      await expect(step.getByRole('button', { name: 'پوشهٔ پروژه را باز کن' })).toHaveAttribute('aria-current', 'step');
-      await article.getByRole('button', { name: 'گام بعدی' }).click();
-      await expect(step.getByRole('button', { name: 'مدل را انتخاب کن و یک پیام بفرست' })).toHaveAttribute('aria-current', 'step');
-      await step.getByRole('button', { name: 'تغییر را بساز و بررسی کن' }).click();
-      const modes = article.getByRole('region', { name: 'تمرین طرح و ساخت' });
-      await expect(modes.getByRole('checkbox')).toHaveCount(0);
-      await modes.getByRole('button', { name: 'Build' }).click();
-      await modes.getByRole('checkbox').first().check();
-      await expect(modes.getByText('نمونهٔ تعاملی · باقی‌مانده 1')).toBeVisible();
+    if (persianPath.includes(id)) {
+      await expect(article.locator('.vh-cf'),id).toBeVisible();
+      await expect(article.locator('.sketch button').first(),id).toBeVisible();
+      await expect(article.getByText('منبع اصلی',{exact:true})).toHaveCount(0);
+      await expect(article.getByRole('heading',{name:'پیش از رفتن به مرحلهٔ بعد'})).toBeVisible();
     } else if (id === 'workshop-tool-guide') {
       await expect(article.getByRole('heading', { level: 2 }).first()).toBeVisible();
     } else {
@@ -82,7 +76,7 @@ test('Persian lessons give feedback and keep prose separate from code', async ({
       await expect(sample.getByRole('status').last(), id).not.toBeEmpty();
       expect(await sample.evaluate((e) => e.scrollWidth - e.clientWidth), id).toBeLessThanOrEqual(2);
     }
-    if (['first-project', 'desktop-agent-basics', 'debugging-with-agent'].includes(id)) {
+    if (['first-project', 'debugging-with-agent'].includes(id)) {
       const prompt = article.locator('.vh-lesson-prompt').first();
       await expect(prompt).toHaveCSS('direction', 'rtl');
       await expect(prompt).toHaveCSS('font-family', /Vazirmatn/);

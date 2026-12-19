@@ -112,11 +112,24 @@ for (const language of ['fa', 'en'] as const) {
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })
       .getByTestId('learning-row');
-    await expect(rows).toHaveCount(24);
+    await expect(rows).toHaveCount(language === 'fa' ? 23 : 24);
+    const course = await rows.locator('a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
     const links = await page.getByTestId('learning-row').getByRole('link')
       .evaluateAll(items => items.map(item => item.getAttribute('href')!));
     for (const href of links) {
       await page.goto(href);
+      if (language === 'fa' && course.includes(href)) {
+        await expect(page.locator('.sketch'),href).toBeVisible();
+        const figures=page.locator('article img');
+        await figures.evaluateAll(images=>Promise.all(images.map(async el=>{
+          const image=el as HTMLImageElement;
+          image.loading='eager';
+          await image.decode();
+          if (!image.naturalWidth || !image.alt.trim()) throw new Error(image.src);
+        })));
+        await expect(page.locator(href.includes('/cards-session-') ? '.goal' : '.vh-cf')).toBeVisible();
+        continue;
+      }
       if (['vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context', 'code-review'].some(id => href.endsWith('/' + id))) {
         if (language === "fa") await expect(page.locator(".vh-lesson-flow").first(), href).toBeVisible();
         continue;

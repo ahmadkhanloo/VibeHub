@@ -148,11 +148,11 @@ test('task preview lets the student add a task, tick it and undo the change', as
 test('Persian body and form controls use Vazirmatn in normal and bold weights', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning/vibe-intro');
-  await expect(page.getByRole('region', { name: 'قرارداد درس' })).toBeVisible();
+  await expect(page.locator('.vh-cf')).toBeVisible();
   const fonts = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
     const input = document.querySelector('input, button, select');
-    const strong = document.querySelector('.vh-lesson-brief h2');
+    const strong = document.querySelector('.guide h2');
     const faces = [...document.fonts].filter(face => face.family.includes('Vazirmatn')).map(face => face.weight);
     return {
       body: body.fontFamily,

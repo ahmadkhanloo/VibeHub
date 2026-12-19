@@ -1,0 +1,98 @@
+[
+  {
+    "id": "cards-session-1",
+    "category": "start",
+    "kind": "guide",
+    "order": 801,
+    "title": {
+      "fa": "جلسهٔ پروژه ۱ · شکستن مسئله و طراحی یک دور",
+      "en": "Cards project 1"
+    },
+    "summary": {
+      "fa": "برای هر قاب، ورودی، تصمیم و خروجی را مشخص کن. · ۲۵ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  },
+  {
+    "id": "cards-session-2",
+    "category": "start",
+    "kind": "guide",
+    "order": 802,
+    "title": {
+      "fa": "جلسهٔ پروژه ۲ · ساخت صفحهٔ انتخاب دو کارت",
+      "en": "Cards project 2"
+    },
+    "summary": {
+      "fa": "دو کارت بساز و جلوی ثبت دوبارهٔ پاسخ را بگیر. · ۳۰ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  },
+  {
+    "id": "cards-session-3",
+    "category": "start",
+    "kind": "guide",
+    "order": 803,
+    "title": {
+      "fa": "جلسهٔ پروژه ۳ · ثبت پاسخ‌ها و ذخیرهٔ CSV",
+      "en": "Cards project 3"
+    },
+    "summary": {
+      "fa": "پنج دور اجرا کن و ردیف‌های فایل را بررسی کن. · ۳۵ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  },
+  {
+    "id": "cards-session-4",
+    "category": "start",
+    "kind": "guide",
+    "order": 804,
+    "title": {
+      "fa": "جلسهٔ پروژه ۴ · آزمون منطق انتخاب و امتیاز",
+      "en": "Cards project 4"
+    },
+    "summary": {
+      "fa": "برد، پیروی و انتخاب محتمل‌تر را جداگانه بسنج. · ۳۵ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  },
+  {
+    "id": "cards-session-5",
+    "category": "start",
+    "kind": "guide",
+    "order": 805,
+    "title": {
+      "fa": "جلسهٔ پروژه ۵ · تحلیل داده‌ها و رسم نمودار",
+      "en": "Cards project 5"
+    },
+    "summary": {
+      "fa": "داده‌های خودت را وارد کن و دو نمودار را با مثال دستی مقایسه کن. · ۳۵ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  },
+  {
+    "id": "cards-session-6",
+    "category": "start",
+    "kind": "guide",
+    "order": 806,
+    "title": {
+      "fa": "جلسهٔ پروژه ۶ · اجرای مستقل و تحویل پروژه",
+      "en": "Cards project 6"
+    },
+    "summary": {
+      "fa": "بسته را در یک پوشهٔ تازه اجرا و گزارش را بازسازی کن. · ۳۰ دقیقه",
+      "en": "Project session"
+    },
+    "checkedAt": "2026-12-19",
+    "sourceUrl": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008162"
+  }
+]

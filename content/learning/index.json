@@ -74,9 +74,9 @@
   ],
   "articles": [
     {"id": "workshop-tool-guide", "category": "applications", "kind": "guide", "order": 699, "title": {"fa": "ابزارهای کارگاه", "en": "Workshop tools"}, "summary": {"fa": "اولین کار، پیش‌نیاز و نشانهٔ موفقیت برای چهارده ابزار.", "en": "First steps and acceptance checks for fourteen tools."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/workshop-tool-guide"},
-    {"id": "vibe-intro", "category": "start", "kind": "guide", "order": 700, "title": {"fa": "وایب‌کدینگ", "en": "Start vibe coding"}, "summary": {"fa": "ایده را به چیزی تبدیل کن که بتوانی امتحانش کنی.", "en": "Describe a small checklist with three items."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/vibe-intro"},
-    {"id": "agent-model-basics", "category": "start", "kind": "guide", "order": 701, "title": {"fa": "مدل و دستیار کدنویسی", "en": "Models and coding assistants"}, "summary": {"fa": "مدل متن را پردازش می‌کند. ارائه‌دهنده دسترسی می‌دهد. دستیار در پوشهٔ انتخابی از ابزار استفاده می‌کند.", "en": "Find the model and folder names."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/agent-model-basics"},
-    {"id": "files-and-projects", "category": "start", "kind": "guide", "order": 702, "title": {"fa": "فایل، پسوند و پوشهٔ پروژه", "en": "Files and project folders"}, "summary": {"fa": "پوشه محل نگهداری فایل‌هاست. پسوند معمولاً نوع فایل را نشان می‌دهد.", "en": "Create a practice folder in File Explorer and enable file name extensions."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/files-and-projects"},
+    {"id": "vibe-intro", "category": "start", "kind": "guide", "order": 700, "title": {"fa": "وایب‌کدینگ چیست؟", "en": "Start vibe coding"}, "summary": {"fa": "با یک فهرست خرید یاد بگیر خواسته‌ات را روشن بگویی و نتیجه را امتحان کنی.", "en": "Describe a small checklist with three items."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/vibe-intro"},
+    {"id": "agent-model-basics", "category": "start", "kind": "guide", "order": 701, "title": {"fa": "مدل، چت‌بات و ایجنت چه تفاوتی دارند؟", "en": "Models and coding assistants"}, "summary": {"fa": "ببین دستیار چه چیزی را می‌بیند و چه زمانی واقعاً فایلی را تغییر داده است.", "en": "Find the model and folder names."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/agent-model-basics"},
+    {"id": "files-and-projects", "category": "start", "kind": "guide", "order": 702, "title": {"fa": "فایل، پوشه، پروژه و کد چیست؟", "en": "Files and project folders"}, "summary": {"fa": "پوشهٔ تمرین را بساز و اولین درخواستت را در یک فایل متنی نگه دار.", "en": "Create a practice folder in File Explorer and enable file name extensions."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/files-and-projects"},
     {"id": "prompt-basics", "category": "start", "kind": "guide", "order": 703, "title": {"fa": "از ایده تا درخواست دقیق", "en": "Describe what to build"}, "summary": {"fa": "یک درخواست خوب هدف، محدودیت و نتیجهٔ قابل آزمون دارد.", "en": "Compare “build an app” with “build a shopping list with one checkbox per row and no dependencies.” Ask a clarifying question about persistence before editing."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/prompt-basics"},
     {"id": "project-brief", "category": "start", "kind": "guide", "order": 704, "title": {"fa": "مشخصات یک پروژهٔ کوچک", "en": "Write a project brief"}, "summary": {"fa": "برگهٔ مشخصات توضیح می‌دهد کاربر کیست و چه کاری می‌کند.", "en": "Write the audience, three features, one exclusion and an acceptance check for a shopping list."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/project-brief"},
     {"id": "web-building-blocks", "category": "start", "kind": "guide", "order": 705, "title": {"fa": "ساختار، ظاهر و رفتار صفحه", "en": "HTML, CSS, and JavaScript"}, "summary": {"fa": "HTML اجزای صفحه را می‌سازد. CSS ظاهر را عوض می‌کند. JavaScript رفتار را تغییر می‌دهد.", "en": "Make two copies of the task list."}, "checkedAt": "2026-12-17", "sourceUrl": "https://opencode.ai/docs/", "contentPath": "content/learning/articles/web-building-blocks"},
@@ -551,11 +551,11 @@
       "kind": "guide",
       "order": 501,
       "title": {
-        "fa": "کارگاه عملی OpenCode",
+        "fa": "کار با اپ‌های کدنویسی",
         "en": "OpenCode workshop"
       },
       "summary": {
-        "fa": "باز کردن پروژه، انتخاب مدل، دادن زمینه و بررسی تغییرات را با OpenCode تمرین کنید.",
+        "fa": "پوشهٔ تمرین را در OpenCode باز کن و خواندن فایل را از ویرایش آن جدا کن.",
         "en": "Practice opening a project, selecting a model, sharing context and reviewing edits with OpenCode."
       },
       "checkedAt": "2026-11-23",
@@ -641,11 +641,11 @@
       "kind": "guide",
       "order": 500,
       "title": {
-        "fa": "اصول برنامه‌نویسی",
+        "fa": "حل مسئله با کمک هوش مصنوعی",
         "en": "Programming fundamentals"
       },
       "summary": {
-        "fa": "از ورودی و شرط تا تابع و خطا، با یک تمرین کوچک.",
+        "fa": "قبل از درخواست کد، قاعده و مثال نقض را پیدا کن. بعد با پایتون راه‌حل را بسنج.",
         "en": "Learn inputs, conditions, functions and errors with a small exercise."
       },
       "sourceUrl": "https://docs.python.org/3/tutorial/controlflow.html",
