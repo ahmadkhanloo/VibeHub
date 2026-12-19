@@ -5,6 +5,18 @@ accounts. pnpm workspace: `apps/desktop` (Tauri 2 + React 19), `packages/core`,
 `packages/catalog`, per-app RTL adapters under `apps/<App>/`, content under
 `content/`, tests under `tests/`.
 
+## Working baseline
+
+Before new work, run `pnpm version:status`. It fetches origin and reports the
+checkout, origin/main, and newest GitHub release including prereleases. Compare
+ancestry, not just package version or release dates. Continue on the latest
+origin/main containing that release, unless the user explicitly names another
+base. If the checkout is behind or diverged, preserve local work and use a new
+worktree from the verified base; do not silently implement or preview the old
+checkout. If the check cannot reach GitHub, state that the current version is
+unverified. Do not delete or overwrite unrelated work. Confirm the preview
+server's working directory before showing it.
+
 ## Commands (repo root)
 
 | Task | Command |
@@ -29,11 +41,9 @@ RepoWise may be installed on the developer's machine (`repowise --version`). It 
 per-machine tool: `.repowise/` is gitignored, so never assume a shared or up-to-date
 index, and never treat its absence as a repository defect.
 
-**Check before relying on it.** `repowise status` reports the wiki index state. In this
-repository the wiki index is empty (0 pages), so `context`, `search`, `ask` and
-`generate` return nothing until someone runs `repowise init` — that needs a logged-in
-provider and LLM tokens, so do not run it unless the user asks. Report "no RepoWise
-data" instead of inventing a finding.
+**Check before relying on it.** `repowise status` reports local index freshness;
+its content can be missing or stale, and it cannot establish the latest release.
+Do not run `repowise init` without explicit approval.
 
 **Available without an index** (verified on v0.45.0): `health`, `distill`, `expand`,
 `risk`, `dead-code`, `symbol`, `security`. Prefer these.

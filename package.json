@@ -9,6 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "version:status": "node scripts/version-status.mjs",
     "dev": "pnpm dev:browser",
     "build": "pnpm --filter @vibehub/desktop build",
     "check": "pnpm -r run check",
