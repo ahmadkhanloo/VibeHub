@@ -174,6 +174,8 @@ export function installMockNative({ scenario, language, onboardingDone, version 
             case "toolchain_status":
               // Preview values: the browser has no PATH or Program Files to inspect.
               return { repowise: { installed: true, version: '0.45.0' }, browsers: { edge: true, chrome: false }, plugins: { superpowers: true }, skills: { hindsight: true, dsh: true, ponytail: true, uiuxProMax: true, unslop: true, stageshow: true } };
+            case "plugin:updater|check":
+              return scenario==='new-release'?{rid:102,version:'9.0.0',currentVersion:version,body:'Release notes',rawJson:{}}:null;
             case "app_version":
               return version;
             case "detect_apps":

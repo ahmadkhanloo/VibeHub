@@ -1,3 +1,5 @@
+import {isDeepStrictEqual} from 'node:util';
+import {courseSchema,translationGaps} from '../packages/core/src/course.ts';
 import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { access } from 'node:fs/promises';
@@ -6,10 +8,32 @@ import { appManifestSchema, assertNoExecutablePayload, newsFeedSchema, parseLear
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export async function buildContentSite(destination = join(projectRoot, 'dist-pages')) {
+export function checkCoursePublication(previous, next) {
+  if (isDeepStrictEqual(previous, next)) return;
+  if (previous.engine !== next.engine || next.version <= previous.version)
+    throw Error('Changed course requires a higher version on the same engine');
+  const gaps = translationGaps(previous, next);
+  if (gaps.length) throw Error('Review translations: ' + gaps.join(', '));
+  const lessons = next.levels.flatMap(level => level.lessons);
+  for (const old of previous.levels.flatMap(level => level.lessons)) {
+    const current = lessons.find(l => l.id === old.id);
+    if (!current || (old.body && !current.body) || (old.workshop && !current.workshop))
+      throw Error('Preserve existing lesson ' + old.id);
+  }
+  for (const lesson of lessons) {
+    if (!lesson.body && !previous.levels.some(level=>level.lessons.some(l=>l.id===lesson.id)))
+      throw Error('New lesson requires a standalone body: ' + lesson.id);
+  }
+}
+
+export async function buildContentSite(destination = join(projectRoot, 'dist-pages'), release, previous) {
   const outputRoot = resolve(destination);
   const feedRoot = join(outputRoot, 'feed');
   const contentRoot = join(projectRoot, 'content');
+  const raw = await readFile(join(contentRoot,'learning','course.json'),'utf8');
+  if (raw.length > 2000000) throw Error('Course exceeds client storage limit');
+  const pack = courseSchema.parse(JSON.parse(raw));
+  if (previous) checkCoursePublication(courseSchema.parse(previous), pack);
   await mkdir(feedRoot, { recursive: true });
 
   for (const name of ['apps', 'providers', 'learning', 'schemas', 'snapshots']) {
@@ -69,6 +93,24 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
   await writeFile(join(feedRoot, 'learning', 'index.json'), JSON.stringify(learningFeed, null, 2) + '\n', 'utf8');
 
   const news = newsFeedSchema.parse(JSON.parse(await readFile(join(contentRoot, 'news', 'index.json'), 'utf8')));
+  if (release) {
+    const {tag_name:tag, published_at:published} = release;
+    if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) throw Error('Expected stable release');
+    const day = new Date(published).toISOString().slice(0,10);
+    const id = 'vibehub-' + tag.replaceAll('.', '-');
+    const body = {
+      fa: 'برای بررسی نسخهٔ نصب‌شده و دریافت به‌روزرسانی، در تنظیمات بخش به‌روزرسانی‌ها را باز کنید.',
+      en: 'Open Updates in Settings to check your installed version and get the update.'
+    };
+    news.news = news.news.filter(item=>item.id!==id);
+    news.news.unshift({
+      id, title:{fa:'وایب‌هاب ' + tag + ' منتشر شد',en:'VibeHub ' + tag + ' is available'},
+      summary:body, body, publishedAt:day, checkedAt:day,
+      sourceUrl:'https://github.com/ahmadkhanloo/VibeHub/releases/tag/'+tag
+    });
+    newsFeedSchema.parse(news);
+    await writeFile(join(feedRoot,'news','index.json'),JSON.stringify(news,null,2)+'\n');
+  }
   assertNoExecutablePayload(JSON.stringify(news));
 
   await writeFile(
@@ -82,7 +124,9 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const destination = process.argv[2] ? resolve(process.argv[2]) : undefined;
-  buildContentSite(destination)
+  const release = process.argv[3] ? JSON.parse(await readFile(process.argv[3],'utf8')) : undefined;
+  const previous = process.argv[4] ? JSON.parse(await readFile(process.argv[4],'utf8')) : undefined;
+  buildContentSite(destination, release, previous)
     .then((result) => {
       process.stdout.write(`Prepared VibeHub content site: ${result.appCount} apps, ${result.providerCount} providers, ${result.offerCount} offers.\n`);
     })

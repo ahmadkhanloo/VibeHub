@@ -1,9 +1,5 @@
 {
   "title": "Settings",
-  "workshop": {
-    "title": "Workshop mode",
-    "description": "Limits the sidebar to workspace, workshop, lessons and API connections. Settings remains available."
-  },
   "appearance": {
     "title": "Appearance",
     "language": "Language",
@@ -54,7 +50,9 @@
     "contentCheck": "Check for content updates",
     "lastSynced": "Downloaded content publication date",
     "autoCheck": "Check automatically at startup (notify only; install needs consent)",
-    "updatePolicy": "Only signed update files are installed; a forged version is rejected."
+    "updatePolicy": "Only signed update files are installed; a forged version is rejected.",
+    "automatic": "Automatically check for app updates",
+    "notice": "VibeHub {{version}} is available"
   },
   "notifications": {
     "title": "Notifications",

@@ -157,16 +157,13 @@ export function SettingsPage() {
               </button>)}
             </div>
           </div>
-          <div className="space-y-2 border-t border-border pt-4 text-sm">
-            <Toggle checked={settings.workshopMode} onChange={enabled => update({ workshopMode: enabled })} label={t('settings:workshop.title')} />
-            <p className="leading-relaxed text-muted">{t('settings:workshop.description')}</p>
-          </div>
         </div>
         <ThemeGallery />
       </div>
     </section>
 
     <section hidden={selectedPanel !== 'updates'} className="vh-settings-panel vh-card space-y-4">
+      <Toggle checked={settings.autoUpdateCheck} onChange={autoUpdateCheck => update({autoUpdateCheck})} label={t('settings:updates.automatic')} />
       <div className="vh-settings-row">
         <div className="space-y-2">
           <h3 className="font-semibold">{t('settings:updates.currentVersion')} <bdi>{version ?? '—'}</bdi></h3>
@@ -190,7 +187,7 @@ export function SettingsPage() {
             <p className="text-sm text-muted">{t('settingsUx:contentHint')}</p>
           </div>
           <Button loading={busy === 'sync'} disabled={busy !== null} onClick={() => void perform('sync', async () => {
-            const result = await ipc.feedSync(settings.feedBaseUrl);
+            const [result] = await Promise.all([ipc.feedSync(settings.feedBaseUrl), import('@/features/learning/courseStore').then(m=>m.syncCourse())]);
             setSyncDate(result.generatedAt ?? null); setMessage(t('settingsUx:contentUpdated'));
           })}>{t('settings:updates.contentCheck')}</Button>
         </div>

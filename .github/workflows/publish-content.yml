@@ -10,7 +10,13 @@ on:
       - "scripts/validate-content.mjs"
       - "scripts/collect-offers.mjs"
       - "packages/core/src/schemas.ts"
+      - "packages/core/src/course.ts"
       - ".github/workflows/publish-content.yml"
+  workflow_run:
+    workflows: ["Production Release"]
+    types: [completed]
+  release:
+    types: [published]
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
@@ -24,11 +30,14 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Checkout
+        with:
+          ref: main
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Node.js
@@ -57,10 +66,22 @@ jobs:
       - name: Validate content and feed assembly
         run: |
           pnpm content:validate
-          node --test tests/content-site.test.mjs
+          node --test tests/content-site.test.mjs tests/course-pack.test.mjs
 
       - name: Build static Pages artifact
-        run: node scripts/build-content-site.mjs "$RUNNER_TEMP/vibehub-content-site"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          previous="$RUNNER_TEMP/previous.json"
+          code=$(curl -sSL --retry 3 -o "$previous" -w '%{http_code}' "$SITE/feed/learning/course.json")
+          case "$code" in
+            200) ;;
+            404) previous="" ;;
+            *) echo "Cannot verify published course ($code)"; exit 1 ;;
+          esac
+          node scripts/build-content-site.mjs "$RUNNER_TEMP/vibehub-content-site" "$RUNNER_TEMP/release.json" "$previous"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v3

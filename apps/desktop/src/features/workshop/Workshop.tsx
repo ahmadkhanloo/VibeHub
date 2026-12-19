@@ -4,7 +4,6 @@ import { Bug, CheckCircle2, Circle, Download, GitBranch, GraduationCap, ListChec
 import type { ComponentType } from 'react';
 import { Badge, Button, Card, PageHeader } from '@/components/ui';
 import { useToolContext } from '@/app/tool-context';
-import { useSettings } from '@/app/settings';
 import { useLessonProgress } from '@/lib/progress';
 import { ProjectPreview } from './ProjectPreview';
 import { PeerReview } from './PeerReview';
@@ -54,7 +53,6 @@ const sessionBlocks = [
 export function WorkshopPage() {
   const { t, i18n } = useTranslation(['workshop', 'common']);
   const [instructor, setInstructor] = useState(false);
-  const { settings } = useSettings();
   const { apps, loading, refresh } = useToolContext();
   const { done, mark } = useLessonProgress();
   const openCodeInstalled = apps.some((app) => app.id === 'opencode' && app.installed);
@@ -80,10 +78,6 @@ export function WorkshopPage() {
       <p className="text-sm">
         <Badge tone={completed === STEPS.length ? 'success' : 'primary'}>{t('progressCount', { completed, total: STEPS.length })}</Badge>
         <span className="ms-3 text-muted">{t('progressHint')}</span>
-      </p>
-      <p className="text-sm">
-        <Link to="/settings?section=appearance" className="vh-link">{t('modeCta')}</Link>
-        {settings.workshopMode && <Badge tone="success">{t('modeOn')}</Badge>}
       </p>
     </Card>
     <section aria-labelledby="workshop-readiness">

@@ -1,0 +1,42 @@
+import {courseSchema,type CoursePack} from '@core';
+import data from '../../../../../content/learning/course.json';
+export const bundled=courseSchema.parse(data);
+const key='vh.course.1';
+export function parsePack(raw:string){
+  if(raw.length>2000000)throw Error('Course size');
+  const pack=courseSchema.parse(JSON.parse(raw));
+  const lessons=pack.levels.flatMap(l=>l.lessons);
+  const base=bundled.levels.flatMap(l=>l.lessons);
+  for(const old of base)if(!lessons.some(l=>l.id===old.id && (!old.body||l.body) && (!old.workshop||l.workshop)))throw Error(old.id);
+  for(const l of lessons)if(!l.body&&!base.some(b=>b.id===l.id))throw Error(l.id);
+  return pack;
+}
+export function localCourse(){
+  for(const suffix of ['', '.previous']){
+    try{
+      const cached=parsePack(localStorage.getItem(key+suffix)??'');
+      if(cached.version>=bundled.version)return cached;
+    }catch{/* Try the last working package. */}
+  }
+  return bundled;
+}
+export const courseChanged='vh-course-changed';
+let pending:Promise<CoursePack>|undefined;
+let checkedAt=0;
+export function syncCourse(background=false){
+  if(pending)return pending;
+  if(background && Date.now()-checkedAt<15*60000)return Promise.resolve(localCourse());
+  pending=download().then(pack=>{checkedAt=Date.now();return pack}).finally(()=>{pending=undefined});
+  return pending;
+}
+async function download(){
+  const response=await fetch('https://ahmadkhanloo.github.io/VibeHub/feed/learning/course.json',{cache:'no-cache',signal:AbortSignal.timeout(12000),redirect:'error'});
+  if(!response.ok)throw Error('Course HTTP '+response.status);
+  const pack=parsePack(await response.text());
+  const current=localCourse();
+  if(pack.version<=current.version)return current;
+  localStorage.setItem(key+'.previous',JSON.stringify(current));
+  localStorage.setItem(key,JSON.stringify(pack));
+  window.dispatchEvent(new Event(courseChanged));
+  return pack;
+}

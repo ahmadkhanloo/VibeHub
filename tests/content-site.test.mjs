@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { buildContentSite } from '../scripts/build-content-site.mjs';
+import { buildContentSite, checkCoursePublication } from '../scripts/build-content-site.mjs';
 
 test('the Pages artifact contains the validated feed and bilingual guides without application code', async () => {
   const tempRoot = await mkdtemp(join(tmpdir(), 'vibehub-content-site-'));
@@ -34,4 +34,23 @@ test('the Pages artifact contains the validated feed and bilingual guides withou
 test('canonical tutorial edits trigger content feed publication', async () => {
   const workflow = await readFile(new URL('../.github/workflows/publish-content.yml', import.meta.url), 'utf8');
   assert.match(workflow, /paths:[\s\S]*?- "docs\/tutorials\/\*\*"/);
+});
+
+test('publish an update to old news readers and preserve the independent course',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'vh-news-'));
+  try{
+    await buildContentSite(dir,{tag_name:'v1.2.3',published_at:'2026-12-19T10:00:00Z'});
+    const {news}=JSON.parse(await readFile(join(dir,'feed/news/index.json'),'utf8'));
+    assert.equal(news[0].id,'vibehub-v1-2-3');
+    assert.match(news[0].title.fa,/1.2.3/);
+    const course=JSON.parse(await readFile(join(dir,'feed/learning/course.json'),'utf8'));
+    const next=structuredClone(course);
+    next.levels[0].title.fa+=' تازه';
+    assert.throws(()=>checkCoursePublication(course,next),/higher version/);
+    next.version++;
+    assert.throws(()=>checkCoursePublication(course,next),/translations/);
+    next.levels[0].title.en+=' new';
+    next.levels[0].title.zh+='新';
+    checkCoursePublication(course,next);
+  }finally{await rm(dir,{recursive:true,force:true})}
 });
