@@ -8,9 +8,30 @@
   "startLearning": "Start learning",
   "pathComplete": "Learning path complete",
   "levels": {
-    "beginner": { "title": "Beginner", "description": "Read a little code, build a first project, and learn to work in the terminal and in a desktop app." },
-    "intermediate": { "title": "Intermediate", "description": "Design and test a feature, improve its code, work with Git and GitHub, and install skills safely." },
-    "advanced": { "title": "Advanced", "description": "Control an agent’s workflow, connect your own model, and prepare a tested deployment and release." }
+    "beginner": {
+      "title": "Beginner",
+      "description": "Read a little code, build a first project, and learn to work in the terminal and in a desktop app."
+    },
+    "intermediate": {
+      "title": "Intermediate",
+      "description": "Design and test a feature, improve its code, work with Git and GitHub, and install skills safely."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "description": "Control an agent’s workflow, connect your own model, and prepare a tested deployment and release."
+    },
+    "intro": {
+      "title": "Getting oriented",
+      "description": "Understand the assistant and prepare a practice folder."
+    },
+    "tools": {
+      "title": "Development tools",
+      "description": "Use a terminal and save a first commit."
+    },
+    "agent": {
+      "title": "Working with agents",
+      "description": "Review changes, work with skills and connect a model."
+    }
   },
   "stepPosition": "Lesson {{step}} of {{total}}",
   "previousLesson": "Previous lesson",

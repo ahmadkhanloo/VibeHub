@@ -1,3 +1,5 @@
+import './sessions.css';
+import sessions from './sessions/index.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Link, useParams, useSearchParams } from 'react-router-dom';
@@ -6,7 +8,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { groupArticles, normalizeSearch } from '@core';
 import type { LearningArticle } from '@core';
 import { articleBody } from '@/lib/catalog';
-import { curriculum, curriculumLevels } from '@/lib/learning-curriculum';
+import { curriculum, curriculumLevels, persianLevels, persianPath } from '@/lib/learning-curriculum';
 import { Button, EmptyState, ErrorNotice, Input, PageHeader } from '@/components/ui';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { InstallCommand } from '@/components/InstallCommand';
@@ -28,6 +30,12 @@ import { LessonBrief } from './LessonBrief';
 import { lessonPracticeFor, ContextPractice, SecurityPractice, FixPractice, SessionPractice, SafetyPractice, GitComparePractice, TreePractice, RecordPractice, AddressPractice } from './LessonPractices';
 import { ProjectJourney, SoftwareTypes, ChatVsAssistant, RunMethods, EnvironmentMap, RuntimeRows, ClickPath, ServerMap, SetupFacts, McpMap, FailureHelp, LessonDiagram, ConnectionPaths, MaintenancePractice, GuidePoints } from './ConceptPanels';
 
+const sessionBodies = import.meta.glob('./sessions/*.md', {query:'?raw',import:'default',eager:true}) as Record<string,string>;
+const projectSessions: LearningArticle[] = sessions.map(session => ({
+  ...session,kind:'guide',body:{fa:sessionBodies['./sessions/'+session.id+'.md']!,en:''},
+}));
+const isProject=(id:string)=>id.startsWith('cards-session-');
+
 function reviewedDate(value: string, lang: 'fa' | 'en') {
   const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(+date) ? value : date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US');
@@ -45,7 +53,12 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
   const contentLang = contentLanguage(i18n.resolvedLanguage);
   const text = (value: { fa: string; en: string }) => contentText(value, contentLang);
-  const { articles, categories, apps } = useCatalog();
+  const { articles: catalogArticles, categories, apps } = useCatalog();
+  const fa = lang === 'fa';
+  const articles = useMemo(() => fa ? [...catalogArticles.filter(x=>!isProject(x.id)), ...projectSessions] : catalogArticles,[catalogArticles,fa]);
+  const course = fa ? persianPath : curriculum;
+  const workshop = fa && !!articleId && persianPath.includes(articleId);
+  const numberOf = (id:string) => isProject(id) ? Number(id.slice(-1)) : course.filter(k=>!isProject(k)).indexOf(id)+1;
   const { settings } = useSettings();
   const { done, mark } = useLessonProgress();
   const [params, setParams] = useSearchParams();
@@ -79,7 +92,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     const matches = needle ? listed.filter(item => normalizeSearch([item.id, text(item.title), text(item.summary)].join(' ')).includes(needle)) : listed;
     return groupArticles(matches, categories, { category: categoryId, query: '', lang });
   }, [listed, categories, categoryId, lang, contentLang, query]);
-  const levels = curriculumLevels.map(level => ({
+  const levels = (fa ? persianLevels : curriculumLevels).map(level => ({
     ...level, items: level.lessons.flatMap(id => articles.find(item => item.id === id) ?? []),
   }));
   const path = levels.flatMap(level => level.items);
@@ -92,7 +105,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const workshopMatches = searchWorkshop && query.trim() ? searchWorkshopTools(query) : [];
   const showWorkshopTools = searchWorkshop && (!query.trim() || workshopMatches.length > 0);
   const shelves = showPath ? groups.map(group => ({
-    ...group, items: group.items.filter(item => !curriculum.includes(item.id)),
+    ...group, items: group.items.filter(item => !course.includes(item.id)),
   })).filter(group => group.items.length) : workshopMatches.length ? groups.map(group => ({
     ...group, items: group.items.filter(item => !workshopMatches.some(tool => tool.path.split('?')[0] === item.id)),
   })).filter(group => group.items.length) : groups;
@@ -115,7 +128,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   if (article) {
     return <div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'mx-auto max-w-4xl space-y-5'}>
       {!embeddedArticleId && back}
-      {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{t('stepPosition', {
+      {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{workshop ? (isProject(article.id)?'جلسهٔ پروژه '+formatNumber.format(numberOf(article.id))+' از ۶':'درس '+formatNumber.format(numberOf(article.id))+' از ۱۷') : t('stepPosition', {
         step: formatNumber.format(step + 1), total: formatNumber.format(path.length),
       })}</p>}
       {!embeddedArticleId && step >= 0 && <details className="rounded-xl border border-border bg-surface px-4 py-2">
@@ -124,24 +137,25 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           {path.map((lesson, index) => <li key={lesson.id}>
             <Link aria-current={lesson.id === article.id ? 'page' : undefined}
               className="vh-course-lesson-link" to={articleLink(lesson)}>
-              <span aria-hidden="true">{formatNumber.format(index + 1)}</span>{text(lesson.title)}
+              <span aria-hidden="true">{workshop && isProject(lesson.id)?'◆':formatNumber.format(workshop?numberOf(lesson.id):index+1)}</span>{text(lesson.title)}
             </Link>
           </li>)}
         </ol>
       </details>}
       {embeddedArticleId ? <header><h2 className="text-xl font-bold">{text(article.title)}</h2><p className="text-sm text-muted">{text(article.summary)}</p></header> : <PageHeader title={text(article.title)} description={text(article.summary)} />}
-      {!embeddedArticleId && step >= 0 && <LessonBrief id={article.id} fa={lang === 'fa'} position={step + 1} total={path.length}
+      {!embeddedArticleId && !workshop && (step >= 0 || (fa && curriculum.includes(article.id))) && <LessonBrief id={article.id} fa={lang === 'fa'} position={step < 0 ? curriculum.indexOf(article.id)+1 : step+1} total={step<0?curriculum.length:path.length}
         nextTitle={path[step + 1] ? text(path[step + 1]!.title) : undefined} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
       {error != null && <ErrorNotice error={error} />}
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
-        {body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
+        {!workshop && body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
-        {body && article.id === 'desktop-agent-basics' ? (
+        {!workshop && body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />
-        ) : body ? <MarkdownContent source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
+        ) : body ? <MarkdownContent showContents={!workshop} source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
+        {!workshop && <>
         {body && article.id === 'web-building-blocks' && <WebLayers fa={lang === 'fa'} />}
         {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
         {body && article.id === 'prompt-basics' && <PromptComparison fa={lang === 'fa'} />}
@@ -177,9 +191,10 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         {body && article.id === 'design-basics' && <GuidePoints fa={lang === 'fa'} />}
         {body && article.id === 'skill-basics' && <McpMap fa={lang === 'fa'} />}
         {body && article.id === 'cli-basics' && <FailureHelp fa={lang === 'fa'} />}
+        </>}
         <footer className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted">
-          <span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
-          <button type="button" className="text-primary hover:underline" onClick={() => void openUrl(article.sourceUrl).catch(setError)}>{t('source')}</button>
+          {!workshop && <><span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
+          <button type="button" className="text-primary hover:underline" onClick={() => void openUrl(article.sourceUrl).catch(setError)}>{t('source')}</button></>}
           {!referenceArticle && <button type="button" aria-pressed={!!done[article.id]} data-testid="lesson-done-toggle" className="inline-flex items-center gap-1.5 text-primary hover:underline" onClick={() => mark(article.id, !done[article.id])}>
             {done[article.id] ? <CheckCircle2 size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
             {t(done[article.id] ? 'markedDone' : 'markDone')}
@@ -211,9 +226,9 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     </button>;
     return <div key={item.id} className={view === 'reference' ? 'vh-learning-row vh-learning-reference-row' : 'vh-learning-row'} data-testid="learning-row" data-article={item.id}>
       {stepNumber === undefined ? doneButton :
-        <span className="vh-learning-step-number" aria-hidden="true">{formatNumber.format(stepNumber)}</span>}
+        <span className="vh-learning-step-number" aria-hidden="true">{formatNumber.format(fa?numberOf(item.id):stepNumber)}</span>}
       <Link to={categoryId === 'all' ? articleLink(item) : `/learning/${item.id}?${categoryLink(categoryId)}`} className="vh-learning-row-copy">
-        <h3>{text(item.title)}</h3><p>{text(item.summary)}</p>
+        <h3>{isProject(item.id)?<><span className="lab-tag">جلسهٔ پروژه</span>{text(item.title).split(' · ')[1]}</>:text(item.title)}</h3><p>{text(item.summary)}</p>
       </Link>
       {stepNumber === undefined ? <BookOpen size={17} aria-hidden="true" /> : doneButton}
     </div>;
@@ -230,7 +245,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
       <div className="vh-learning-progress-copy">
         <h2 id="learning-progress-title">{t('pathProgress')}</h2>
-        <p>{t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(path.length) })}</p>
+        <p>{fa ? 'درس‌ها '+formatNumber.format(path.filter(x=>!isProject(x.id)&&done[x.id]).length)+' از ۱۷ · پروژه '+formatNumber.format(path.filter(x=>isProject(x.id)&&done[x.id]).length)+' از ۶' : t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(path.length) })}</p>
         <progress value={completed} max={path.length} aria-label={t('pathProgress')} />
       </div>
       {nextLesson ? <Link className="vh-button vh-button-secondary" to={articleLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}

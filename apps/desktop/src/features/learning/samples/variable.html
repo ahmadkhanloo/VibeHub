@@ -1,0 +1,89 @@
+<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:auto;max-width:780px;padding:24px;color:#14383b;background:#f6f5ee;font:17px/2 V,Tahoma,sans-serif}button,a,input,select{font:inherit;color:#09665b}button,select,.btn{border:none;background:#095c54;color:white;border-radius:10px;padding:6px 16px;cursor:pointer;text-decoration:none}button:disabled{opacity:.52}article,figure,details{margin:16px 0;padding:20px;background:white;border-radius:16px}h1,h2{line-height:1.55}h1{font-size:28px}h2{font-size:21px}small,summary{color:#24665c}summary{cursor:pointer}code,pre{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;white-space:pre-wrap}pre{background:#163538;color:white;padding:16px;border-radius:12px;font:15px/1.8 Consolas,V,monospace}input{max-width:100%}bdi{display:inline-block}p{margin:10px 0}@media(max-width:500px){body{padding:10px;font-size:16px}article,figure{padding:14px}}</style><title>آزمایش دو کارت</title><style>body{text-align:center}#board{display:grid;grid-template-columns:1fr 22% 1fr;align-items:center;margin:20px auto;max-width:510px}#board button{height:135px;font:bold 36px Tahoma}#face{font:36px Tahoma}#face i{background:white;border:2px solid;border-radius:50%;display:inline-block;width:25px;height:31px;position:relative}i:after{content:'';position:absolute;top:var(--y,8px);left:var(--x,6px);width:10px;height:10px;background:#133538;border-radius:50%}.blue{background:#235eaf}.green{background:#127452}.selected{outline:5px solid #e89c29}#board .selected{opacity:1}</style>
+<style>#board{background:#080908;padding:28px 10px;color:white}#board button{border-radius:0;font-size:25px}#board .selected{outline:3px solid white}#board.wait button{opacity:1;background-image:repeating-linear-gradient(135deg,transparent 0 9px,#999a 9px 16px)}#board button:disabled{opacity:1}</style><small>کارگاه پژوهش • توالی شبیه‌سازی‌شده</small><h1>کدام کارت می‌برد؟</h1>
+<p>اگر درست انتخاب کنی، عدد روی کارت را می‌گیری. با روشن شدن کارت‌ها کلیک کن یا کلید A برای چپ و L برای راست را بزن. شش ثانیه فرصت داری.</p>
+<select aria-label="تعداد دور" id="length"><option value="5">۵ دور</option><option value="120">۱۲۰ دور</option></select> <button id="start">شروع</button>
+<div dir="ltr" id="board"><button class="blue" id="L">3</button><span id="face"><i></i><i></i></span><button class="green" id="R">8</button></div>
+<p id="msg" aria-live="polite">آماده‌ای؟</p><button hidden id="next">دور بعد</button> <button hidden id="save">دریافت CSV</button><p id="log"></p>
+<script>
+const el=id=>document.getElementById(id),say=t=>el('msg').textContent=t;
+el('L').onclick=()=>say('چپ');el('R').onclick=()=>say('راست');
+</script>
+<script>
+const points=(choice,winner,value)=>choice===winner?value:0;
+let total=0,trial=0,rows=[],session,ready=false,clock,stamp,plan,away;
+function prepare(n){return {left:'blue',right:'green',lv:3,rv:8,gaze:'R',winner:'L'}}
+function lock(b){el('L').disabled=el('R').disabled=b}
+function look(x,y){el('face').style.cssText='--x:'+x+'px;--y:'+y+'px'}
+let record=()=>{},reset=()=>{};
+function begin(){
+ trial++;plan=prepare(trial);away=document.hidden;lock(true);
+ el('next').hidden=true;
+ for(let side of ['L','R']){
+  el(side).className=side==='L'?plan.left:plan.right;
+  el(side).textContent=side==='L'?plan.lv:plan.rv;
+ }
+ el('board').className='wait';el('board').style.visibility='visible';look(6,16);say('دور '+trial+' • منتظر بمان');
+ setTimeout(()=>look(6,6),1000);
+ setTimeout(()=>look(plan.gaze==='L'?0:11,8),1500);
+ setTimeout(()=>{
+  el('board').className='';look(plan.gaze==='L'?0:11,8);lock(false);ready=true;
+  say('انتخاب کن');stamp=performance.now();clock=setTimeout(()=>finish(''),6000)
+ },2250)
+}
+function finish(choice){
+ if(!ready)return;
+ ready=false;clearTimeout(clock);lock(true);
+ const dt=performance.now()-stamp;if(dt>=6000)choice='';
+ const earned=points(choice,plan.winner,choice==='L'?plan.lv:plan.rv);total+=earned;
+ record(choice,choice?Math.floor(dt):'',earned);
+ if(choice)el(choice).classList.add('selected');
+ say(choice?'انتخاب ثبت شد':'زمان تمام شد');
+ setTimeout(()=>{
+ say((earned?'✓ بردی':'✕ بدون امتیاز')+' • برنده '+(plan.winner==='L'?'چپ':'راست')+' • مجموع '+total);
+ setTimeout(()=>{
+ if(trial<+el('length').value){el('board').style.visibility='hidden';say('+');setTimeout(()=>el('next').hidden=false,1000)}
+ else{el('start').disabled=el('length').disabled=false; say(el('msg').textContent+' • پایان');if(rows.length)el('save').hidden=false}
+ },1000)
+ },1000)
+}
+el('start').onclick=()=>{
+ if(rows.length&&!confirm('فایل را ذخیره کردی؟ با شروع دوباره، جدول قبلی از حافظه پاک می‌شود.'))return;
+ el('start').disabled=el('length').disabled=true;el('save').hidden=true;
+ total=trial=0;rows=[];session='P'+Date.now();el('log').textContent='';reset();begin();
+};
+el('next').onclick=begin;for(let s of ['L','R'])el(s).onclick=()=>finish(s);
+document.addEventListener('keydown',e=>{if(!e.repeat&&['KeyA','KeyL'].includes(e.code))finish(e.code==='KeyA'?'L':'R')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=true});lock(true)
+</script>
+<script>
+let seed;reset=()=>{seed=42};
+function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+function schedule(n){
+ const cardP=n<=60?.7:Math.floor((n-61)/10)%2?.7:.3;
+ const gazeP=n<=30||n>70?.75:Math.floor((n-31)/10)%2?.75:.25;
+ return {cardP,gazeP}
+}
+prepare=n=>{
+ const {cardP,gazeP}=schedule(n);
+ const left=rand()<.5?'blue':'green',right=left==='blue'?'green':'blue';
+ const lv=1+Math.floor(rand()*9),rv=1+Math.floor(rand()*9);
+ const winner=left===(rand()<cardP?'blue':'green')?'L':'R';
+ const gaze=rand()<gazeP?winner:(winner==='L'?'R':'L');
+ return {left,right,lv,rv,winner,gaze,cardP,gazeP}
+}
+</script>
+<script>
+record=(choice,rt_ms,points)=>{
+ rows.push({session,trial,...plan,choice,rt_ms,status:choice?'valid':'timeout',points,total,hidden:away,source:'practice'});
+ el('log').textContent=rows.length+' ردیف در حافظه';
+};
+el('save').onclick=async()=>{
+ const csv=[Object.keys(rows[0]),...rows.map(r=>Object.values(r))].map(r=>r.join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=session+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
+ try{const res=await fetch('/save',{method:'POST',headers:{'Content-Type':'text/csv'},body:csv});if(!res.ok)throw Error();
+ el('log').textContent='ذخیره در data/'+session+'.csv • '+rows.length+' ردیف'}
+ catch{el('log').textContent='ذخیره در سرور تأیید نشد. پوشهٔ دانلود را بررسی کن.'}
+ }else el('log').textContent='پوشهٔ دانلود را بررسی کن • '+session+'.csv'
+};
+</script>

@@ -1,0 +1,71 @@
+<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:auto;max-width:780px;padding:24px;color:#14383b;background:#f6f5ee;font:17px/2 V,Tahoma,sans-serif}button,a,input,select{font:inherit;color:#09665b}button,select,.btn{border:none;background:#095c54;color:white;border-radius:10px;padding:6px 16px;cursor:pointer;text-decoration:none}button:disabled{opacity:.52}article,figure,details{margin:16px 0;padding:20px;background:white;border-radius:16px}h1,h2{line-height:1.55}h1{font-size:28px}h2{font-size:21px}small,summary{color:#24665c}summary{cursor:pointer}code,pre{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;white-space:pre-wrap}pre{background:#163538;color:white;padding:16px;border-radius:12px;font:15px/1.8 Consolas,V,monospace}input{max-width:100%}bdi{display:inline-block}p{margin:10px 0}@media(max-width:500px){body{padding:10px;font-size:16px}article,figure{padding:14px}}</style><title>کارگاه تحلیل</title><style>.track{background:#e2ece9;height:20px;border-radius:4px;overflow:hidden}.track div{height:100%;background:#16746a}.track:last-child div{background:#c66c37}</style>
+<small>دفتر تحلیل • یک اجرا در هر فایل</small><h1>چقدر از نگاه پیروی کردی؟</h1>
+<p>فایل CSV همین کارگاه را انتخاب کن. پردازش در همین صفحه انجام می‌شود. در این مثال فقط پاسخ‌های به‌موقع را می‌شماریم.</p>
+<input id="file" type="file" accept=".csv"> <button id="demo">پنج ردیف تمرینی</button>
+<button id="study">نمونهٔ ۱۲۰ دور</button><article id="result"></article><article id="split"></article><button onclick="print()">چاپ یا ذخیرهٔ PDF</button>
+<script>
+const demoCSV="session,trial,gaze,choice,winner,rt_ms,status,source\nA,1,L,L,L,320,valid,synthetic\nA,2,R,R,L,412,valid,synthetic\nA,3,L,R,R,510,valid,synthetic\nA,4,R,,L,,timeout,synthetic\nA,5,L,L,R,358,valid,synthetic";
+function compare(text){
+ const target=document.getElementById('split');target.replaceChildren();
+ const [header,...lines]=text.trim().split(/\r?\n/),cols=header.split(',');
+ if(!['cardP','gazeP','left','right'].every(c=>cols.includes(c))){
+ target.textContent='برای تفکیک شکل‌های ۲ و ۳ به احتمال‌ها و جای رنگ‌ها نیاز داریم. نمونهٔ پنج‌ردیفی فقط برای نرخ‌های کلی است. نمونهٔ ۱۲۰ دور را بزن.';return}
+ const a=Array.from({length:8},()=>[0,0]);
+ let audit=[];
+ function add(j,ok){a[j][1]++;a[j][0]+=Number(ok)}
+ for(const s of lines){
+ const v=s.split(','),r=Object.fromEntries(cols.map((k,j)=>[k,v[j]])),n=+r.trial;
+ if(n>120||!['blue,green','green,blue'].includes(r.left+','+r.right)||![r.gazeP,r.cardP].every(x=>x.trim()!==''&&+x>=0&&+x<=1)){
+ target.textContent='احتمال یا رنگ نامعتبر است یا تعداد دور از ۱۲۰ بیشتر است. جدول تفکیکی ساخته نشد.';return}
+ if(r.status!=='valid')continue;
+ const vol=n>=31&&n<=70,follow=r.choice===r.gaze,high=+r.gazeP>.5;
+ const blue=(r.choice==='L'?r.left:r.right)==='blue';
+ if(+r.cardP!==.5)add(n<=60?0:2,blue===(+r.cardP>.5));
+ if(+r.gazeP!==.5){
+ add(vol?3:1,follow===high);add(4+(vol?2:0)+(high?0:1),follow);
+ if(audit.length<3||[31,41,61,71].includes(n))audit.push([n,r.choice,r.gaze,r.gazeP,follow?1:0,follow===high?1:0].join('   '))
+ }
+ }
+ const labels=['ثابت · رنگ','ثابت · نگاه','متغیر · رنگ','متغیر · نگاه','ثابت · اعتبار بالا','ثابت · اعتبار پایین','متغیر · اعتبار بالا','متغیر · اعتبار پایین'];
+ let csv='figure,condition,count,valid,percent\n';
+ for(let i=0;i<8;i++){
+ if(i%4===0)target.insertAdjacentHTML('beforeend',i===0?'<h2>۲ • انتخاب محتمل‌تر</h2><p>آبی برای رنگ و بنفش برای نگاه. فاز هر نشانه جدا تعیین شده است.</p>':'<h2>۳ • پیروی از جهت نگاه</h2><p>هر میله یک وضعیت از همین اجراست. اعتبار با احتمال برنامه‌ریزی‌شده تعیین می‌شود.</p>');
+ const [k,n]=a[i],pct=n?(100*k/n).toFixed(1):'';
+ csv+=(i<4?2:3)+','+labels[i]+','+k+','+n+','+pct+'\n';
+ target.insertAdjacentHTML('beforeend','<p>'+labels[i]+' • '+(n?k+' از '+n+' ('+pct+'٪)':'داده ندارد')+'</p>'+(n?'<div dir="ltr" style="background:#edf0ef;border-radius:4px"><div style="background:'+(i>=4?'#16746a':i%2?'#9c40b6':'#265cc0')+';height:16px;width:'+pct+'%"></div></div>':''))
+ }
+ target.insertAdjacentHTML('beforeend','<small>تمام محورهای درصدی از صفر تا صد هستند. احتمال دقیقاً نیم برای آن نشانه از تفکیک کنار می‌رود. این میله‌ها نتیجهٔ یک اجرا هستند.</small><details><summary>ردیابی چند دور معتبر • ۱ یعنی بله</summary><pre>trial choice gaze gazeP follow betterGaze\n'+audit.join('\n')+'</pre></details>');
+ const b=document.createElement('button');b.textContent='دریافت جدول دو نمودار';b.onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));l.download='figure-summary.csv';l.click()};target.append(b)
+}
+
+function plot(text,name){document.querySelector("#split").replaceChildren();
+ const out=document.querySelector('#result');out.textContent='';
+ try{
+ const [head,...lines]=text.trim().split(/\r?\n/),keys=head.split(',');
+ if(!lines.length||!['session','trial','gaze','choice','winner','rt_ms','status','source'].every(k=>keys.includes(k))||new Set(keys).size!==keys.length)throw Error('نام ستون‌ها یا تعداد ردیف‌ها درست نیست.');
+ let n=0,g=0,w=0,rt=0,hidden=0,session,source;
+ lines.forEach((s,i)=>{
+ const v=s.split(','),r=Object.fromEntries(keys.map((k,j)=>[k,v[j]]));
+ if(!i){session=r.session;source=r.source}
+ if(v.length!==keys.length||!session||session!==r.session||source!==r.source||!['practice','synthetic'].includes(source)||r.trial!==String(i+1)||![r.gaze,r.winner].every(x=>['L','R'].includes(x)))throw Error('شماره، ستون‌ها یا جهت‌ها را در سطر '+(i+2)+' بررسی کن.');
+ if(r.hidden==='true')hidden++;
+ if(r.status==='timeout'&&!r.choice&&!r.rt_ms)return;
+ if(r.status!=='valid'||!['L','R'].includes(r.choice)||!/^\d+$/.test(r.rt_ms)||+r.rt_ms>=6000)throw Error('پاسخ یا زمان ناسازگار در سطر '+(i+2));
+ n++;g+=r.gaze===r.choice;w+=r.choice===r.winner;rt+=+r.rt_ms
+ });
+ out.textContent=name+' • '+(source==='practice'?'اجرای تمرینی':'دادهٔ ساختگی');
+ out.insertAdjacentHTML('beforeend','<p>کل '+lines.length+' • معتبر '+n+' • بی‌پاسخ '+(lines.length-n)+' • خروج از صفحه '+hidden+'</p>');
+ compare(text);if(!n){out.append('هیچ پاسخ معتبری نداریم. نرخ قابل محاسبه نیست.');return}
+ out.insertAdjacentHTML('beforeend','<p>میانگین زمان پاسخ '+(rt/n).toFixed(1)+' میلی‌ثانیه</p><small>مقیاس مشترک از صفر تا صد درصد • مخرج هر دو نرخ '+n+'</small>');
+ for(const [label,k] of [['پیروی از نگاه',g],['برد',w]]){
+ const pc=(100*k/n).toFixed(1);
+ out.insertAdjacentHTML('beforeend','<p>'+label+' • '+k+' از '+n+' ('+pc+'٪)</p><div class="track"><div style="width:'+pc+'%"></div></div>')
+ }
+ out.insertAdjacentHTML('beforeend','<p>برابری انتخاب و نگاه را پیروی می‌شماریم. این هم‌جهتی به‌تنهایی اثر علّی نگاه را ثابت نمی‌کند. دورهای خروج از صفحه در صورت پاسخ معتبر در محاسبه مانده‌اند.</p>')
+ }catch(e){out.textContent=e.message}
+}
+document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(f)plot(await f.text(),f.name)};
+document.querySelector('#demo').onclick=()=>{document.querySelector('#file').value='';plot(demoCSV,'مثال')};document.querySelector('#demo').click();
+const study="session,trial,left,right,cardP,gazeP,gaze,choice,winner,rt_ms,status,source\nS,1,green,blue,0.7,0.75,R,R,R,688,valid,synthetic\nS,2,blue,green,0.7,0.75,L,L,L,402,valid,synthetic\nS,3,blue,green,0.7,0.75,R,R,R,949,valid,synthetic\nS,4,green,blue,0.7,0.75,L,R,R,666,valid,synthetic\nS,5,blue,green,0.7,0.75,L,L,L,823,valid,synthetic\nS,6,blue,green,0.7,0.75,L,L,L,940,valid,synthetic\nS,7,green,blue,0.7,0.75,R,R,R,495,valid,synthetic\nS,8,blue,green,0.7,0.75,L,R,L,344,valid,synthetic\nS,9,green,blue,0.7,0.75,L,R,L,1164,valid,synthetic\nS,10,green,blue,0.7,0.75,R,R,R,1121,valid,synthetic\nS,11,blue,green,0.7,0.75,L,R,L,1000,valid,synthetic\nS,12,green,blue,0.7,0.75,L,R,R,584,valid,synthetic\nS,13,blue,green,0.7,0.75,R,R,L,918,valid,synthetic\nS,14,green,blue,0.7,0.75,L,L,L,414,valid,synthetic\nS,15,green,blue,0.7,0.75,L,L,R,360,valid,synthetic\nS,16,green,blue,0.7,0.75,L,L,L,446,valid,synthetic\nS,17,blue,green,0.7,0.75,R,,R,,timeout,synthetic\nS,18,green,blue,0.7,0.75,L,L,L,745,valid,synthetic\nS,19,green,blue,0.7,0.75,R,L,R,1178,valid,synthetic\nS,20,blue,green,0.7,0.75,R,R,L,366,valid,synthetic\nS,21,green,blue,0.7,0.75,R,R,R,607,valid,synthetic\nS,22,green,blue,0.7,0.75,R,L,R,374,valid,synthetic\nS,23,green,blue,0.7,0.75,L,R,R,376,valid,synthetic\nS,24,green,blue,0.7,0.75,R,R,R,580,valid,synthetic\nS,25,blue,green,0.7,0.75,L,R,L,548,valid,synthetic\nS,26,blue,green,0.7,0.75,R,R,R,578,valid,synthetic\nS,27,green,blue,0.7,0.75,L,L,R,434,valid,synthetic\nS,28,blue,green,0.7,0.75,R,R,R,633,valid,synthetic\nS,29,green,blue,0.7,0.75,R,L,R,715,valid,synthetic\nS,30,green,blue,0.7,0.75,L,R,R,1003,valid,synthetic\nS,31,green,blue,0.7,0.25,R,R,R,305,valid,synthetic\nS,32,green,blue,0.7,0.25,L,L,R,432,valid,synthetic\nS,33,blue,green,0.7,0.25,L,L,L,700,valid,synthetic\nS,34,blue,green,0.7,0.25,R,,L,,timeout,synthetic\nS,35,blue,green,0.7,0.25,R,R,L,907,valid,synthetic\nS,36,green,blue,0.7,0.25,R,R,L,335,valid,synthetic\nS,37,blue,green,0.7,0.25,L,L,L,875,valid,synthetic\nS,38,blue,green,0.7,0.25,L,L,R,739,valid,synthetic\nS,39,green,blue,0.7,0.25,R,R,L,581,valid,synthetic\nS,40,blue,green,0.7,0.25,R,L,L,467,valid,synthetic\nS,41,blue,green,0.7,0.75,L,R,L,799,valid,synthetic\nS,42,green,blue,0.7,0.75,R,R,R,755,valid,synthetic\nS,43,green,blue,0.7,0.75,L,L,L,1006,valid,synthetic\nS,44,green,blue,0.7,0.75,R,R,R,956,valid,synthetic\nS,45,blue,green,0.7,0.75,L,L,L,613,valid,synthetic\nS,46,blue,green,0.7,0.75,R,L,R,399,valid,synthetic\nS,47,blue,green,0.7,0.75,L,L,L,1092,valid,synthetic\nS,48,blue,green,0.7,0.75,L,R,L,1196,valid,synthetic\nS,49,green,blue,0.7,0.75,L,L,R,348,valid,synthetic\nS,50,green,blue,0.7,0.75,R,R,R,1154,valid,synthetic\nS,51,blue,green,0.7,0.25,R,,R,,timeout,synthetic\nS,52,green,blue,0.7,0.25,L,L,R,423,valid,synthetic\nS,53,blue,green,0.7,0.25,L,L,L,327,valid,synthetic\nS,54,green,blue,0.7,0.25,L,L,R,865,valid,synthetic\nS,55,green,blue,0.7,0.25,R,L,L,639,valid,synthetic\nS,56,green,blue,0.7,0.25,L,R,R,330,valid,synthetic\nS,57,blue,green,0.7,0.25,L,R,L,953,valid,synthetic\nS,58,blue,green,0.7,0.25,R,L,L,946,valid,synthetic\nS,59,green,blue,0.7,0.25,R,L,R,1147,valid,synthetic\nS,60,blue,green,0.7,0.25,L,L,R,837,valid,synthetic\nS,61,blue,green,0.3,0.75,L,L,L,537,valid,synthetic\nS,62,green,blue,0.3,0.75,R,L,R,327,valid,synthetic\nS,63,green,blue,0.3,0.75,R,L,R,709,valid,synthetic\nS,64,blue,green,0.3,0.75,L,L,L,882,valid,synthetic\nS,65,green,blue,0.3,0.75,L,L,L,340,valid,synthetic\nS,66,green,blue,0.3,0.75,L,L,L,902,valid,synthetic\nS,67,green,blue,0.3,0.75,R,L,R,1030,valid,synthetic\nS,68,blue,green,0.3,0.75,R,,R,,timeout,synthetic\nS,69,green,blue,0.3,0.75,L,L,L,312,valid,synthetic\nS,70,blue,green,0.3,0.75,R,R,R,1199,valid,synthetic\nS,71,blue,green,0.3,0.25,L,L,R,388,valid,synthetic\nS,72,green,blue,0.3,0.25,R,L,L,546,valid,synthetic\nS,73,blue,green,0.3,0.25,L,R,R,608,valid,synthetic\nS,74,green,blue,0.3,0.25,L,L,R,1195,valid,synthetic\nS,75,green,blue,0.3,0.25,L,L,L,346,valid,synthetic\nS,76,blue,green,0.3,0.25,L,R,R,1071,valid,synthetic\nS,77,green,blue,0.3,0.25,R,L,L,810,valid,synthetic\nS,78,green,blue,0.3,0.25,L,R,L,565,valid,synthetic\nS,79,green,blue,0.3,0.25,R,R,L,570,valid,synthetic\nS,80,blue,green,0.3,0.25,R,L,L,564,valid,synthetic\nS,81,blue,green,0.7,0.25,R,L,L,562,valid,synthetic\nS,82,blue,green,0.7,0.25,L,L,L,743,valid,synthetic\nS,83,green,blue,0.7,0.25,L,R,R,315,valid,synthetic\nS,84,green,blue,0.7,0.25,L,R,L,779,valid,synthetic\nS,85,green,blue,0.7,0.25,L,,R,,timeout,synthetic\nS,86,green,blue,0.7,0.25,R,L,L,321,valid,synthetic\nS,87,blue,green,0.7,0.25,R,R,L,698,valid,synthetic\nS,88,blue,green,0.7,0.25,L,R,L,591,valid,synthetic\nS,89,blue,green,0.7,0.25,R,R,L,1197,valid,synthetic\nS,90,blue,green,0.7,0.25,R,L,L,617,valid,synthetic\nS,91,blue,green,0.7,0.25,R,R,L,380,valid,synthetic\nS,92,blue,green,0.7,0.25,L,L,L,560,valid,synthetic\nS,93,blue,green,0.7,0.25,R,L,L,502,valid,synthetic\nS,94,blue,green,0.7,0.25,L,R,R,317,valid,synthetic\nS,95,blue,green,0.7,0.25,R,L,L,850,valid,synthetic\nS,96,blue,green,0.7,0.25,L,R,L,961,valid,synthetic\nS,97,blue,green,0.7,0.25,L,L,L,576,valid,synthetic\nS,98,green,blue,0.7,0.25,L,R,R,1154,valid,synthetic\nS,99,green,blue,0.7,0.25,L,L,R,473,valid,synthetic\nS,100,green,blue,0.7,0.25,L,R,R,514,valid,synthetic\nS,101,blue,green,0.3,0.25,L,L,R,1140,valid,synthetic\nS,102,green,blue,0.3,0.25,L,,R,,timeout,synthetic\nS,103,blue,green,0.3,0.25,L,R,R,1164,valid,synthetic\nS,104,blue,green,0.3,0.25,R,L,R,388,valid,synthetic\nS,105,blue,green,0.3,0.25,L,R,L,982,valid,synthetic\nS,106,blue,green,0.3,0.25,R,L,L,1185,valid,synthetic\nS,107,blue,green,0.3,0.25,L,R,R,579,valid,synthetic\nS,108,blue,green,0.3,0.25,R,L,L,371,valid,synthetic\nS,109,blue,green,0.3,0.25,R,R,L,1049,valid,synthetic\nS,110,blue,green,0.3,0.25,R,R,R,1148,valid,synthetic\nS,111,green,blue,0.3,0.25,R,L,L,1172,valid,synthetic\nS,112,blue,green,0.3,0.25,L,L,R,594,valid,synthetic\nS,113,green,blue,0.3,0.25,R,L,L,542,valid,synthetic\nS,114,blue,green,0.3,0.25,L,L,R,560,valid,synthetic\nS,115,blue,green,0.3,0.25,L,R,R,930,valid,synthetic\nS,116,green,blue,0.3,0.25,L,L,R,311,valid,synthetic\nS,117,green,blue,0.3,0.25,L,R,L,745,valid,synthetic\nS,118,green,blue,0.3,0.25,R,L,L,932,valid,synthetic\nS,119,green,blue,0.3,0.25,R,,L,,timeout,synthetic\nS,120,green,blue,0.3,0.25,L,R,R,710,valid,synthetic";
+document.querySelector('#study').onclick=()=>{document.querySelector('#file').value='';plot(study,'study120.csv')};
+</script>

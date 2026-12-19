@@ -19,6 +19,18 @@
     "advanced": {
       "title": "高级",
       "description": "控制代理的工作流程，连接您自己的模型，并准备经过测试的部署和发布。"
+    },
+    "intro": {
+      "title": "从想法到文件",
+      "description": "认识助手并准备练习文件夹。"
+    },
+    "tools": {
+      "title": "开发环境",
+      "description": "使用终端并创建第一次提交。"
+    },
+    "agent": {
+      "title": "与智能体协作",
+      "description": "检查更改，使用技能并连接模型。"
     }
   },
   "stepPosition": "{{total}} 的课程 {{step}}",

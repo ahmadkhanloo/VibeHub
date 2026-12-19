@@ -3,7 +3,7 @@ import { mockNative } from './mock';
 
 test('each path lesson states its goal, time, prerequisite, checklist and staged help', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
-  for (const id of ['vibe-intro', 'prompt-basics', 'testing-basics', 'release-basics']) {
+  for (const id of ['prompt-basics', 'data-storage', 'project-brief', 'code-review']) {
     await page.goto('/learning/' + id);
     const brief = page.getByRole('region', { name: 'قرارداد درس' });
     await expect(brief.getByRole('heading', { name: 'هدف این درس' })).toBeVisible();

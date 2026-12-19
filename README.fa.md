@@ -1,5 +1,7 @@
 # وایب‌هاب
 
+[راهنمای کارگاه فارسی ۰٫۵٫۳، ۱۷ درس و ۶ جلسهٔ پروژه](docs/WORKSHOP_053_FA.md)
+
 <div align="center">
 
 [![CI](https://github.com/ahmadkhanloo/VibeHub/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadkhanloo/VibeHub/actions/workflows/ci.yml)

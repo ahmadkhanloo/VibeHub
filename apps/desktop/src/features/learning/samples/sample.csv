@@ -1,0 +1,11 @@
+session,trial,gaze,choice,winner,rt_ms,status,source
+
+A,1,L,L,L,320,valid,synthetic
+
+A,2,R,R,L,412,valid,synthetic
+
+A,3,L,R,R,510,valid,synthetic
+
+A,4,R,,L,,timeout,synthetic
+
+A,5,L,L,R,358,valid,synthetic

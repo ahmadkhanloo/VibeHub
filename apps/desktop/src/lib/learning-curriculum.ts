@@ -5,3 +5,14 @@ export const curriculumLevels = [
 ];
 
 export const curriculum = curriculumLevels.flatMap(level => level.lessons);
+
+export const persianLevels = [
+  { id: 'intro', lessons: ['vibe-intro', 'agent-model-basics', 'files-and-projects'] },
+  { id: 'beginner', lessons: ['desktop-agent-basics', 'cards-session-1', 'first-project', 'design-basics', 'cards-session-2'] },
+  { id: 'tools', lessons: ['cli-basics', 'git-first-commit', 'cards-session-3'] },
+  { id: 'intermediate', lessons: ['programming-basics', 'testing-basics', 'cards-session-4', 'python-project-layout', 'clean-code'] },
+  { id: 'agent', lessons: ['git-agent-github', 'cards-session-5', 'skill-basics', 'external-model-api'] },
+  { id: 'advanced', lessons: ['config-deploy', 'release-basics', 'cards-session-6'] },
+];
+
+export const persianPath = persianLevels.flatMap(level => level.lessons);
