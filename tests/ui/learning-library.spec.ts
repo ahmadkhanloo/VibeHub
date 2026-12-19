@@ -1,3 +1,5 @@
+import course from '../../content/learning/course.json';
+const lessons=course.levels.flatMap(level=>level.lessons);
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -18,26 +20,29 @@ test('the ordered learning path and product reference open the right articles', 
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Learning path', level: 1 })).toBeVisible();
   const path = page.getByRole('region', { name: 'Learning path', exact: true }).locator('.vh-learning-row');
-  await expect(path).toHaveCount(24);
-  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual(['vibe-intro', 'agent-model-basics', 'files-and-projects', 'desktop-agent-basics', 'first-project', 'prompt-basics', 'design-basics', 'debugging-with-agent', 'project-brief', 'programming-basics', 'web-building-blocks', 'cli-basics', 'data-storage', 'testing-basics', 'git-first-commit', 'git-agent-github', 'safe-agent-use', 'code-review', 'model-cost-context', 'external-model-api', 'skill-basics', 'clean-code', 'config-deploy', 'release-basics']);
-  for (const [name, start, count] of [['Beginner', 1, 8], ['Intermediate', 9, 10], ['Advanced', 19, 6]] as const) {
+  await expect(path).toHaveCount(lessons.length);
+  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual(course.levels.flatMap(level=>level.lessons.map(l=>l.id)));
+  let start=1;
+  for (const chapter of course.levels) {
+    const name=chapter.title.en, count=chapter.lessons.length;
     const level = page.getByRole('region', { name, exact: true });
     await expect(level.getByRole('list')).toHaveAttribute('start', String(start));
     await expect(level.getByRole('listitem')).toHaveCount(count);
+    start+=count;
   }
   await path.first().getByRole('link').click();
-  await expect(page.getByText('Lesson 1 of 24')).toBeVisible();
+  await expect(page.getByText(`Lesson 1 of ${lessons.length}`)).toBeVisible();
   const courseNav = page.getByRole('navigation', { name: 'Learning path' });
   await expect(courseNav.getByRole('link')).toHaveCount(1);
   await courseNav.getByRole('link', { name: /Next lesson/ }).click();
-  await expect(page).toHaveURL(/\/learning\/agent-model-basics$/);
-  await expect(page.getByText('Lesson 2 of 24')).toBeVisible();
-  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/vibe-intro');
+  await expect(page).toHaveURL(/\/learning\/vibe-intro$/);
+  await expect(page.getByText(`Lesson 2 of ${lessons.length}`)).toBeVisible();
+  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/llm-zero');
   await page.getByRole('link', { name: 'Back to learning' }).click();
   await expect(page.getByRole('link', { name: /Install and manage skills/ })).toBeVisible();
   await page.getByRole('link', { name: /Python project layout/ }).click();
   await expect(page.getByRole('heading', { name: 'Pick a layout' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Learning path' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Learning path' })).toHaveCount(1);
   await page.getByRole('button', { name: /Enlarge: Flat and src layouts/ }).click();
   await expect(page.getByRole('dialog', { name: /Flat and src layouts/ })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -89,7 +94,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
   await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(24);
+  await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(lessons.length);
   await page.getByLabel('Learning categories').selectOption({ label: 'New topic' });
   await expect(page).toHaveURL(/category=new-topic/);
   await expect(page.getByRole('link', { name: /New lesson/ })).toBeVisible();
@@ -112,14 +117,15 @@ for (const language of ['fa', 'en'] as const) {
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })
       .getByTestId('learning-row');
-    await expect(rows).toHaveCount(language === 'fa' ? 23 : 24);
+    await expect(rows).toHaveCount(lessons.length);
     const course = await rows.locator('a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
     const links = await page.getByTestId('learning-row').getByRole('link')
       .evaluateAll(items => items.map(item => item.getAttribute('href')!));
     for (const href of links) {
       await page.goto(href);
-      if (language === 'fa' && course.includes(href)) {
-        await expect(page.locator('.sketch'),href).toBeVisible();
+      if (course.includes(href) && lessons.some(item=>href.endsWith('/'+item.id) && (item.id==='llm-zero'||item.blocks.some(b=>b.type==='prompt-coach') && (item.id.startsWith('cards-session-')||'workshop' in item)))) {
+        const intro = href.endsWith('/llm-zero');
+        await expect(page.locator(intro ? '.ai-cards' : '.sketch'),href).toBeVisible();
         const figures=page.locator('article img');
         await figures.evaluateAll(images=>Promise.all(images.map(async el=>{
           const image=el as HTMLImageElement;
@@ -127,7 +133,7 @@ for (const language of ['fa', 'en'] as const) {
           await image.decode();
           if (!image.naturalWidth || !image.alt.trim()) throw new Error(image.src);
         })));
-        await expect(page.locator(href.includes('/cards-session-') ? '.goal' : '.vh-cf')).toBeVisible();
+        await expect(page.locator(intro ? '.ai-course fieldset:first-of-type' : href.includes('/cards-session-') ? '.goal' : '.vh-cf')).toBeVisible();
         continue;
       }
       if (['vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context', 'code-review'].some(id => href.endsWith('/' + id))) {

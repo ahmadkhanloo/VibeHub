@@ -3,8 +3,6 @@
   "subtitle": "面向完全初学者的指导路径：安装、连接、构建和使用 AI 助手进行交付。",
   "progressCount": "{{completed}} 的 {{total}} 步骤已完成",
   "progressHint": "进度仅保留在此设备上。",
-  "modeCta": "工坊模式",
-  "modeOn": "开",
   "markDone": "将 {{title}} 标记为已完成",
   "markNotDone": "取消标记 {{title}}",
   "openConnections": "开放AI连接",

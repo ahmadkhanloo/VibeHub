@@ -178,3 +178,4 @@ export { LEARNING_TOPICS, tutorialTopic, groupTutorials, groupArticles, type Lea
 export { preferredLaunchMode, launchBlocked, normalizeSearch, rtlAdapterAvailable, rtlAdapterConfigured, rtlAdapterSetupSupported, type LaunchMode, type RtlAdapterState } from './ux.ts';
 
 export { claimWindow, notificationEvents } from './offer-events.ts';
+export {courseSchema,translationGaps,type CoursePack} from './course.ts';

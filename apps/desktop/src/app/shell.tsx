@@ -9,7 +9,6 @@ import {
   BookOpen,
   Newspaper,
   GraduationCap,
-  Hammer,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -134,22 +133,7 @@ export function AppShell() {
   const article = articles.find(article => location.pathname === `/learning/${article.id}`);
   const currentLearningView = learningView(new URLSearchParams(location.search), article);
 
-  // Workshop mode narrows the sidebar to the beginner path: the four primary
-  // destinations replace the full tool surface, and Settings stays in the
-  // footer so the mode can be turned off from the same place it was enabled.
-  const groups: NavGroup[] = settings.workshopMode
-    ? [
-        {
-          id: 'workshop',
-          items: [
-            { to: '/', icon: House, label: t('nav:home') },
-            { to: '/workshop', icon: Hammer, label: t('workshop:title') },
-            { to: '/learning', icon: GraduationCap, label: t('learning:guidesView') },
-            { to: '/connections/api', icon: Network, label: t('ux:apiNotebook') },
-          ],
-        },
-      ]
-    : [
+  const groups: NavGroup[] = [
         {
           id: 'workspace',
           items: [

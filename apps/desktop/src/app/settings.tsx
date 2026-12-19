@@ -33,7 +33,6 @@ export interface AppSettings {
   density: "comfortable" | "compact";
   textSize: "sm" | "md" | "lg";
   onboardingDone: boolean;
-  workshopMode: boolean;
   nativeNotifications: boolean;
   quietHours: { enabled: boolean; from: string; to: string };
   autoUpdateCheck: boolean;
@@ -56,7 +55,6 @@ const DEFAULTS: AppSettings = {
   density: "compact",
   textSize: "md",
   onboardingDone: false,
-  workshopMode: false,
   nativeNotifications: false,
   quietHours: { enabled: false, from: "22:00", to: "08:00" },
   autoUpdateCheck: true,
@@ -75,6 +73,7 @@ function load(): AppSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULTS, language: detectDefaultLanguage() };
     const parsed = JSON.parse(raw);
+    delete parsed.workshopMode;
     const launchModeByApp = Object.fromEntries(
       Object.entries(parsed.launchModeByApp ?? {}).filter(
         ([id, mode]) =>
@@ -104,7 +103,6 @@ function load(): AppSettings {
           ? parsed.quietHours
           : {}),
       },
-      workshopMode: parsed.workshopMode === true,
     } as AppSettings;
   } catch {
     return { ...DEFAULTS, language: detectDefaultLanguage() };

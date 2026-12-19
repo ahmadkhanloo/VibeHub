@@ -6,7 +6,7 @@ import { loadCatalog, classifyOffers, type Catalog, type OfferView } from '@cata
 import { assertNoExecutablePayload, parseLearningIndex, parseLearningFeed, parseNewsFeed, type LearningArticle, type LearningCategory, type AppManifest, type ProviderManifest } from '@core';
 import bundledLearningIndex from '../../../../content/learning/index.json';
 import bundledNews from '../../../../content/news/index.json';
-import { curriculum } from './learning-curriculum';
+import { curriculum, persianPath } from './learning-curriculum';
 
 const appModules = import.meta.glob('../../../../content/apps/*.json', { eager: true, import: 'default' });
 const providerModules = import.meta.glob('../../../../content/providers/*.json', { eager: true, import: 'default' });
@@ -113,7 +113,7 @@ const bundledAppIds = new Set(['antigravity-ide', 'claude-code', 'claude-desktop
 const bundledLearningIds = new Set([
   'workshop-tool-guide',
   'vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context',
-  ...bundledAppIds, ...curriculum, 'getting-started', 'rtl-setup',
+  ...bundledAppIds, ...curriculum, ...persianPath, 'getting-started', 'rtl-setup',
   'code-review', 'debugging-with-agent', 'long-running', 'git-practice-resources',
 ]);
 const newProviderIds = new Set(['ollama', 'cerebras']);

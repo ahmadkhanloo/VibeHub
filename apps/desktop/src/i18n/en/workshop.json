@@ -3,8 +3,6 @@
   "subtitle": "A guided path for complete beginners: install, connect, build, and ship with an AI assistant.",
   "progressCount": "{{completed}} of {{total}} steps done",
   "progressHint": "Progress stays on this device only.",
-  "modeCta": "Workshop mode",
-  "modeOn": "On",
   "markDone": "Mark {{title}} as done",
   "markNotDone": "Unmark {{title}}",
   "openConnections": "Open AI connections",

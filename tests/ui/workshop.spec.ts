@@ -80,25 +80,18 @@ test('the workshop path lists the beginner steps and marks progress on the devic
   await expect(page.getByText('0 of 8 steps done')).toBeVisible();
 });
 
-test('workshop mode narrows the sidebar and survives reload', async ({ page }) => {
+test('legacy workshop preference cannot hide navigation', async ({page})=>{
   await mockNative(page);
   await page.goto('/settings');
-  const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(sidebar.getByRole('link', { name: 'Proxy', exact: true })).toBeVisible();
-
-  await page.getByRole('switch', { name: 'Workshop mode' }).click();
-  await expect(sidebar.getByRole('link', { name: 'Two-day workshop path' })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Learning path', exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'API notebook', exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Proxy', exact: true })).toHaveCount(0);
-  await expect(sidebar.getByRole('link', { name: 'Diagnostics', exact: true })).toHaveCount(0);
-
+  await page.evaluate(()=>{
+    const key='vibehub.settings.v1';
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)!),workshopMode:true}));
+  });
   await page.reload();
-  await expect(sidebar.getByRole('link', { name: 'Two-day workshop path' })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Diagnostics', exact: true })).toHaveCount(0);
-
-  await page.getByRole('switch', { name: 'Workshop mode' }).click();
-  await expect(sidebar.getByRole('link', { name: 'Proxy', exact: true })).toBeVisible();
+  await expect(page.getByRole('switch',{name:'Workshop mode'})).toHaveCount(0);
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  for(const name of ['Proxy','Accounts','Learning path'])
+    await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
 });
 
 test('lesson progress marks from the learning list persist in local storage', async ({ page }) => {
