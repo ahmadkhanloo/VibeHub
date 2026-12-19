@@ -96,6 +96,11 @@ The setup bundles a private, checksum-verified Node.js 24.22.1 LTS runtime; it d
 
 ## Development
 
+Use `develop` for ongoing development and keep it up to date with `origin/main`.
+`main` is protected; integrate changes through a pull request and its required
+checks. Run `pnpm version:status` before starting work to check the current
+checkout against the latest main and published release, including previews.
+
 Requirements: Node.js 20+, pnpm 12.15.0, a stable Rust toolchain, and WebView2 on Windows.
 
 ```powershell
