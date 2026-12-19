@@ -9,13 +9,15 @@ accounts. pnpm workspace: `apps/desktop` (Tauri 2 + React 19), `packages/core`,
 
 Before new work, run `pnpm version:status`. It fetches origin and reports the
 checkout, origin/main, and newest GitHub release including prereleases. Compare
-ancestry, not just package version or release dates. Continue on the latest
-origin/main containing that release, unless the user explicitly names another
-base. If the checkout is behind or diverged, preserve local work and use a new
-worktree from the verified base; do not silently implement or preview the old
-checkout. If the check cannot reach GitHub, state that the current version is
-unverified. Do not delete or overwrite unrelated work. Confirm the preview
-server's working directory before showing it.
+ancestry, not just package version or release dates. Use `develop` for ongoing
+work and keep it based on the latest `origin/main` containing that release;
+`main` is the protected integration branch. Integrate changes to `main` through
+a pull request and required checks. If a checkout is behind or diverged,
+preserve local work and reconcile it before implementing or previewing. If the
+check cannot reach GitHub, state that the current version is unverified. Do not
+delete or overwrite unrelated work. Confirm the preview server's working
+directory before showing it. The canonical development checkout is
+`D:/Github/VibeHub`; historical worktrees are not the current development base.
 
 ## Commands (repo root)
 
