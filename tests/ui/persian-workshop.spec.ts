@@ -14,6 +14,13 @@ test('Persian workshop interleaves six sessions and computes counts offline',asy
   await page.reload();
   await expect(page.locator('textarea').first()).toHaveValue('آزمون');
   await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','true');
+  await page.goto('/learning/cards-session-2');
+  const task=page.frameLocator('article iframe');
+  await task.locator('#go').click();
+  await task.locator('.blue').click();
+  await expect(task.locator('.green')).toBeDisabled();
+  await task.locator('#reset').click();
+  await expect(task.locator('#go')).toBeEnabled();
   await page.goto('/learning/cards-session-5');
   const lab=page.locator('.datalab');
   await expect(lab.locator('[data-count]').first()).toHaveAttribute('data-count','3/4');

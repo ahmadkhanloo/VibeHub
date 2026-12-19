@@ -45,7 +45,7 @@ test('Git lessons retain their category, reset scroll, and open resources extern
   await page.locator('.vh-learning-row').first().click();
   await expect(page).toHaveURL(/git-first-commit\?category=git/);
   await expect(page.locator('pre').first()).toHaveAttribute('dir', 'ltr');
-  await page.getByRole('link', { name: /قدم بعدی: درس ۲/ }).click();
+  await page.getByRole('link', { name: /ادامهٔ تمرین گیت در درس ۱۳/ }).click();
   await expect(page).toHaveURL(/git-agent-github\?category=git/);
   await expect.poll(() => page.locator('.vh-main').evaluate(el => el.scrollTop)).toBe(0);
   await page.getByRole('link', { name: /تمرین تکمیلی: منابع و تمرین‌های Git/ }).click();
