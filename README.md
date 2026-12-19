@@ -12,6 +12,8 @@
 
 **[Download the latest Windows installer](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe)** · [فارسی](README.fa.md) · [Release notes](https://github.com/ahmadkhanloo/VibeHub/releases/latest)
 
+The latest stable release link excludes previews. See [all releases](https://github.com/ahmadkhanloo/VibeHub/releases) for prereleases; contributors can run `pnpm version:status` to verify the current checkout against the newest published release and `origin/main`.
+
 <img src="docs/screenshots/home-fa-dark.png" alt="VibeHub workspace in Persian, showing installed AI coding apps with normal and RTL launch buttons" width="100%">
 
 </div>

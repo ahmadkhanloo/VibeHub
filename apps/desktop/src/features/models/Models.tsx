@@ -620,7 +620,7 @@ export function ModelsPage() {
     return status && status !== 'unknown' ? [{ app, status }] : [];
   }) : [];
 
-  return <div className="api-notebook">
+  return <div className="vh-workspace vh-inventory-page api-notebook">
     <PageHeader title={t('models:title')} titleAside={<Tooltip text={t('models:customAppSetupHint')} />}
       actions={<Button ref={addButtonRef} variant="primary" aria-haspopup="dialog" disabled={loading} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />{t('models:addConnection')}</Button>} />
     {error != null && !deleting && !testing && !installing && <ErrorNotice error={error} onRetry={() => void reload()} />}

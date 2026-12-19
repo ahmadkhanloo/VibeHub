@@ -48,7 +48,7 @@ export function ProxyPage() {
   const usedAsDefault = !!deleting && config?.globalProfileId === deleting.id;
   const inUse = usedAsDefault || affectedTools.length > 0;
   const hasV2Ray = profiles.some(profile => profile.id === V2RAY.id);
-  return <div className="space-y-8">
+  return <div className="vh-workspace vh-inventory-page vh-proxy-page">
     <PageHeader title={t('proxy:title')} titleAside={<Tooltip text={t('proxy:scopeNote')} />} actions={<>
       {config && !hasV2Ray && <Button loading={busy === 'v2ray'} disabled={busy !== null} onClick={() => void act('v2ray', async () => {
         if (!(await ipc.proxyProfiles()).some(profile => profile.id === V2RAY.id)) await ipc.proxySave(V2RAY);
@@ -69,12 +69,12 @@ export function ProxyPage() {
       </div>
     </Card>}
     <section aria-labelledby="proxy-profiles-heading"><SectionTitle action={<Button size="sm" disabled={busy !== null} onClick={() => void act('refresh', async () => { await refreshProxy(); })}><RefreshCw size={16} aria-hidden="true" />{t('connectionsUx:refreshProfiles')}</Button>}><span id="proxy-profiles-heading">{t('proxy:profiles')}</span></SectionTitle>
-      {profiles.length === 0 ? <EmptyState title={t('proxy:noProfiles')} /> : <div className="grid gap-3">{profiles.map((profile) => {
+      {profiles.length === 0 ? <EmptyState title={t('proxy:noProfiles')} /> : <div className="vh-proxy-grid">{profiles.map((profile) => {
         const results = tests[profile.id] ?? [];
         const testable = profile.mode !== 'direct' && profile.mode !== 'system';
         const assignedTools = tools.filter(tool => config?.perApp[tool.id] === profile.id);
         const status = results.some((r) => !r.ok) ? 'failed' : results.length === 3 ? 'healthy' : results.length ? 'partial' : 'untested';
-        return <Card key={profile.id} className="space-y-4" data-testid={`proxy-profile-${profile.id}`}>
+        return <Card key={profile.id} className="vh-proxy-tile space-y-4" data-testid={`proxy-profile-${profile.id}`}>
           <div className="flex flex-wrap items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-alt text-primary"><Network size={18} aria-hidden="true" /></span>
             <div className="min-w-0 flex-1 basis-40">

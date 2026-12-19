@@ -93,6 +93,13 @@
 .vh-inventory-item .vh-app-meta { flex-wrap: nowrap; gap: 6px; max-width: 100%; line-height: 1.5; }
 .vh-inventory-item .vh-meta-item { gap: 3px; }
 .vh-inventory-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 8px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+.api-notebook { max-width: none; margin-inline: 0; }
+.api-notebook-entries { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17.5rem, calc((100% - 24px) / 3))), 1fr)); }
+.api-notebook-entry { min-height: 165px; border-radius: 16px; }
+.vh-proxy-page > * + * { margin-block-start: var(--s-5); }
+.vh-proxy-page > .vh-page-header + * { margin-block-start: 0; }
+.vh-proxy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 12px; align-items: start; }
+.vh-proxy-tile.vh-card { min-width: 0; padding: 16px; border-radius: 16px; }
 .vh-inventory-cards .vh-inventory-row, .vh-inventory-cards .vh-inventory-row:last-child { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); }
 .vh-inventory-cards .vh-inventory-row:hover { background: color-mix(in srgb, var(--surface-alt) 45%, var(--surface)); }
 .vh-inventory-cards [data-app-id] { cursor: grab; touch-action: none; user-select: none; }
