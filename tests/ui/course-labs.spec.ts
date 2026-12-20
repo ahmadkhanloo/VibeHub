@@ -7,7 +7,7 @@ for(const lang of ['fa','en','zh'] as const)test('interactive labs '+lang,async(
   await mockNative(page,'ready',lang);
   await page.goto('/learning/runtime-lab');
   if(lang==='fa'){
-    await expect(page.locator('.book-reader .vh-lesson-prompt').first()).toBeVisible();
+    await expect(page.locator('.book-reader figure img')).toBeVisible();
     await page.getByTestId('lesson-done-toggle').click();
     await page.goto('/learning/storage-lab');
     await expect(page.locator('.book-reader')).toContainText('CSV');
@@ -107,11 +107,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await expect(page.locator('progress')).toHaveAttribute('value','1');
   await page.locator('[data-article="git-first-commit"] a').click();
   if(lang==='fa'){
-    const prompts=page.locator('.book-reader .vh-lesson-prompt');
-    await expect(prompts).toHaveCount(3);
-    await context.grantPermissions(['clipboard-write','clipboard-read']);
-    await prompts.first().getByRole('button').click();
-    expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain((await prompts.first().locator('div').first().innerText()).trim());
+    await expect(page.locator('.book-reader')).toContainText('Stage');
+    await expect(page.locator('.book-reader .vh-lesson-prompt')).toHaveCount(0);
     await page.goto('/learning/cli-basics');
     await expect(page.locator('.book-reader')).toBeVisible();
     await expect(page.getByTestId('lesson-done-toggle')).toHaveCount(1);

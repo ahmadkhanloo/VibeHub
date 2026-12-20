@@ -22,7 +22,7 @@ test('reject incomplete, unsafe and incompatible updates',()=>{
   const key='fa/desktop-agent-basics.md';
   for(const suffix of ['::file|missing.txt|file','::unknown|x','~~~bash\necho test\n~~~'])
     assert.throws(()=>validateReader({index,files:{...files,[key]:files[key]+'\n'+suffix}}));
-  assert.throws(()=>validateReader({index,files:{...files,'fa/budget.json':'[]'}}));
+  assert.throws(()=>validateReader({index,files:{...files,[key]:files[key]+'\n::flow|budget.json','fa/budget.json':'[]'}}));
   assert.throws(()=>validateReader({index:{...index,engine:2},files}));
   assert.throws(()=>inventory.parse({index,hashes:{'../file.md':'a'.repeat(64)}}));
 });

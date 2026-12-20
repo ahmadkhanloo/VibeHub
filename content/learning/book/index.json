@@ -1,6 +1,6 @@
 {
   "engine": 1,
-  "version": 1,
+  "version": 2,
   "locales": {
     "fa": {
       "updated": "به‌روزرسانی شده",
@@ -105,5 +105,27 @@
     "config-deploy": [
       "release-basics"
     ]
+  },
+  "revisions": {
+    "vibe-intro": 2,
+    "agent-model-basics": 2,
+    "model-cost-context": 2,
+    "desktop-agent-basics": 2,
+    "prompt-basics": 2,
+    "web-building-blocks": 2,
+    "design-basics": 2,
+    "programming-basics": 2,
+    "cli-basics": 2,
+    "git-first-commit": 2,
+    "storage-lab": 2,
+    "runtime-lab": 2,
+    "debugging-with-agent": 2,
+    "testing-basics": 2,
+    "python-project-layout": 2,
+    "git-agent-github": 2,
+    "skill-basics": 2,
+    "external-model-api": 2,
+    "config-deploy": 2,
+    "cards-session-1": 2
   }
 }
