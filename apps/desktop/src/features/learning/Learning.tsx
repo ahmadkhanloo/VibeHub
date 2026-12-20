@@ -232,7 +232,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
 
   if (!book && requested==='llm-zero') return <Navigate replace to="/learning/agent-model-basics"/>;
   if (article) {
-    return <CourseContext.Provider value={localized}><div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'mx-auto max-w-4xl space-y-5'}>
+    return <CourseContext.Provider value={localized}><div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'min-w-0 space-y-5'}>
       {!embeddedArticleId && back}
       {!embeddedArticleId && step >= 0 && page && isProject(article.id) && <p className="text-sm text-muted">{label(1)} · {formatNumber.format(page.position)}</p>}
       {!embeddedArticleId && step >= 0 && !(page&&isProject(article.id)) && <p className="text-sm text-muted">{t('stepPosition', {

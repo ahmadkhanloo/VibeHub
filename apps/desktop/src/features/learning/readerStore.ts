@@ -99,7 +99,7 @@ export function useReader(lang:ContentLanguage){
       id:'chapter-'+(i+1),title:field(title),lessons:ids.map(id=>{
         const [heading,summary,...rest]=book.files[lang+'/'+id+'.md']!.split('\n');
         const body=rest.join('\n').trim();
-        const position=id.startsWith('cards-session-')?i+1:++number;
+        const position=id==='ai-introduction'?0:id.startsWith('cards-session-')?i+1:++number;
         pages.set(id,{title:heading!.slice(2),summary:summary!,body,position});
         return {id,title:field(heading!.slice(2)),body:field(body),blocks:[]};
       })

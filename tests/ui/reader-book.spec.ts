@@ -54,10 +54,12 @@ test('all Persian articles render with local figures',async({page})=>{
     const body=page.locator('.book-reader');
     await expect(body,id).toBeVisible();
     const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^\s*(?:!\[|::figure|::image)/gm)??[]).length;
-    await expect(body.locator('img:visible'),id).toHaveCount(count);
-    for(const img of await body.locator('img:visible').all()){
-      await img.scrollIntoViewIfNeeded();
+    const images=body.locator('img:not(dialog img)');
+    await expect(images,id).toHaveCount(count);
+    for(const img of await images.all()){
+      await img.locator('..').scrollIntoViewIfNeeded();
       await expect.poll(()=>img.evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(0);
+      await expect(img).toBeVisible();
     }
   }
 });
