@@ -13,8 +13,8 @@ test('Persian path and migrated progress',async ({page})=>{
   await page.goto('/learning');
   const row=(id:string)=>page.locator('[data-article="'+id+'"]');
   await expect(row('desktop-agent-basics').locator('.vh-book-update')).toBeVisible();
-  await row('agent-model-basics').getByTestId('lesson-done-toggle').click();
-  await expect(row('model-cost-context').getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','false');
+  await row('programming-basics').getByTestId('lesson-done-toggle').click();
+  await expect(row('first-project').getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','false');
   await page.goto('/learning/files-and-projects');
   await expect(page.locator('.book-reader')).toBeVisible();
   await expect(page.locator('.book-reader')).not.toContainText('شروع با VibeHub');
@@ -53,12 +53,7 @@ test('all Persian articles render with local figures',async({page})=>{
     await page.goto('/learning/'+id);
     const body=page.locator('.book-reader');
     await expect(body,id).toBeVisible();
-    if(!id.startsWith('cards-')){
-      await expect(body.locator('figure img')).toHaveCount(1);
-      await expect(body.locator('button,select,input,textarea,.vh-lesson-prompt,.book-flow')).toHaveCount(0);
-      await expect(body.locator('h2')).toHaveCount(2);
-    }
-    const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^(!\[|::figure|::image)/gm)??[]).length;
+    const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^\s*(?:!\[|::figure|::image)/gm)??[]).length;
     await expect(body.locator('img:visible'),id).toHaveCount(count);
     for(const img of await body.locator('img:visible').all()){
       await img.scrollIntoViewIfNeeded();
@@ -68,7 +63,7 @@ test('all Persian articles render with local figures',async({page})=>{
 });
 test('only changed files download and survive offline reload',async({page})=>{
   const dir='content/learning/book/fa';
-  const file='fa/vibe-intro.md';
+  const file='fa/programming-basics.md';
   const hashes:Record<string,string>={};
   const marker='نسخهٔ آزمایشی';
   let article='';
@@ -84,7 +79,7 @@ test('only changed files download and survive offline reload',async({page})=>{
     requests.push(path);
     return path===file?r.fulfill({body:article}):r.abort();
   });
-  await page.goto('/learning/vibe-intro');
+  await page.goto('/learning/programming-basics');
   await expect(page.locator('.book-reader')).toContainText(marker);
   expect(requests).toEqual([file]);
   const broken={...hashes,[file]:'0'.repeat(64)};

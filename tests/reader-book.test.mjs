@@ -9,10 +9,14 @@ const index=JSON.parse(read('index.json'));
 const files=Object.fromEntries(Object.keys(index.locales).flatMap(lang=>
   readdirSync(root+lang).map(name=>[lang+'/'+name,read(lang+'/'+name)])));
 
-test('six project sessions close chapters, with nineteen separate lessons',()=>{
+test('six project sessions close chapters, with the original fourteen lessons in order',()=>{
   const {index:{locales:{fa}}}=validateReader({index,files});
   assert.equal(fa.chapters.length,6);
-  assert.equal(fa.chapters.flatMap(c=>c.ids).length,25);
+  assert.deepEqual(fa.chapters.flatMap(c=>c.ids).filter(id=>!id.startsWith('cards-session-')),[
+    'programming-basics','first-project','cli-basics','desktop-agent-basics',
+    'design-basics','testing-basics','python-project-layout','clean-code',
+    'git-first-commit','git-agent-github','skill-basics','external-model-api','config-deploy','release-basics'
+  ]);
   fa.chapters.forEach((c,i)=>assert.equal(c.ids.at(-1),'cards-session-'+(i+1)));
   assert.doesNotMatch(files['fa/desktop-agent-basics.md'],/شروع با VibeHub/);
   assert.equal(index.aliases['files-and-projects'],'desktop-agent-basics');

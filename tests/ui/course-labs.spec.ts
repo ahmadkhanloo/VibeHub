@@ -7,10 +7,10 @@ for(const lang of ['fa','en','zh'] as const)test('interactive labs '+lang,async(
   await mockNative(page,'ready',lang);
   await page.goto('/learning/runtime-lab');
   if(lang==='fa'){
-    await expect(page.locator('.book-reader figure img')).toBeVisible();
+    await expect(page.locator('.book-reader figure img:visible')).toBeVisible();
     await page.getByTestId('lesson-done-toggle').click();
     await page.goto('/learning/storage-lab');
-    await expect(page.locator('.book-reader')).toContainText('CSV');
+    await expect(page.locator('.book-reader')).toContainText('pyproject.toml');
     await page.goto('/learning/runtime-lab');
     await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','true');
     return;
@@ -64,8 +64,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await page.route('**/learning/course.json',route=>route.abort());
   await page.goto('/learning');
   const tabs=page.getByTestId('course-tabs').getByRole('button');
-  const total=lang==='fa'?25:21;
-  const next=lang==='fa'?'prompt-basics':'design-basics';
+  const total=lang==='fa'?20:21;
+  const next=lang==='fa'?'cli-basics':'design-basics';
   const rows=page.getByTestId('learning-row');
   await expect(tabs).toHaveCount(2);
   await expect(page.getByText('VibeHub Studio')).toHaveCount(0);
