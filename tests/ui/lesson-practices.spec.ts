@@ -37,7 +37,8 @@ test('every path lesson offers a hands-on practice with controls', async ({ page
   for (const [id, label] of practices) {
     await page.goto('/learning/' + id);
     if (label) {
-      const panel = page.getByRole('region', { name: label });
+      const scope=id==='release-basics'?page.locator('[data-topic="release-basics"]'):page;
+      const panel = scope.getByRole('region', { name: label });
       await expect(panel, `practice for ${id}`).toBeVisible();
       await expect(panel.locator('button, input, select').first(), `control in ${id}`).toBeVisible();
     } else {

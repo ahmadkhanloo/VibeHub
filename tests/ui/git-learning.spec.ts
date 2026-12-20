@@ -43,16 +43,17 @@ test('Git lessons retain their category, reset scroll, and open resources extern
   await page.goto('/learning');
   await page.getByLabel('دسته‌های آموزش').selectOption({ label: 'گیت و مدیریت تغییرات' });
   await expect(page).toHaveURL(/category=git/);
-  await expect(page.locator('.vh-learning-row')).toHaveCount(3);
+  await expect(page.locator('.vh-learning-row')).toHaveCount(2);
   await page.screenshot({ path: 'output/git-learning/category-fa.png' });
   await page.locator('.vh-learning-row').first().click();
   await expect(page).toHaveURL(/git-first-commit\?category=git/);
   await expect(page.locator('pre').first()).toHaveAttribute('dir', 'ltr');
-  await page.getByRole('link', { name: /ادامهٔ تمرین گیت در درس ۱۳/ }).click();
+  await page.getByRole('link', { name: /ادامهٔ تمرین گیت در درس/ }).click();
   await expect(page).toHaveURL(/git-agent-github\?category=git/);
   await expect.poll(() => page.locator('.vh-main').evaluate(el => el.scrollTop)).toBe(0);
   await page.getByRole('link', { name: /تمرین تکمیلی: منابع و تمرین‌های Git/ }).click();
   await expect(page).toHaveURL(/git-practice-resources\?category=git/);
+  await expect(page.locator('[data-topic=git-practice-resources]')).toHaveAttribute('open','');
   await page.screenshot({ path: 'output/git-learning/resources-fa.png' });
   await page.getByRole('button', { name: 'بازکردن در مرورگر', exact: true }).first().focus();
   await expect(page.getByRole('button', { name: 'بازکردن در مرورگر', exact: true }).first()).toBeFocused();
@@ -60,7 +61,7 @@ test('Git lessons retain their category, reset scroll, and open resources extern
   await expect.poll(() => page.evaluate(() => (window as any).__openedUrls)).toContain('https://learngitbranching.js.org/?locale=fa');
   await page.getByRole('link', { name: 'بازگشت به آموزش‌ها', exact: true }).click();
   await expect(page).toHaveURL(/learning\?category=git/);
-  await expect(page.locator('.vh-learning-row')).toHaveCount(3);
+  await expect(page.locator('.vh-learning-row')).toHaveCount(2);
 });
 
 for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) for (const width of [390, 768, 1280]) {

@@ -66,7 +66,10 @@ test('Persian lessons give feedback and keep prose separate from code', async ({
     await page.goto('/learning/' + id);
     const merged=course.levels.flatMap(l=>l.lessons).some(l=>'includes' in l&&l.includes.includes(id));
     const article=merged?page.locator('[data-topic="'+id+'"]'):page.locator('article');
-    if (persianPath.includes(id)) {
+    if (id==='vibe-intro') {
+      await expect(article.getByTestId('agent-steps')).toBeVisible();
+      await expect(article.getByTestId('extra-chat')).toBeVisible();
+    } else if (persianPath.includes(id)) {
       await expect(article.locator('.vh-cf'),id).toBeVisible();
       await expect(article.locator('.sketch button').first(),id).toBeVisible();
       await expect(article.getByText('منبع اصلی',{exact:true})).toHaveCount(0);

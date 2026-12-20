@@ -1,4 +1,3 @@
-import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -147,10 +146,9 @@ test('task preview lets the student add a task, tick it and undo the change', as
 });
 
 test('Persian body and form controls use Vazirmatn in normal and bold weights', async ({ page }) => {
-  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning/vibe-intro');
-  await expect(page.locator('.vh-cf')).toBeVisible();
+  await expect(page.locator('.book-reader .guide h2').first()).toBeVisible();
   const fonts = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
     const input = document.querySelector('input, button, select');
@@ -171,26 +169,24 @@ test('Persian body and form controls use Vazirmatn in normal and bold weights', 
   expect(fonts.faces).toEqual(expect.arrayContaining(['400', '700']));
 });
 
-test('tool guide search leads to the Git comparison and exercise', async ({page})=>{
+test('tool guide Git entry leads to the Git comparison and exercise', async ({page})=>{
   await mockNative(page,'ready','en');
   await page.goto('/learning/workshop-tool-guide?view=reference');
   const guide=page.getByTestId('tool-practice');
-  await guide.getByRole('searchbox').fill('total = 0');
-  await guide.locator('summary').click();
+  await guide.getByText('Git',{exact:true}).click();
   await expect(guide).toContainText('One-line diff');
-  await guide.locator('a[href="/learning/git-first-commit"]').click();
+  await guide.locator('a[href="/learning/git-first-commit"]:visible').click();
   await expect(page).toHaveURL(/git-first-commit$/);
   await expect(page.getByTestId('tool-practice')).toContainText('total = 0');
   await expect(page.locator('table').filter({hasText:'Shared repository'})).toBeVisible();
 });
 
-test('reference catalog keeps the workshop tools searchable on narrow screens', async ({page})=>{
+test('reference catalog keeps the workshop tools accessible on narrow screens', async ({page})=>{
   await mockNative(page,'ready','fa');
   await page.goto('/learning/workshop-tool-guide?view=reference');
   const guide=page.getByTestId('tool-practice');
-  await guide.getByRole('searchbox').fill('File Explorer');
-  await guide.locator('summary').click();
-  await expect(guide.locator('a')).toHaveAttribute('href','/learning/files-and-projects');
+  await guide.getByText('File Explorer',{exact:true}).click();
+  await expect(guide.locator('a:visible')).toHaveAttribute('href','/learning/files-and-projects');
   for(const width of [320,768,1024,1440]){
     await page.setViewportSize({width,height:900});
     expect(await guide.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);

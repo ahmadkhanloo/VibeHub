@@ -103,3 +103,14 @@ test('questionnaire download reproduces the worked debugging and scoring example
   await sample.locator('a').click();
   expect(readFileSync(await (await csv).path(),'utf8')).toContain('P01,5,1,4,14');
 });
+
+test('Git category shows both Persian chapters and uses the new reader',async({page})=>{
+  await page.goto('/learning?category=git');
+  const rows=page.getByTestId('learning-row');
+  await expect(rows).toHaveCount(2);
+  for(const id of ['git-first-commit','git-agent-github']){
+    await page.locator('[data-article="'+id+'"] a').click();
+    await expect(page.locator('.book-reader')).toBeVisible();
+    await page.goBack();
+  }
+});

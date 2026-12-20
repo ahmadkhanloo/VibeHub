@@ -84,13 +84,14 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const page=articleId?book?.pages.get(articleId):undefined;
   const label=(index:number)=>localized.msg('Path_'+index);
   const lesson=lessons.find(l=>l.id===articleId);
+  const briefId=requested&&owners.has(requested)?requested:articleId;
   const topics=lesson?.includes??[];
   const articles=useMemo<LearningArticle[]>(()=>{
     const extra:LearningArticle[]=lessons.flatMap(l=>{
       if(!l.title||!l.body)return [];
       const meta=sessions.find(x=>x.id===l.id);
       const info=book?.pages.get(l.id);
-      if(info)return [{...localGuides[0]!,category:'start',kind:'guide' as const,id:l.id,title:l.title,summary:{fa:info.summary,en:info.summary,zh:info.summary},body:l.body}];
+      if(info)return [{...localGuides[0]!,category:catalogArticles.find(item=>item.id===l.id)?.category??'start',kind:'guide' as const,id:l.id,title:l.title,summary:{fa:info.summary,en:info.summary,zh:info.summary},body:l.body}];
       return [{...localGuides[0]!,id:l.id,title:l.title,summary:{fa:meta?.summary.fa??l.body.fa.slice(0,100),en:l.body.en.slice(0,100),zh:l.body.zh.slice(0,60)},body:l.body}];
     });
     return [...extra,...catalogArticles.filter(x=>x.id!=='llm-zero'&&!extra.some(g=>g.id===x.id))].map(item=>{
@@ -100,7 +101,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   },[lessons,catalogArticles,localGuides,book]);
   const course=lessons.filter(l=>!owners.has(l.id)).map(l=>l.id);
   const workshop=fa && !!lesson;
-  const legacyExtras=!lesson || (contentLang==='en' && lesson.id!=='vibe-intro');
+  const legacyExtras=!lesson || (!book && contentLang==='en');
   const { settings } = useSettings();
   const { done: history, mark: saveProgress } = useLessonProgress();
   const [seen,setSeen]=useState<Record<string,number>>(()=>{
@@ -249,7 +250,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         </ol>
       </details>}
       {embeddedArticleId ? <header><h2 className="text-xl font-bold">{text(article.title)}</h2><p className="text-sm text-muted">{text(article.summary)}</p></header> : <PageHeader title={text(article.title)} description={text(article.summary)} />}
-      {!embeddedArticleId && legacyExtras && curriculum.includes(article.id) && <LessonBrief id={article.id} fa={lang === 'fa'} position={step < 0 ? curriculum.indexOf(article.id)+1 : step+1} total={step<0?curriculum.length:path.length}
+      {!embeddedArticleId && !book && contentLang!=='zh' && briefId && (legacyExtras || owners.has(briefId)) && curriculum.includes(briefId) && <LessonBrief key={briefId} id={briefId} fa={lang === 'fa'} position={step < 0 ? curriculum.indexOf(article.id)+1 : step+1} total={step<0?curriculum.length:path.length}
         nextTitle={path[step + 1] ? text(path[step + 1]!.title) : undefined} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}

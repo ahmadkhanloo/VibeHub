@@ -83,6 +83,7 @@ test('environment, runtime, click path, server, setup, MCP and failure panels ar
   await setup.getByRole('button', { name: 'Account and key' }).click();
   await expect(setup).toContainText('API key');
   await expect(setup).toContainText('Local method');
+  await page.goto('/learning/release-basics');
   const maintenance = page.getByRole('region', { name: 'Maintenance: branch, test, version and rollback' });
   await maintenance.getByRole('button', { name: 'Create change branch' }).click();
   await expect(maintenance.getByRole('status')).toContainText('Branch fix/total created');
