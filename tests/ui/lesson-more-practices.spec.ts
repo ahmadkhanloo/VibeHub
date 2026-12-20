@@ -172,6 +172,9 @@ test('Persian body and form controls use Vazirmatn in normal and bold weights', 
 test('tool guide filters by level, shows examples and comparison and remembers the group on return', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/learning?view=reference');
+  await expect(page.getByRole('heading',{name:'Tool guides'})).toBeVisible();
+  await expect(page.locator('.vh-tool-guide-controls')).toHaveCount(0);
+  await page.goto('/learning');
   const guide = page.getByRole('region', { name: 'Choose tools by what you want to do' });
   await guide.getByRole('button', { name: 'Version and share' }).click();
   await expect(guide.getByRole('status')).toContainText('3 tool(s) shown; 0 optional tool(s) hidden.');
@@ -194,6 +197,9 @@ test('tool guide filters by level, shows examples and comparison and remembers t
 test('reference catalog keeps the workshop tools in the same full-width list', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning?view=reference');
+  await expect(page.getByRole('heading',{name:'Tool guides'})).toBeVisible();
+  await expect(page.locator('.vh-tool-guide-controls')).toHaveCount(0);
+  await page.goto('/learning');
   const guide = page.getByRole('region', { name: 'برای کاری که می‌خواهی انجام بدهی' });
   const search = page.getByRole('searchbox');
   for (const width of [320, 768, 1024, 1440]) {

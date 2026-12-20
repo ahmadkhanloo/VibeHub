@@ -24,22 +24,7 @@ function SubscriptionTiming({ value }: { value: string }) {
   </p>;
 }
 
-export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
-  const { t, i18n } = useTranslation(['accounts', 'common', 'ux']);
-  const [adding, setAdding] = useState(false);
-  const [automationOpen, setAutomationOpen] = useState(false);
-  const [automationEnabled, setAutomationEnabled] = useState(false);
-  const [menuAccount, setMenuAccount] = useState<CodexAccount | null>(null);
-  const [batch, setBatch] = useState(false);
-  const [checkingId, setCheckingId] = useState<string>();
-  const [batchResults, setBatchResults] = useState<Record<string, string>>({});
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-
-  const [data, setData] = useState<AccountsSnapshot | null>(null);
+function useLiveCliIds() {
   const [liveCliIds, setLiveCliIds] = useState<string[] | null>(null);
   useEffect(() => {
     let active = true;
@@ -52,63 +37,27 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
       void subscription.then(unlisten => unlisten()).catch(() => undefined);
     };
   }, []);
-  const [appVersion, setAppVersion] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState(''), [threshold, setThreshold] = useState(1);
-  const [dialog, setDialog] = useState<{ kind: 'rename' | 'delete' | 'switch' | 'subscription'; account: CodexAccount } | null>(null);
-  const [restarting, setRestarting] = useState(false);
-  const [rename, setRename] = useState('');
-  const [subscription, setSubscription] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
-  const notice = data?.notice;
-  const noticeAt = data?.noticeAt;
-  const transientNotice = notice === 'switched' || notice === 'externalChanged';
+  return liveCliIds;
+}
+
+function useQuotaBatch({ data, flight, setData, setBusy, setError, translatedError }: {
+  data: AccountsSnapshot | null;
+  flight: { current: boolean };
+  setBusy: (busy: boolean) => void;
+  setError: (message: string | null) => void;
+  translatedError: (cause: unknown) => string;
+  setData: (data: AccountsSnapshot) => void;
+}) {
+  const { i18n } = useTranslation();
+  const [batch, setBatch] = useState(false);
+  const [checkingId, setCheckingId] = useState<string>();
+  const [batchResults, setBatchResults] = useState<Record<string, string>>({});
+  const mounted = useRef(true);
   useEffect(() => {
-    if (!transientNotice || !noticeAt) return;
-    const remaining = Math.min(6000, 6000 - (Date.now() - noticeAt * 1000));
-    if (remaining <= 0) return;
-    setToast(notice);
-    const timeout = setTimeout(() => setToast(null), remaining);
-    return () => { clearTimeout(timeout); setToast(null); };
-  }, [notice, noticeAt, transientNotice]);
-  const flight = useRef(false);
-  const translatedError = useCallback((cause: unknown) => {
-    const key = String(cause).match(/accounts:([a-zA-Z]+)/)?.[1] ?? 'requestFailed';
-    return t(`errors.${key}`, { defaultValue: t('errors.requestFailed') });
-  }, [t]);
-  const act = useCallback(async (action: AccountsAction, payload: Record<string, unknown> = {}, quiet = false) => {
-    if (flight.current) return;
-    flight.current = true;
-    if (!quiet) { setBusy(true); setError(null); }
-    // Restarting the original app can take a while; say what is happening instead of
-    // leaving the user with a silent spinner and a window that will not close.
-    const restart = action === 'switch' && payload.confirmRestart === true;
-    if (restart) setRestarting(true);
-    try {
-      setData(await ipc.codexAccounts(action, { ...payload, language: contentLanguage(i18n.language) }));
-      const accountId = payload.id;
-      if (action === 'refresh' && typeof accountId === 'string') {
-        setBatchResults(current => {
-          const next = { ...current };
-          delete next[accountId];
-          return next;
-        });
-      }
-      return true;
-    }
-    catch (cause) { if (!quiet) setError(translatedError(cause)); return false; }
-    finally { flight.current = false; if (!quiet) setBusy(false); if (restart) setRestarting(false); }
-  }, [translatedError, i18n.language]);
-  useEffect(() => { void act('list'); }, [act]);
-  useEffect(() => { void ipc.appVersion().then(setAppVersion).catch(() => setAppVersion(null)); }, []);
-  useEffect(() => { if (data?.loginPending) setAdding(false); }, [data?.loginPending]);
-  useEffect(() => { if (data) setThreshold(data.settings.threshold); }, [data?.settings.threshold]);
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') void act('list', {}, true); };
-    const timer = setInterval(refresh, data?.loginPending ? 2000 : 15000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [act, data?.loginPending]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
   const refreshAll = async () => {
     if (!data?.quotaBatchReady || data.loginPending || flight.current) return;
     flight.current = true;
@@ -151,6 +100,77 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
       if (mounted.current) { setBusy(false); setBatch(false); setCheckingId(undefined); }
     }
   };
+  return { batch, checkingId, batchResults, setBatchResults, refreshAll };
+}
+
+export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
+  const { t, i18n } = useTranslation(['accounts', 'common', 'ux']);
+  const [adding, setAdding] = useState(false);
+  const [automationOpen, setAutomationOpen] = useState(false);
+  const [automationEnabled, setAutomationEnabled] = useState(false);
+  const [menuAccount, setMenuAccount] = useState<CodexAccount | null>(null);
+  const [data, setData] = useState<AccountsSnapshot | null>(null);
+  const liveCliIds = useLiveCliIds();
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(''), [threshold, setThreshold] = useState(1);
+  const [dialog, setDialog] = useState<{ kind: 'rename' | 'delete' | 'switch' | 'subscription'; account: CodexAccount } | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const [rename, setRename] = useState('');
+  const [subscription, setSubscription] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const notice = data?.notice;
+  const noticeAt = data?.noticeAt;
+  const transientNotice = notice === 'switched' || notice === 'externalChanged';
+  useEffect(() => {
+    if (!transientNotice || !noticeAt) return;
+    const remaining = Math.min(6000, 6000 - (Date.now() - noticeAt * 1000));
+    if (remaining <= 0) return;
+    setToast(notice);
+    const timeout = setTimeout(() => setToast(null), remaining);
+    return () => { clearTimeout(timeout); setToast(null); };
+  }, [notice, noticeAt, transientNotice]);
+  const flight = useRef(false);
+  const translatedError = useCallback((cause: unknown) => {
+    const key = String(cause).match(/accounts:([a-zA-Z]+)/)?.[1] ?? 'requestFailed';
+    return t(`errors.${key}`, { defaultValue: t('errors.requestFailed') });
+  }, [t]);
+  const { batch, checkingId, batchResults, setBatchResults, refreshAll } = useQuotaBatch({
+    data, flight, setData, setBusy, setError, translatedError,
+  });
+  const act = useCallback(async (action: AccountsAction, payload: Record<string, unknown> = {}, quiet = false) => {
+    if (flight.current) return;
+    flight.current = true;
+    if (!quiet) { setBusy(true); setError(null); }
+    // Restarting the original app can take a while; say what is happening instead of
+    // leaving the user with a silent spinner and a window that will not close.
+    const restart = action === 'switch' && payload.confirmRestart === true;
+    if (restart) setRestarting(true);
+    try {
+      setData(await ipc.codexAccounts(action, { ...payload, language: contentLanguage(i18n.language) }));
+      const accountId = payload.id;
+      if (action === 'refresh' && typeof accountId === 'string') {
+        setBatchResults(current => {
+          const next = { ...current };
+          delete next[accountId];
+          return next;
+        });
+      }
+      return true;
+    }
+    catch (cause) { if (!quiet) setError(translatedError(cause)); return false; }
+    finally { flight.current = false; if (!quiet) setBusy(false); if (restart) setRestarting(false); }
+  }, [translatedError, i18n.language]);
+  useEffect(() => { void act('list'); }, [act]);
+  useEffect(() => { void ipc.appVersion().then(setAppVersion).catch(() => setAppVersion(null)); }, []);
+  useEffect(() => { if (data?.loginPending) setAdding(false); }, [data?.loginPending]);
+  useEffect(() => { if (data) setThreshold(data.settings.threshold); }, [data?.settings.threshold]);
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') void act('list', {}, true); };
+    const timer = setInterval(refresh, data?.loginPending ? 2000 : 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [act, data?.loginPending]);
   const date = (value: number | null) => value ? new Date(value * 1000).toLocaleString(i18n.language) : t('unknown');
   const orderedAccounts = [...(data?.accounts ?? [])].sort((a, b) => Number(b.id === data?.activeId) - Number(a.id === data?.activeId));
   const pending = data?.accounts.find(a => a.id === data.pendingId);

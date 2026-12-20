@@ -12,7 +12,8 @@ import {
 } from "react";
 import { changeLanguage, type AppLanguage } from "@/i18n";
 
-export type ThemeFamily = "graphite" | "nord" | "catppuccin" | "solarized" | "paper";
+export const THEME_FAMILIES = ["graphite", "nord", "solarized", "paper"] as const;
+export type ThemeFamily = typeof THEME_FAMILIES[number];
 export type Accent = "auto" | "indigo" | "emerald" | "violet" | "amber";
 export type ThemeModeSetting = "system" | "light" | "dark";
 export type ResolvedMode = "light" | "dark";
@@ -74,6 +75,7 @@ function load(): AppSettings {
     if (!raw) return { ...DEFAULTS, language: detectDefaultLanguage() };
     const parsed = JSON.parse(raw);
     delete parsed.workshopMode;
+    const themeFamily = parsed.themeFamily === "catppuccin" ? "nord" : parsed.themeFamily;
     const launchModeByApp = Object.fromEntries(
       Object.entries(parsed.launchModeByApp ?? {}).filter(
         ([id, mode]) =>
@@ -85,7 +87,7 @@ function load(): AppSettings {
       ...parsed,
       launchModeByApp,
       rtlSetupByApp: Object.fromEntries(Object.entries(parsed.rtlSetupByApp ?? {}).filter(([id, value]) => /^[a-z0-9-]+$/.test(id) && value === true)),
-      themeFamily: ["graphite", "nord", "catppuccin", "solarized", "paper"].includes(parsed.themeFamily) ? parsed.themeFamily : "graphite",
+      themeFamily: THEME_FAMILIES.includes(themeFamily) ? themeFamily : DEFAULTS.themeFamily,
       accent: ["auto", "indigo", "emerald", "violet", "amber"].includes(parsed.accent) ? parsed.accent : "auto",
       recentProjects: Array.isArray(parsed.recentProjects) ? parsed.recentProjects.filter((p: unknown) => typeof p === "string" && p.length > 0).slice(0, 6) : [],
       terminalProject: typeof parsed.terminalProject === "string" ? parsed.terminalProject : "",

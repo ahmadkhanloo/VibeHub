@@ -1,19 +1,13 @@
 {
-  "title": "News and offers",
-  "subtitle": "Browse app news and current offers with their source and review date.",
-  "sections": "Recent content",
-  "newsTab": "News",
+  "title": "Offers",
+  "subtitle": "Offer status",
   "offersTab": "Offers",
-  "appNews": "VibeHub updates",
-  "publishedAt": "Published",
   "sourceChecked": "Source checked",
   "sourceFresh": "Source reviewed within the last 48 hours",
   "lastSyncUnknown": "Content sync time is unavailable",
   "offerStatus": "Offer status",
   "expires": "Ends",
   "unread": "Unread",
-  "newsEmpty": "No recent news",
-  "newsEmptyHint": "Reviewed updates about supported apps and VibeHub features appear here.",
   "offersEmpty": "No offers in this status",
   "offersEmptyHint": "Choose another status or refresh the feed later.",
   "verified": "Verified",
@@ -29,7 +23,7 @@
     "native": "System notifications (optional)",
     "nativeHint": "System alerts are sent for current offers with a recent source review.",
     "permissionDenied": "System notification permission was not granted.",
-    "checkNow": "Refresh news and offers",
+    "checkNow": "Refresh offers",
     "lastSynced": "Last synced"
   },
   "manualClaim": "Claim manually in the original app. Daily window starts:",
@@ -40,5 +34,5 @@
     "tokens": "Tokens",
     "free-model": "Limited free model access"
   },
-  "feedOffline": "The latest refresh failed. Saved news and offers remain available; check offer source review times."
+  "feedOffline": "Refresh failed. Saved offers are still available."
 }

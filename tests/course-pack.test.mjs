@@ -13,7 +13,7 @@ for(const [name,mutate] of Object.entries({
  untranslated:l=>delete l[0].title.zh,
  mixed:l=>l[0].body.en='فارسی',
  executable:l=>l[0].blocks.push({type:'script'}),
- answer:l=>l[0].blocks[0].answer=10,
+ answer:l=>l[0].blocks.push({type:'quiz',text:l[0].title,choices:[l[0].title,l[0].body],answer:10}),
  image:l=>l[0].blocks.push({type:'image',src:'https://example.org/a.png',text:l[0].title})
 }))test('reject '+name,()=>{
  const copy=structuredClone(pack);

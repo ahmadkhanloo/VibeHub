@@ -72,7 +72,7 @@ test('all Chinese course lessons render the shared activities and images',async(
     await page.goto('/learning/'+item.id);
     const article=page.locator('article[lang="zh-CN"]');
     if(item.id==='llm-zero'){
-      await expect(article.locator('.ai-cards')).toBeVisible();
+      await expect(article.locator('.vh-introduction')).toBeVisible();
     }else{
       if(!('workshop' in item)&&!item.id.startsWith('cards-session-')){
         await expect(article).toBeVisible();

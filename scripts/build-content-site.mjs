@@ -115,7 +115,7 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
 
   await writeFile(
     join(outputRoot, 'index.html'),
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VibeHub content feed</title><body><h1>VibeHub content feed</h1><p>This site serves validated catalog, guide, and offer data.</p><p><a href="./feed/index.json">Open feed index</a></p></body></html>\n',
+    await readFile(join(projectRoot,'scripts','content-home.html'),'utf8'),
     'utf8'
   );
   await writeFile(join(outputRoot, '.nojekyll'), '', 'utf8');

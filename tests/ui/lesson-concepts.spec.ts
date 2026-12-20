@@ -186,6 +186,9 @@ for (const [language, button, expected] of [
 test('optional tools stay hidden behind the beginner filter and lessons still work locally', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/learning?view=reference');
+  await expect(page.getByRole('heading',{name:'Tool guides'})).toBeVisible();
+  await expect(page.locator('.vh-tool-guide-controls')).toHaveCount(0);
+  await page.goto('/learning');
   const guide = page.getByRole('region', { name: 'Choose tools by what you want to do' });
   await guide.getByRole('button', { name: 'Beginner (essential)' }).click();
   await expect(guide.getByRole('status')).toContainText('optional tool(s) hidden');

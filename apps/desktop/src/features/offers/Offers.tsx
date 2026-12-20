@@ -6,14 +6,12 @@ import { BellRing, CheckCheck, RefreshCw } from 'lucide-react';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 import { Badge, Button, EmptyState, ErrorNotice, PageHeader, Toggle } from '@/components/ui';
 import { classifyOffers, useCatalog } from '@/lib/catalog';
-import { MarkdownContent } from '@/components/MarkdownContent';
 import { ipc } from '@/services/ipc';
 import { useSettings } from '@/app/settings';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { OfferView } from '@catalog';
 import { contentLanguage, contentText } from '@/lib/content-language';
 
-type Tab = 'news' | 'offers';
 type OfferState = 'active' | 'upcoming' | 'expired';
 
 function readIds(key: string): string[] {
@@ -33,7 +31,7 @@ function freshSource(offer: OfferView) {
   return offer.status === 'verified' && offer.sourceState === 'fresh' && Number.isFinite(age) && age >= 0 && age <= 48 * 3600000;
 }
 
-export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
+export function Offers({ embedded = false }: { embedded?: boolean }) {
   const { t, i18n } = useTranslation(['offers', 'common']);
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
   const displayLanguage = contentLanguage(i18n.resolvedLanguage);
@@ -47,32 +45,24 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
   }, []);
   const offers = useMemo(() => classifyOffers(catalog.offers, new Date(offerClock)), [catalog.offers, offerClock]);
   const [params, setParams] = useSearchParams();
-  const chosenNews = params.get('news');
   const chosenOffer = params.get('offer');
   useEffect(() => {
-    const id = chosenOffer ? 'offer-' + chosenOffer : chosenNews ? 'news-' + chosenNews : null;
+    const id = chosenOffer ? 'offer-' + chosenOffer : null;
     if (!id) return;
     const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
     return () => cancelAnimationFrame(frame);
-  }, [chosenOffer, chosenNews, catalog]);
-  const changeTab = (value: Tab) => {
-    setTab(value);
-    if (chosenNews || chosenOffer) setParams(previous => {
+  }, [chosenOffer, catalog]);
+  const clearSelection = () => {
+    if (chosenOffer) setParams(previous => {
       const next = new URLSearchParams(previous);
-      next.delete('news');
       next.delete('offer');
       return next;
     });
   };
-  const [tab, setTab] = useState<Tab>('news');
-  // An empty news feed gets no tab: the toggle would only advertise a (0) badge.
-  const showNewsTab = catalog.news.length > 0;
-  const activeTab: Tab = chosenOffer ? 'offers' : chosenNews && showNewsTab ? 'news' : tab === 'news' && !showNewsTab ? 'offers' : tab;
   const [offerFilter, setOfferFilter] = useState<OfferState>('active');
   const selectedOfferState = offers.find(offer => offer.offerId === chosenOffer)?.state;
   const activeOfferFilter = selectedOfferState ?? offerFilter;
   const [readOffers, setReadOffers] = useState<string[]>(() => readIds('vibehub.readOffers'));
-  const [readNews, setReadNews] = useState<string[]>(() => readIds('vibehub.readNews.v1'));
   const [syncing, setSyncing] = useState(false);
   const [permissionBusy, setPermissionBusy] = useState(false);
   const [lastSynced, setLastSynced] = useState<string | null>(() => {
@@ -116,7 +106,6 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
     catch (cause) { setError(cause); }
   };
   const markAllOffersRead = () => setRead('vibehub.readOffers', [...new Set([...readOffers, ...offers.map(offer => offer.offerId)])], setReadOffers);
-  const markAllNewsRead = () => setRead('vibehub.readNews.v1', [...new Set([...readNews, ...catalog.news.map(item => `${item.id}:${item.checkedAt}`)])], setReadNews);
   const toggleNotifications = async (enabled: boolean) => {
     if (!enabled) { update({ nativeNotifications: false }); return; }
     setPermissionBusy(true); setError(null);
@@ -129,7 +118,6 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
   };
 
   const filteredOffers = offers.filter(offer => offer.state === activeOfferFilter);
-  const unreadNews = catalog.news.filter(item => !readNews.includes(`${item.id}:${item.checkedAt}`));
   const unreadOffers = offers.filter(offer => !readOffers.includes(offer.offerId));
 
   const syncAction = <Button size="sm" variant="ghost" loading={syncing} disabled={syncing} onClick={() => void sync()}><RefreshCw size={16} aria-hidden="true" />{t('notifications.checkNow')}</Button>;
@@ -145,27 +133,9 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
         <details className="vh-news-settings"><summary><BellRing size={15} aria-hidden="true" />{t('notifications.title')}</summary><div><Toggle checked={settings.nativeNotifications} disabled={permissionBusy} onChange={enabled => void toggleNotifications(enabled)} label={t('notifications.native')} /><p>{t('notifications.nativeHint')}</p></div></details>
       </div>
     </div>
-    <nav className="vh-news-tabs vh-choice-group" aria-label={t('sections')}>
-      {showNewsTab && <button type="button" aria-pressed={activeTab === 'news'} onClick={() => changeTab('news')}>{t('newsTab')}<Badge tone="muted">{unreadNews.length}</Badge></button>}
-      <button type="button" aria-pressed={activeTab === 'offers'} onClick={() => changeTab('offers')}>{t('offersTab')}<Badge tone="muted">{offers.length}</Badge></button>
-    </nav>
-
-    {activeTab === 'news' ? <section className="space-y-3" aria-label={t('newsTab')}>
-      <div className="flex justify-end"><Button size="sm" variant="ghost" disabled={!unreadNews.length} onClick={markAllNewsRead}><CheckCheck size={15} aria-hidden="true" />{t('markAllRead')}</Button></div>
-      {catalog.news.length ? <div className="vh-news-list">{catalog.news.map(item => {
-        const key = `${item.id}:${item.checkedAt}`;
-        const unread = !readNews.includes(key);
-        const appName = item.appId ? catalog.apps.find(app => app.id === item.appId)?.name ?? item.appId : t('appNews');
-        return <Disclosure id={'news-' + item.id} key={item.id + (item.id === chosenNews ? "-selected" : "")} defaultOpen={item.id === chosenNews} title={<span className="vh-news-summary"><span><h2>{text(item.title)}</h2><span className="vh-news-teaser">{text(item.summary)}</span><span>{t('publishedAt')}: {formatDate(item.publishedAt, lang)}</span></span><span className="flex items-center gap-2"><span>{appName}</span>{unread && <Badge tone="primary">{t('unread')}</Badge>}</span></span>}>
-          <div className="vh-news-reader">
-            <MarkdownContent source={text(item.body)} onError={setError} />
-            <div><span>{t('sourceChecked')}: {formatDate(item.checkedAt, lang)}</span><button type="button" className="text-primary hover:underline" onClick={() => void openUrl(item.sourceUrl).catch(setError)}>{t('sourceUrl')}</button>{unread && <Button size="sm" variant="ghost" onClick={() => setRead('vibehub.readNews.v1', [...readNews, key], setReadNews)}>{t('markRead')}</Button>}</div>
-          </div>
-        </Disclosure>;
-      })}</div> : <EmptyState icon={<BellRing size={24} aria-hidden="true" />} title={t('newsEmpty')} sub={t('newsEmptyHint')} />}
-    </section> : <section className="space-y-3" aria-label={t('offersTab')}>
+    <section className="space-y-3" aria-label={t('offersTab')}>
       <nav className="vh-news-filters" aria-label={t('offerStatus')}>
-        {(['active', 'upcoming', 'expired'] as const).map(state => <button type="button" key={state} aria-pressed={activeOfferFilter === state} onClick={() => { changeTab('offers'); setOfferFilter(state); }}>{t(state)}<span>{offers.filter(offer => offer.state === state).length}</span></button>)}
+        {(['active', 'upcoming', 'expired'] as const).map(state => <button type="button" key={state} aria-pressed={activeOfferFilter === state} onClick={() => { clearSelection(); setOfferFilter(state); }}>{t(state)}<span>{offers.filter(offer => offer.state === state).length}</span></button>)}
       </nav>
       <div className="flex justify-end"><Button size="sm" variant="ghost" disabled={!unreadOffers.length} onClick={markAllOffersRead}><CheckCheck size={15} aria-hidden="true" />{t('markAllRead')}</Button></div>
       {filteredOffers.length ? <div className="vh-news-list">{filteredOffers.map(offer => {
@@ -183,6 +153,6 @@ export function NewsAndOffers({ embedded = false }: { embedded?: boolean }) {
           </div>
         </Disclosure>;
       })}</div> : <EmptyState icon={<BellRing size={24} aria-hidden="true" />} title={t('offersEmpty')} sub={t('offersEmptyHint')} />}
-    </section>}
+    </section>
   </div>;
 }

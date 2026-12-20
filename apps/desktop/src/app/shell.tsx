@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import {
   House,
   BookOpen,
-  Newspaper,
   GraduationCap,
   Network,
   PanelLeftClose,
@@ -157,15 +156,13 @@ export function AppShell() {
           items: [
             { to: '/learning', icon: GraduationCap, label: t('learning:guidesView') },
             { to: '/learning?view=reference', icon: BookOpen, label: t('learning:referenceView') },
-            { to: '/learning?view=news', icon: Newspaper, label: t('learning:newsView') },
           ],
         },
       ];
 
   const link = (item: NavItem) => {
     const learningTarget = item.to === '/learning' ? 'guides'
-      : item.to === '/learning?view=reference' ? 'reference'
-      : item.to === '/learning?view=news' ? 'news' : null;
+      : item.to === '/learning?view=reference' ? 'reference' : null;
     const currentView = learningTarget !== null && currentLearningView === learningTarget;
     const exact = learningTarget ? location.pathname === '/learning' && currentView : location.pathname === item.to;
     const section = (item.to === '/' && location.pathname.startsWith('/app/')) ||

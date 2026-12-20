@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
 type Scenario = 'ready' | 'error' | 'doctor-error';
-async function fixture(page: Page, scenario: Scenario, onboardingDone = true) {
-  await page.addInitScript(({ scenario, onboardingDone }) => {
-    localStorage.setItem('vibehub.settings.v1', JSON.stringify({ language: 'en', onboardingDone, themeFamily: 'graphite', themeMode: 'light', accent: 'auto', nativeNotifications: false }));
+async function fixture(page: Page, scenario: Scenario, onboardingDone = true, nativeNotifications = false) {
+  await page.addInitScript(({ scenario, onboardingDone, nativeNotifications }) => {
+    localStorage.setItem('vibehub.settings.v1', JSON.stringify({ language: 'en', onboardingDone, themeFamily: 'graphite', themeMode: 'light', accent: 'auto', nativeNotifications }));
     const host = window as unknown as { __TAURI_INTERNALS__: { invoke: (command: string) => Promise<unknown> }; journeyScenario: string; journeyCalls: string[] };
     host.journeyScenario = scenario;
     host.journeyCalls = [];
@@ -19,7 +19,7 @@ async function fixture(page: Page, scenario: Scenario, onboardingDone = true) {
       if (command in reads) return structuredClone(reads[command]);
       throw new Error(`Unexpected native command in journey fixture: ${command}`);
     } };
-  }, { scenario, onboardingDone });
+  }, { scenario, onboardingDone, nativeNotifications });
 }
 
 test('first run opens apps and automatically scans without an onboarding wizard', async ({ page }) => {
@@ -55,18 +55,13 @@ test('legacy diagnostics opens support and reports a prerequisite failure', asyn
   expect(calls.filter((command: string) => command === 'doctor_run')).toHaveLength(1);
 });
 
-test('offers survive corrupt read-state storage and never ask for notification permission on entry', async ({ page }) => {
-  await fixture(page, 'ready');
-  await page.addInitScript(() => { localStorage.setItem('vibehub.readOffers', '{invalid'); });
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/learning?view=news');
-  await expect(page).toHaveURL(/learning\?view=news/);
-  await page.locator('.vh-news-settings summary').click();
-  const notifications = page.getByRole('switch', { name: 'System notifications (optional)', exact: true });
-  await expect(notifications).toBeVisible();
-  await expect(notifications).not.toBeChecked();
+test('upgrading with offer notifications enabled does not send notifications', async ({ page }) => {
+  await fixture(page, 'ready', true, true);
+  await page.clock.install({ time: new Date('2026-10-31T15:59:30Z') });
+  await page.goto('/settings?section=notifications');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Notifications' })).toHaveCount(0);
+  await page.clock.fastForward(60_000);
   const calls = await page.evaluate(() => (window as unknown as { journeyCalls: string[] }).journeyCalls);
-  expect(calls.some((command) => command.includes('notification'))).toBe(false);
-  expect(errors).toEqual([]);
+  expect(calls.some(command => command.includes('notification'))).toBe(false);
 });

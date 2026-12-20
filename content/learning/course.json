@@ -1,6 +1,6 @@
 {
   "engine": 1,
-  "version": 2,
+  "version": 5,
   "levels": [
     {
       "id": "intro",
@@ -12,43 +12,16 @@
       "lessons": [
         {
           "id": "llm-zero",
-          "blocks": [
-            {
-              "type": "quiz",
-              "text": {
-                "fa": "ادامهٔ محتمل‌تر «آب را در لیوان…»",
-                "en": "Which continuation is more likely for “Pour water into the…”?",
-                "zh": "“把水倒进…”更可能接什么？"
-              },
-              "choices": [
-                {
-                  "fa": "ریختم",
-                  "en": "glass",
-                  "zh": "杯子"
-                },
-                {
-                  "fa": "خواندم",
-                  "en": "idea",
-                  "zh": "想法"
-                }
-              ],
-              "answer": 0,
-              "feedback": {
-                "fa": "بافت جمله احتمال را تغییر می‌دهد.",
-                "en": "Context changes likelihood. It cannot guarantee truth.",
-                "zh": "上下文会改变概率，但不能保证真实性。"
-              }
-            }
-          ],
+          "blocks": [],
           "title": {
-            "fa": "جلسهٔ صفر · مدل زبانی چیست؟",
-            "en": "Lesson zero · Language models",
-            "zh": "第零课 · 语言模型"
+            "fa": "مقدمه",
+            "en": "Introduction",
+            "zh": "引言"
           },
           "body": {
-            "fa": "مدل از روی متن قبلی برای توکن بعدی احتمال تعیین می‌کند. پاسخ روان ممکن است اشتباه باشد.",
-            "en": "A token can be a word or part of one. A language model estimates how likely each next token is given the preceding text. Fluent answers can still be wrong. Check factual claims against a source.",
-            "zh": "词元可能是一个词，也可能只是词的一部分。语言模型根据上文估计下一个词元的概率。流畅的回答也可能有误，请查阅原始资料核实。"
+            "fa": "فرض کن برای اولین بار **OpenCode** را باز کرده‌ای. می‌نویسی «برایم یک صفحه بساز که خریدهای امروز را در آن بنویسم.» چند لحظه بعد، کد یک فهرست خرید جلوی توست. این کد از کجا آمد؟\n\nOpenCode همان **ابزاری** است که درخواستت را در آن نوشتی. فرض کن در منوی آن **GPT-4o** را انتخاب کرده‌ای. OpenCode درخواست را به این **مدل** می‌فرستد. مدل از الگوهایی که در زمان آموزش یاد گرفته، برای نوشتن کد استفاده می‌کند. OpenCode کد را نشانت می‌دهد و اگر اجازه بدهی، آن را در یک فایل ذخیره می‌کند.\n\n**OpenAI** نام **شرکتی** است که این مدل را ساخته. **هوش مصنوعی** نام کلی حوزه‌ای است که ساخت چنین مدل‌هایی بخشی از آن است. تبدیل حرف‌های تو به کد، یک نمونه از کاربردهای هوش مصنوعی است.\n\nحالا همان درخواست را در همان پنجره با مدل **Claude** از شرکت **Anthropic** بفرست. شاید این بار کنار هر خرید یک مربع برای تیک زدن ببینی. تو هنوز در OpenCode هستی. فقط مدل و شرکت سازنده‌اش عوض شده‌اند.",
+            "en": "Imagine opening **OpenCode** for the first time. You type “Build a page where I can list today’s groceries.” A moment later, you see code for a shopping list. Where did it come from?\n\nOpenCode is the **tool** you typed into. Suppose you chose **GPT-4o** from its menu. OpenCode sends your request to this **model**, which uses patterns it learned during training to write code. OpenCode shows you the code and can save it to a file with your permission.\n\n**OpenAI** is the **company** that built this model. **Artificial intelligence** is the broader field that includes building models like this one. Turning your words into code is one application of AI.\n\nNow send the same request in the same window using **Claude** from **Anthropic**. This time you might see a checkbox next to each item. You are still using OpenCode. What changed was the model and the company behind it.",
+            "zh": "想象一下，你第一次打开 **OpenCode**，输入“做一个网页，让我记下今天要买的东西。”过了一会儿，屏幕上出现了购物清单的代码。这些代码是从哪里来的？\n\nOpenCode 是你输入需求的**工具**。假设你在菜单中选择了 **GPT-4o**，OpenCode 就会把请求发给这个**模型**。模型利用训练时学到的规律编写代码。OpenCode 会展示代码，经过你的允许，还能把代码保存到文件里。\n\n**OpenAI** 是开发这个模型的**公司**。**人工智能**是一个研究领域，开发这样的模型是其中的一部分。把你的话变成代码，就是人工智能的一种应用。\n\n现在，在同一个窗口里换用 **Anthropic** 公司的 **Claude**，再发送相同的请求。这一次，每件商品旁边可能多了一个复选框。你用的工具仍然是 OpenCode，换的是模型和开发它的公司。"
           }
         },
         {
@@ -563,14 +536,14 @@
   ],
   "messages": {
     "AiCourse_1": {
-      "fa": "جلسهٔ صفر · مدل زبانی چیست؟",
-      "en": "Lesson zero · What is a language model?",
-      "zh": "第零课 · 什么是语言模型？"
+      "fa": "مقدمه",
+      "en": "Introduction",
+      "zh": "引言"
     },
     "AiCourse_2": {
-      "fa": "از حدس ادامهٔ جمله تا تشخیص پاسخ نادرست",
-      "en": "From predicting text to spotting mistakes",
-      "zh": "从预测下文到识别错误"
+      "fa": "وقتی در OpenCode چیزی می‌نویسی، چه کسی جواب می‌دهد؟",
+      "en": "What answers your request in OpenCode?",
+      "zh": "在 OpenCode 中输入请求后，是什么在回答你？"
     },
     "AiCourse_3": {
       "fa": "راهنمای مدل‌های هوش مصنوعی",
@@ -663,9 +636,9 @@
       "zh": "继续第一课 →"
     },
     "AiCourse_21": {
-      "fa": "رد کردن جلسهٔ صفر",
-      "en": "Skip lesson zero",
-      "zh": "跳过第零课"
+      "fa": "رد کردن مقدمه",
+      "en": "Skip introduction",
+      "zh": "跳过引言"
     },
     "AiCourse_22": {
       "fa": "سه کارت روی میز است",
@@ -1343,9 +1316,9 @@
       "zh": "托管方规格及价格"
     },
     "AiCourse_157": {
-      "fa": "بازگشت به جلسهٔ صفر",
-      "en": "Back to session zero",
-      "zh": "返回第零节"
+      "fa": "بازگشت به مقدمه",
+      "en": "Back to the introduction",
+      "zh": "返回引言"
     },
     "Coach_1": {
       "fa": "نام متغیر محلی را در فایل تمرینی روشن‌تر کن.",
@@ -5176,6 +5149,181 @@
       "fa": "نمونهٔ تعاملی · انتخاب‌ها فقط این شکل را تغییر می‌دهند.",
       "en": "Interactive example · Choices affect only this figure.",
       "zh": "互动示例 · 选择只影响此图。"
+    },
+    "Intro_1": {
+      "fa": "شرکت‌ها و نقش آن‌ها در بازار",
+      "en": "Companies and their market focus",
+      "zh": "公司与市场定位"
+    },
+    "Intro_2": {
+      "fa": "با ChatGPT به کاربران عمومی و با مدل‌های GPT به سازندگان برنامه‌ها خدمات می‌دهد.",
+      "en": "Serves everyday users with ChatGPT and app developers with GPT models.",
+      "zh": "通过 ChatGPT 服务普通用户，并为开发者提供 GPT 模型。"
+    },
+    "Intro_3": {
+      "fa": "خانوادهٔ Claude را می‌سازد و با Claude Code روی کار برنامه‌نویسان تمرکز دارد.",
+      "en": "Builds Claude models and offers Claude Code for software development.",
+      "zh": "开发 Claude 系列模型，并通过 Claude Code 服务程序员。"
+    },
+    "Intro_4": {
+      "fa": "مدل‌های Gemini را برای کار با متن، تصویر و صدا در اختیار برنامه‌سازان می‌گذارد.",
+      "en": "Offers Gemini models for apps that work with text, images and audio.",
+      "zh": "为开发者提供可处理文本、图像和音频的 Gemini 模型。"
+    },
+    "Intro_5": {
+      "fa": "مدل‌هایش را می‌توان از طریق API به ابزارهایی مثل OpenCode وصل کرد.",
+      "en": "Its API lets developers connect DeepSeek models to tools such as OpenCode.",
+      "zh": "开发者可通过 API 将其模型接入 OpenCode 等工具。"
+    },
+    "Intro_6": {
+      "fa": "مدل‌های GPT چه فرقی دارند؟",
+      "en": "How do GPT models differ?",
+      "zh": "GPT 模型有什么区别？"
+    },
+    "Intro_7": {
+      "fa": "GPT نام یک خانواده از مدل‌هاست. برای همان فهرست خرید، انتخاب مدل به کاری بستگی دارد که از آن می‌خواهی.",
+      "en": "GPT is a family of models. For the same shopping list, pick a model based on the task.",
+      "zh": "GPT 是一个模型系列。同一份购物清单，也可以按任务选择不同的模型。"
+    },
+    "Intro_8": {
+      "fa": "برای کارهای تکراری با هزینهٔ کمتر، مثل دسته‌بندی صدها کالا.",
+      "en": "For low-cost repetitive tasks like sorting hundreds of products.",
+      "zh": "适合低成本的重复任务，例如给数百件商品分类。"
+    },
+    "Intro_9": {
+      "fa": "برای کار با تصویر، مثل خواندن اقلام از روی عکس رسید.",
+      "en": "For visual tasks like reading items from a receipt photo.",
+      "zh": "适合图像任务，例如从收据照片中识别商品。"
+    },
+    "Intro_10": {
+      "fa": "برای تعادل میان توانایی و هزینه، مثل افزودن جمع قیمت‌ها به برنامه.",
+      "en": "Balances capability and cost for tasks like adding a price total.",
+      "zh": "兼顾能力与成本，例如为应用添加总价计算功能。"
+    },
+    "Intro_11": {
+      "fa": "برای حل مسائل پیچیده، مثل پیدا کردن علت دوبار حساب شدن خریدهای همگام‌شده.",
+      "en": "For complex reasoning, like finding why synced purchases get counted twice.",
+      "zh": "适合复杂推理，例如排查同步后购物金额被重复计算的原因。"
+    },
+    "Intro_12": {
+      "fa": "با Grok می‌توانی سؤال بپرسی و برای پاسخ در وب جست‌وجو کنی.",
+      "en": "Grok combines chat with web search.",
+      "zh": "Grok 将对话与网络搜索结合起来。"
+    },
+    "Intro_13": {
+      "fa": "مدل‌های Llama را برای دانلود و اجرا روی سخت‌افزار مناسب عرضه می‌کند.",
+      "en": "Offers downloadable Llama models for use on compatible hardware.",
+      "zh": "提供可下载的 Llama 模型，能在合适的硬件上运行。"
+    },
+    "Intro_14": {
+      "fa": "در خانوادهٔ Qwen مدل‌هایی هم برای نوشتن و اصلاح کد دارد.",
+      "en": "The Qwen family includes models for writing and editing code.",
+      "zh": "Qwen 系列包含用于编写和修改代码的模型。"
+    },
+    "Intro_15": {
+      "fa": "دستیار Kimi برای کارهایی مثل مرور سند و نوشتن کد به کار می‌آید.",
+      "en": "Kimi helps with tasks such as reviewing documents and writing code.",
+      "zh": "Kimi 可用于阅读文档和编写代码。"
+    },
+    "Intro_16": {
+      "fa": "مدل‌های GLM را برای ساخت دستیارهای گفتگو و برنامه‌نویسی عرضه می‌کند.",
+      "en": "Offers GLM models for chat and coding assistants.",
+      "zh": "提供 GLM 模型，用于构建对话和编程助手。"
+    },
+    "Intro_17": {
+      "fa": "در کنار مدل‌های متنی، ابزارهایی برای تولید صدا و ویدئو دارد.",
+      "en": "Offers speech and video generation alongside text models.",
+      "zh": "除文本模型外，还提供语音和视频生成工具。"
+    },
+    "Intro_18": {
+      "fa": "کدام مدل Claude را انتخاب کنم؟",
+      "en": "Which Claude model should I choose?",
+      "zh": "如何选择 Claude 模型？"
+    },
+    "Intro_19": {
+      "fa": "برای کارهای کوتاه و پرتعداد، مثل یکدست کردن نام کالاها در چند فهرست.",
+      "en": "For many short tasks, like standardizing product names across lists.",
+      "zh": "适合大量短任务，例如统一多份清单中的商品名称。"
+    },
+    "Intro_20": {
+      "fa": "برای تغییرات روزمره با پاسخ سریع، مثل اضافه کردن دکمهٔ حذف خرید.",
+      "en": "Balances speed and capability for everyday edits like adding a delete button.",
+      "zh": "兼顾速度与能力，适合添加删除按钮等日常修改。"
+    },
+    "Intro_21": {
+      "fa": "برای برنامه‌نویسی چندمرحله‌ای، مثل ساخت و آزمایش قابلیت اشتراک فهرست با خانواده.",
+      "en": "For multi-step coding, such as building and testing family list sharing.",
+      "zh": "适合多步编程，例如开发和测试家庭清单共享功能。"
+    },
+    "Intro_22": {
+      "fa": "برای استدلال دشوار، مثل طراحی راهی که ویرایش هم‌زمان دو نفر باعث گم شدن خریدها نشود.",
+      "en": "For demanding reasoning, like designing a way to preserve simultaneous edits by two shoppers.",
+      "zh": "适合复杂推理，例如设计一种能保留两人同时修改内容的方案。"
+    },
+    "Intro_23": {
+      "fa": "مدل‌های DeepSeek چه تفاوتی دارند؟",
+      "en": "How do DeepSeek models differ?",
+      "zh": "DeepSeek 模型有什么区别？"
+    },
+    "Intro_24": {
+      "fa": "برای کارهای پرتکرار با هزینهٔ کمتر، مثل استخراج نام و تعداد کالا از متن هر رسید.",
+      "en": "For lower-cost repeated tasks like extracting names and quantities from receipt text.",
+      "zh": "适合成本较低的重复任务，例如从收据文本中提取商品名和数量。"
+    },
+    "Intro_25": {
+      "fa": "برای بررسی دقیق‌تر کد، مثلاً وقتی مجموع خرید بعد از اعمال چند تخفیف اشتباه می‌شود.",
+      "en": "Try it for detailed code review when several discounts produce an incorrect total.",
+      "zh": "适合细致审查代码，例如排查叠加优惠后总价出错的原因。"
+    },
+    "ModelName_1": {
+      "fa": "GPT-6 Luna",
+      "en": "GPT-6 Luna",
+      "zh": "GPT-6 Luna"
+    },
+    "ModelName_2": {
+      "fa": "GPT-6.1 Terra",
+      "en": "GPT-6.1 Terra",
+      "zh": "GPT-6.1 Terra"
+    },
+    "ModelName_3": {
+      "fa": "GPT-6.2 Sol",
+      "en": "GPT-6.2 Sol",
+      "zh": "GPT-6.2 Sol"
+    },
+    "ModelName_4": {
+      "fa": "GPT-6.3 Astra",
+      "en": "GPT-6.3 Astra",
+      "zh": "GPT-6.3 Astra"
+    },
+    "ModelName_5": {
+      "fa": "Haiku 5.5",
+      "en": "Haiku 5.5",
+      "zh": "Haiku 5.5"
+    },
+    "ModelName_6": {
+      "fa": "Sonnet 5.5",
+      "en": "Sonnet 5.5",
+      "zh": "Sonnet 5.5"
+    },
+    "ModelName_7": {
+      "fa": "Opus 5.5",
+      "en": "Opus 5.5",
+      "zh": "Opus 5.5"
+    },
+    "ModelName_8": {
+      "fa": "Fable 5.2",
+      "en": "Fable 5.2",
+      "zh": "Fable 5.2"
+    },
+    "ModelName_9": {
+      "fa": "DeepSeek V4.1 Flash",
+      "en": "DeepSeek V4.1 Flash",
+      "zh": "DeepSeek V4.1 Flash"
+    },
+    "ModelName_10": {
+      "fa": "DeepSeek V4 Pro",
+      "en": "DeepSeek V4 Pro",
+      "zh": "DeepSeek V4 Pro"
     }
   },
   "models": [

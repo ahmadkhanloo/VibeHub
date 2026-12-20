@@ -5,7 +5,7 @@ test('the sidebar links directly to each destination and legacy routes remain us
   await mockNative(page);
   await page.goto('/');
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  for (const [label, route] of [['Accounts','/accounts'],['API notebook','/connections/api'],['Proxy','/connections/proxy'],['Learning path','/learning'],['Tool guides','/learning?view=reference'],['News','/learning?view=news']]) {
+  for (const [label, route] of [['Accounts','/accounts'],['API notebook','/connections/api'],['Proxy','/connections/proxy'],['Learning path','/learning'],['Tool guides','/learning?view=reference']]) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', route);
   }
   await expect(sidebar.getByRole('link', { name: 'Diagnostics', exact: true })).toHaveCount(0);
@@ -21,7 +21,7 @@ test('the sidebar links directly to each destination and legacy routes remain us
 test('restored theme family and accent survive reload', async ({ page }) => {
   await mockNative(page);
   await page.goto('/settings');
-  await expect(page.locator('.vh-theme-preview')).toHaveCount(10);
+  await expect(page.locator('.vh-theme-preview')).toHaveCount(8);
   await page.locator('button[data-theme="nord"][data-mode="dark"]').click();
   await page.getByRole('button', { name: 'Emerald', exact: true }).click();
   await page.reload();

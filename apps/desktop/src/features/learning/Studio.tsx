@@ -1,3 +1,4 @@
+import {IntroGuide} from './IntroGuide';
 import {useEffect,useMemo,useState} from 'react';
 import {translationGaps,type CoursePack} from '@core';
 import {MarkdownContent} from '@/components/MarkdownContent';
@@ -35,14 +36,15 @@ async function revisions(add?:string):Promise<Revision[]>{
 }
 function Preview({pack,lang,id}:{pack:CoursePack,lang:Lang,id:string}){
   const text=useMemo(()=>courseText(pack,lang),[pack,lang]);
-  const {Zero,Practice,ModelGuide}=useAiCourse(text);
+  const {Practice,ModelGuide}=useAiCourse(text);
   const item=pack.levels.flatMap(l=>l.lessons).find(l=>l.id===id);
   const [issue,report]=useState<unknown>();
   const prompt=item?.blocks.find(b=>b.type==='prompt-coach');
   return <CourseContext.Provider value={text}><article dir={lang==='fa'?'rtl':'ltr'} lang={lang} className="vh-article-reader space-y-3">
     {id==='model-atlas'?<ModelGuide/>:item&&<>
       <h2>{item.title?.[lang]??id}</h2>
-      {id==='llm-zero'?<Zero skipped={false} completed={false} onSkip={()=>{}}/>:<MarkdownContent source={(item.workshop??item.body)?.[lang]??''} onError={report} showContents={false}/>}
+      {<MarkdownContent source={(item.workshop??item.body)?.[lang]??''} onError={report} showContents={false}/>}
+      {id==='llm-zero' && <IntroGuide/>}
       <Practice id={id} exercise={prompt?.text[lang]}/>
       <Blocks lesson={{...item,blocks:item.blocks.filter(b=>b!==prompt||!getCoaching(text.msg)[id])}} lang={lang}/>
     </>}

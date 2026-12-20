@@ -42,13 +42,12 @@
   "appGuide": "在应用程序中打开 {{name}}",
   "openReference": "阅读工具指南",
   "claudeHandbook": "打开完整的 Claude 代码手册",
-  "newsView": "新闻动态",
   "back": "回到学习",
   "reviewed": "来源已检查",
   "related": "相关课程",
   "relatedReferences": "相关工具指南",
   "refresh": "刷新内容",
-  "refreshed": "新的教程和新闻已下载。",
+  "refreshed": "学习内容已更新。",
   "search": "搜索课程",
   "searchHint": "工具名称或任务...",
   "categories": "学习类别",
@@ -62,5 +61,6 @@
   "markDone": "将课程标记为已完成",
   "markedDone": "课程完成",
   "markDoneAria": "将 {{title}} 标记为已完成",
-  "markNotDoneAria": "取消标记 {{title}}"
+  "markNotDoneAria": "取消标记 {{title}}",
+  "offersView": "优惠"
 }

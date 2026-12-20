@@ -1,3 +1,4 @@
+import {IntroGuide} from './IntroGuide';
 import {CourseContext,courseText} from './CourseText';
 import {getCoaching} from './coaching';
 import {Studio} from './Studio';
@@ -19,7 +20,6 @@ import { Button, EmptyState, ErrorNotice, Input, PageHeader } from '@/components
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { InstallCommand } from '@/components/InstallCommand';
 import { helperCommands } from '@/lib/helper-commands';
-import { NewsAndOffers } from '@/features/offers/Offers';
 import { useCatalog } from '@/lib/catalog';
 import { useLessonProgress } from '@/lib/progress';
 import { useSettings } from '@/app/settings';
@@ -67,7 +67,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     return ()=>window.removeEventListener(courseChanged,receive);
   },[]);
   const localized=useMemo(()=>courseText(pack,contentLang),[pack,contentLang]);
-  const {Zero,Practice,ModelGuide,localGuides}=useAiCourse(localized);
+  const {Practice,ModelGuide,localGuides}=useAiCourse(localized);
   const coaching=getCoaching(localized.msg);
   const lessons=useMemo(()=>pack.levels.flatMap(l=>l.lessons),[pack]);
   const lesson=lessons.find(l=>l.id===articleId);
@@ -75,7 +75,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     const extra:LearningArticle[]=lessons.flatMap(l=>{
       if(!l.title||!l.body)return [];
       const meta=sessions.find(x=>x.id===l.id);
-      return [{...localGuides[0]!,id:l.id,title:l.title,summary:{fa:meta?.summary.fa??l.body.fa.slice(0,100),en:l.body.en.slice(0,100),zh:l.body.zh.slice(0,60)},body:l.body}];
+      return [{...localGuides[0]!,id:l.id,title:l.title,summary:l.id==='llm-zero'?localGuides[0]!.summary:{fa:meta?.summary.fa??l.body.fa.slice(0,100),en:l.body.en.slice(0,100),zh:l.body.zh.slice(0,60)},body:l.body}];
     });
     return [...extra,...catalogArticles.filter(x=>!extra.some(g=>g.id===x.id)),localGuides[1]!];
   },[lessons,catalogArticles,localGuides]);
@@ -118,18 +118,17 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     const matches = needle ? listed.filter(item => normalizeSearch([item.id, text(item.title), text(item.summary)].join(' ')).includes(needle)) : listed;
     return groupArticles(matches, categories, { category: categoryId, query: '', lang });
   }, [listed, categories, categoryId, lang, contentLang, query]);
-  const levels = pack.levels.map(level => ({
-    ...level, items: level.lessons.flatMap(({id}) => articles.find(item => item.id === id) ?? []),
-  }));
-  const path = levels.flatMap(level => level.items);
-  const skip = !done['llm-zero'] && (done['zero-skipped'] || done['zero-legacy']);
-  const active = skip ? path.filter(x=>x.id !== 'llm-zero') : path;
-  const completed = active.filter(item => done[item.id]).length;
-  const nextLesson = active.find(item => !done[item.id]);
-  const step = path.findIndex(item => item.id === articleId);
+  const { levels, path } = useMemo(() => {
+    const byId = new Map(articles.map(item => [item.id, item]));
+    const levels = pack.levels.map(level => ({
+      ...level, items: level.lessons.flatMap(({ id }) => byId.get(id) ?? []),
+    }));
+    return { levels, path: levels.flatMap(level => level.items) };
+  }, [pack, articles]);
+  const { skip, active, completed, nextLesson, step } = courseProgress(path, done, articleId);
   const formatNumber = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
   const showPath = view === 'guides' && categoryId === 'all' && !query.trim();
-  const searchWorkshop = view === 'reference' && categoryId === 'all';
+  const searchWorkshop = view === 'guides' && categoryId === 'all';
   const workshopMatches = searchWorkshop && query.trim() ? searchWorkshopTools(query) : [];
   const showWorkshopTools = searchWorkshop && (!query.trim() || workshopMatches.length > 0);
   const shelves = showPath ? groups.map(group => ({
@@ -162,8 +161,8 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   if (article) {
     return <CourseContext.Provider value={localized}><div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'mx-auto max-w-4xl space-y-5'}>
       {!embeddedArticleId && back}
-      {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{workshop ? (isProject(article.id)?'جلسهٔ پروژه '+formatNumber.format(numberOf(article.id))+' از ۶':article.id === 'llm-zero' ? 'جلسهٔ صفر · آشنایی با مدل‌های زبانی' : 'درس '+formatNumber.format(numberOf(article.id))+' از '+formatNumber.format(course.filter(k=>!isProject(k)).length-1)) : t('stepPosition', {
-        step: formatNumber.format(step + 1), total: formatNumber.format(path.length),
+      {!embeddedArticleId && step >= 0 && article.id !== 'llm-zero' && <p className="text-sm text-muted">{workshop ? (isProject(article.id)?'جلسهٔ پروژه '+formatNumber.format(numberOf(article.id))+' از ۶':'درس '+formatNumber.format(numberOf(article.id))+' از '+formatNumber.format(course.filter(k=>!isProject(k)).length-1)) : t('stepPosition', {
+        step: formatNumber.format(step), total: formatNumber.format(path.length - 1),
       })}</p>}
       {!embeddedArticleId && step >= 0 && <details className="rounded-xl border border-border bg-surface px-4 py-2">
         <summary className="min-h-8 cursor-pointer font-semibold">{lang === 'fa' ? 'فهرست درس‌ها' : contentLang==='zh'?'课程目录':'Course lessons'}</summary>
@@ -171,7 +170,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           {path.map((lesson, index) => <li key={lesson.id}>
             <Link aria-current={lesson.id === article.id ? 'page' : undefined}
               className="vh-course-lesson-link" to={articleLink(lesson)}>
-              <span aria-hidden="true">{workshop && isProject(lesson.id)?'◆':formatNumber.format(workshop?numberOf(lesson.id):index+1)}</span>{text(lesson.title)}
+              <span aria-hidden="true">{lesson.id==='llm-zero'?<BookOpen size={16}/>:workshop && isProject(lesson.id)?'◆':formatNumber.format(workshop?numberOf(lesson.id):index)}</span>{text(lesson.title)}
             </Link>
           </li>)}
         </ol>
@@ -186,48 +185,17 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
         {!workshop && article.id !== 'model-atlas' && body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
-        {article.id === 'llm-zero' ? <Zero skipped={!!skip} completed={!!done[article.id]} onSkip={()=>mark('zero-skipped',true)} /> :
+        {article.id === 'llm-zero' ? <div className="vh-introduction">
+          <MarkdownContent source={body ?? ''} showContents={false} onError={setError}/>
+          <IntroGuide/>
+          {!done[article.id] && (skip ? <Link className="vh-link" to="/learning/vibe-intro">{localized.msg('AiCourse_20')}</Link> :
+            <button type="button" className="vh-link" onClick={()=>mark('zero-skipped',true)}>{localized.msg('AiCourse_21')}</button>)}
+        </div> :
         article.id === 'model-atlas' ? <ModelGuide /> :
         legacyExtras && body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />
         ) : body ? <MarkdownContent showContents={!workshop} source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
-        {legacyExtras && <>
-        {body && article.id === 'web-building-blocks' && <WebLayers fa={lang === 'fa'} />}
-        {body && article.id === 'files-and-projects' && <FileExtensions fa={lang === 'fa'} />}
-        {body && article.id === 'prompt-basics' && <PromptComparison fa={lang === 'fa'} />}
-        {body && article.id === 'safe-agent-use' && <PermissionPractice fa={lang === 'fa'} />}
-        {body && article.id === 'safe-agent-use' && <SecurityPractice fa={lang === 'fa'} />}
-        {body && article.id === 'model-cost-context' && <ModelCostPractice fa={lang === 'fa'} />}
-        {body && article.id === 'model-cost-context' && <ContextPractice fa={lang === 'fa'} />}
-        {body && article.id === 'files-and-projects' && <TreePractice fa={lang === 'fa'} />}
-        {body && article.id === 'data-storage' && <RecordPractice fa={lang === 'fa'} />}
-        {body && article.id === 'config-deploy' && <AddressPractice fa={lang === 'fa'} />}
-        {body && article.id === 'data-storage' && <StoragePractice fa={lang === 'fa'} />}
-        {body && article.id === 'code-review' && <ReviewPractice fa={lang === 'fa'} />}
-        {body && lessonPracticeFor(article.id, lang === 'fa')}
-        {body && article.id === 'prompt-basics' && <SessionPractice fa={lang === 'fa'} />}
-        {body && article.id === 'debugging-with-agent' && <FixPractice fa={lang === 'fa'} />}
-        {body && article.id === 'testing-basics' && <FixPractice fa={lang === 'fa'} />}
-        {body && article.id === 'safe-agent-use' && <SafetyPractice fa={lang === 'fa'} />}
-        {body && article.id === 'git-first-commit' && <GitComparePractice fa={lang === 'fa'} />}
-        {body && article.id === 'git-agent-github' && <GitComparePractice fa={lang === 'fa'} />}
-        {body && article.id === 'vibe-intro' && <SoftwareTypes fa={lang === 'fa'} />}
-        {body && article.id === 'vibe-intro' && <LessonDiagram fa={lang === 'fa'} />}
-        {body && article.id === 'agent-model-basics' && <ChatVsAssistant fa={lang === 'fa'} />}
-        {body && article.id === 'first-project' && <ProjectJourney fa={lang === 'fa'} />}
-        {body && article.id === 'first-project' && <RunMethods fa={lang === 'fa'} />}
-        {body && article.id === 'desktop-agent-basics' && <EnvironmentMap fa={lang === 'fa'} />}
-        {body && article.id === 'programming-basics' && <RuntimeRows fa={lang === 'fa'} />}
-        {body && article.id === 'web-building-blocks' && <ClickPath fa={lang === 'fa'} />}
-        {body && article.id === 'config-deploy' && <ServerMap fa={lang === 'fa'} />}
-        {body && article.id === 'config-deploy' && <SetupFacts fa={lang === 'fa'} />}
-        {body && article.id === 'external-model-api' && <SetupFacts fa={lang === 'fa'} />}
-        {body && article.id === 'external-model-api' && <ConnectionPaths fa={lang === 'fa'} />}
-        {body && (article.id === 'config-deploy' || article.id === 'release-basics') && <MaintenancePractice fa={lang === 'fa'} />}
-        {body && article.id === 'design-basics' && <GuidePoints fa={lang === 'fa'} />}
-        {body && article.id === 'skill-basics' && <McpMap fa={lang === 'fa'} />}
-        {body && article.id === 'cli-basics' && <FailureHelp fa={lang === 'fa'} />}
-        </>}
+        {legacyExtras && body && <ArticleActivities key={article.id} id={article.id} fa={fa} />}
         {lesson?.workshop && contentLang==="en" && <section className="mt-6 border-t border-border pt-4">
           <h2>Interactive workshop</h2>
           <MarkdownContent source={lesson.workshop[contentLang]} sectionPrefix="workshop" showContents={false} onError={setError}/>
@@ -268,7 +236,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     </button>;
     return <div key={item.id} className={view === 'reference' ? 'vh-learning-row vh-learning-reference-row' : 'vh-learning-row'} data-testid="learning-row" data-article={item.id}>
       {stepNumber === undefined ? doneButton :
-        <span className="vh-learning-step-number" aria-hidden="true">{formatNumber.format(fa?numberOf(item.id):stepNumber)}</span>}
+        <span className="vh-learning-step-number" aria-hidden="true">{item.id==='llm-zero'?<BookOpen size={16}/>:formatNumber.format(fa?numberOf(item.id):stepNumber - 1)}</span>}
       <Link to={categoryId === 'all' ? articleLink(item) : `/learning/${item.id}?${categoryLink(categoryId)}`} className="vh-learning-row-copy">
         <h3>{fa && isProject(item.id)?<><span className="lab-tag">جلسهٔ پروژه</span>{text(item.title).split(' · ')[1]??text(item.title)}</>:text(item.title)}{item.id === "llm-zero" && skip && (done["zero-skipped"] ? {fa:" · رد شده",en:" · Skipped",zh:" · 已跳过"}[contentLang] : {fa:" · تازه و اختیاری",en:" · New and optional",zh:" · 新增选修课"}[contentLang])}</h3><p>{text(item.summary)}</p>
       </Link>
@@ -276,12 +244,14 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     </div>;
   };
 
+  if (params.get('view') === 'offers' || (params.get('view') === 'news' && params.has('offer'))) {
+    return <Navigate replace to="/learning" />;
+  }
   if (params.get('view') === 'workshop') return <Navigate replace to="/learning/desktop-agent-basics" />;
   return <div className="vh-learning-home space-y-5">
-    <PageHeader title={t(view === 'guides' ? 'guidesView' : view === 'reference' ? 'referenceView' : 'newsView')} actions={view !== 'news' ?
+    <PageHeader title={t(view === 'reference' ? 'referenceView' : 'guidesView')} actions={
       <Button size="sm" variant="ghost" loading={refreshing} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" />{t('refresh')}</Button>
-    : undefined} />
-    {view === 'news' ? <NewsAndOffers embedded /> : <>
+    } />
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
     {import.meta.env.DEV && showPath && <><button className="vh-link" aria-expanded={editing} onClick={()=>setEditing(!editing)}>VibeHub Studio</button>{editing&&<Studio pack={pack}/>}</>}
@@ -313,14 +283,65 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           </ol>
         </section>)}
       </section> : null}
-      {shelves.length || showWorkshopTools ? <div className="vh-learning-results">
+      {showWorkshopTools && <ToolGuide fa={fa} query={query} />}
+      {shelves.length ? <div className="vh-learning-results">
       {showPath && <h2 className="vh-learning-supplementary">{t('supplementary')}</h2>}
-      {showWorkshopTools && <ToolGuide fa={lang === 'fa'} query={query} />}
       {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={text(group.category.title)}>
         {categoryId === 'all' && <h2>{text(group.category.title)}</h2>}
         <div>{group.items.map(item => row(item))}</div>
       </section>)}
-    </div> : (!showPath || !path.length) && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
-    </>}
+    </div> : !showWorkshopTools && (!showPath || !path.length) && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
   </div>;
+}
+
+type PracticeMap = Record<string, Array<React.ComponentType<{ fa: boolean }>>>;
+const introductoryActivities: PracticeMap = {
+  'web-building-blocks': [WebLayers],
+  'files-and-projects': [FileExtensions, TreePractice],
+  'prompt-basics': [PromptComparison],
+  'safe-agent-use': [PermissionPractice, SecurityPractice],
+  'model-cost-context': [ModelCostPractice, ContextPractice],
+  'data-storage': [RecordPractice, StoragePractice],
+  'config-deploy': [AddressPractice],
+  'code-review': [ReviewPractice],
+};
+const followupActivities: PracticeMap = {
+  'prompt-basics': [SessionPractice],
+  'debugging-with-agent': [FixPractice],
+  'testing-basics': [FixPractice],
+  'safe-agent-use': [SafetyPractice],
+  'git-first-commit': [GitComparePractice],
+  'git-agent-github': [GitComparePractice],
+  'vibe-intro': [SoftwareTypes, LessonDiagram],
+  'agent-model-basics': [ChatVsAssistant],
+  'first-project': [ProjectJourney, RunMethods],
+  'desktop-agent-basics': [EnvironmentMap],
+  'programming-basics': [RuntimeRows],
+  'web-building-blocks': [ClickPath],
+  'config-deploy': [ServerMap, SetupFacts, MaintenancePractice],
+  'external-model-api': [SetupFacts, ConnectionPaths],
+  'release-basics': [MaintenancePractice],
+  'design-basics': [GuidePoints],
+  'skill-basics': [McpMap],
+  'cli-basics': [FailureHelp],
+};
+
+function ArticleActivities({ id, fa }: { id: string; fa: boolean }) {
+  return <>
+    {introductoryActivities[id]?.map((Activity, index) => <Activity key={index} fa={fa} />)}
+    {lessonPracticeFor(id, fa)}
+    {followupActivities[id]?.map((Activity, index) => <Activity key={index} fa={fa} />)}
+  </>;
+}
+
+
+function courseProgress(path: LearningArticle[], done: Record<string, boolean>, articleId?: string) {
+  const skip = !done['llm-zero'] && (done['zero-skipped'] || done['zero-legacy']);
+  const active = skip ? path.filter(item => item.id !== 'llm-zero') : path;
+  return {
+    skip, active,
+    completed: active.filter(item => done[item.id]).length,
+    nextLesson: active.find(item => !done[item.id]),
+    step: path.findIndex(item => item.id === articleId),
+  };
 }

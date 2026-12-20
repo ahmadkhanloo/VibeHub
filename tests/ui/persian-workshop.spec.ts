@@ -30,7 +30,7 @@ test('Persian workshop interleaves six sessions and computes counts offline',asy
   expect(await lab.locator('[data-count]').evaluateAll(xs=>xs.slice(2).map(el=>el.getAttribute('data-count')))).toEqual(['30/57','48/76','34/56','19/37','18/29','17/47','13/19','12/18']);
 });
 
-test('lesson zero, offline atlas, two chat paths and legacy progress',async({page})=>{
+test('introduction, offline atlas, two chat paths and legacy progress',async({page})=>{
   await mockNative(page,'ready','fa');
   await page.goto('/learning');
   const progress=page.locator('.vh-learning-progress progress');
@@ -38,10 +38,13 @@ test('lesson zero, offline atlas, two chat paths and legacy progress',async({pag
   const ids=await page.locator('.vh-learning-group ol [data-article]').evaluateAll(xs=>xs.map(el=>el.getAttribute('data-article')!));
   expect(ids[0]).toBe('llm-zero');
   await page.goto('/learning/llm-zero');
-  await page.getByRole('button',{name:'بردار',exact:true}).click();
-  await page.getByText('نمایش بخش بعدی').click();
-  await expect(page.locator('.ai-output').first()).toContainText('بردار و');
-  await page.getByText('رد کردن جلسهٔ صفر').click();
+  await expect(page.locator('.vh-company-list img')).toHaveCount(10);
+  await expect(page.locator('.vh-intro-guide dt')).toHaveCount(10);
+  await expect(page.locator('.vh-intro-guide')).toContainText('Sonnet');
+  await expect(page.locator('.vh-intro-guide')).toContainText('DeepSeek V4.1 Flash');
+  await expect(page.locator('.vh-introduction')).toContainText('OpenAI');
+  await expect(page.locator('article input, article textarea, article [role="radio"]')).toHaveCount(0);
+  await page.getByText('رد کردن مقدمه').click();
   await page.goto('/learning');
   await expect(progress).toHaveAttribute('max',String(lessons.length-1));
   await expect(page.locator('[data-article="llm-zero"]')).toContainText('رد شده');

@@ -7,6 +7,7 @@ on:
       - "content/**"
       - "docs/tutorials/**"
       - "scripts/build-content-site.mjs"
+      - "scripts/content-home.html"
       - "scripts/validate-content.mjs"
       - "scripts/collect-offers.mjs"
       - "packages/core/src/schemas.ts"

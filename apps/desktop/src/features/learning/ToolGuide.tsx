@@ -5,7 +5,7 @@ import { normalizeSearch } from '@core';
 import { usePersistentState } from '@/lib/lesson-state';
 
 const groups = [
-  ['شروع کارگاه', 'Start the workshop'],
+  ['شروع تمرین', 'Start practicing'],
   ['رفع خطا و آزمون', 'Debug and test'],
   ['مدیریت نسخه و انتشار', 'Version and share'],
   ['ادامهٔ یادگیری', 'Explore next'],

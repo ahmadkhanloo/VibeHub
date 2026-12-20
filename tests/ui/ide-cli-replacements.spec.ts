@@ -33,7 +33,7 @@ test('older remote feeds cannot hide the replacements or replace their setup gui
   });
   await page.goto('/learning');
   await page.getByRole('button', {name: 'Refresh content', exact: true}).click();
-  await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
+  await expect(page.getByText('Learning content updated.')).toBeVisible();
   await page.goto('/');
   await expect(page.getByTestId('app-tile-antigravity-ide')).toBeVisible();
   await expect(page.getByTestId('app-tile-claude-desktop')).toBeVisible();

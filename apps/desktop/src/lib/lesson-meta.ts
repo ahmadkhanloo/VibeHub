@@ -453,5 +453,3 @@ const meta: Record<string, LessonMeta> = {
 export function lessonMeta(id: string): LessonMeta | undefined {
   return meta[id];
 }
-
-export const lessonMetaIds = Object.keys(meta);

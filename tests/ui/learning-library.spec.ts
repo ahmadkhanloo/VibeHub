@@ -31,12 +31,12 @@ test('the ordered learning path and product reference open the right articles', 
     start+=count;
   }
   await path.first().getByRole('link').click();
-  await expect(page.getByText(`Lesson 1 of ${lessons.length}`)).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Introduction",level:1})).toBeVisible();
   const courseNav = page.getByRole('navigation', { name: 'Learning path' });
   await expect(courseNav.getByRole('link')).toHaveCount(1);
   await courseNav.getByRole('link', { name: /Next lesson/ }).click();
   await expect(page).toHaveURL(/\/learning\/vibe-intro$/);
-  await expect(page.getByText(`Lesson 2 of ${lessons.length}`)).toBeVisible();
+  await expect(page.getByText(`Lesson 1 of ${lessons.length - 1}`)).toBeVisible();
   await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/llm-zero');
   await page.getByRole('link', { name: 'Back to learning' }).click();
   await expect(page.getByRole('link', { name: /Install and manage skills/ })).toBeVisible();
@@ -51,9 +51,9 @@ test('the ordered learning path and product reference open the right articles', 
   await expect(page.getByRole('heading', { name: /Claude Code CLI: use an Anthropic Messages gateway/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /OpenCode: connect a listed provider/ })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await nav.getByRole('link', { name: 'News', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'News', level: 1 })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'News', exact: true })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Offers', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Offers', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Offers', exact: true })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Tool guides', exact: true }).click();
   await expect(nav.getByRole('link', { name: 'Tool guides', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByLabel('Guide categories')).toHaveValue('all');
@@ -93,7 +93,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
   });
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
-  await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
+  await expect(page.getByText('Learning content updated.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(lessons.length);
   await page.getByLabel('Learning categories').selectOption({ label: 'New topic' });
   await expect(page).toHaveURL(/category=new-topic/);
@@ -125,7 +125,7 @@ for (const language of ['fa', 'en'] as const) {
       await page.goto(href);
       if (course.includes(href) && lessons.some(item=>href.endsWith('/'+item.id) && (item.id==='llm-zero'||item.blocks.some(b=>b.type==='prompt-coach') && (item.id.startsWith('cards-session-')||'workshop' in item)))) {
         const intro = href.endsWith('/llm-zero');
-        await expect(page.locator(intro ? '.ai-cards' : '.sketch'),href).toBeVisible();
+        await expect(page.locator(intro ? '.vh-introduction' : '.sketch'),href).toBeVisible();
         const figures=page.locator('article img');
         await figures.evaluateAll(images=>Promise.all(images.map(async el=>{
           const image=el as HTMLImageElement;
