@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 import { readFile } from 'node:fs/promises';
@@ -8,6 +9,7 @@ test('downloaded Git lessons remain readable after a failed refresh and reload',
     const { contentPath, ...article } = item;
     return { ...article, body: { fa: await readFile(`${contentPath}/fa.md`, 'utf8'), en: await readFile(`${contentPath}/en.md`, 'utf8') } };
   }));
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.addInitScript(feed => {
     const host = window as any, invoke = host.__TAURI_INTERNALS__.invoke;
@@ -28,6 +30,7 @@ test('downloaded Git lessons remain readable after a failed refresh and reload',
 });
 
 test('Git lessons retain their category, reset scroll, and open resources externally', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.addInitScript(() => {
     const host = window as any, invoke = host.__TAURI_INTERNALS__.invoke;
@@ -62,6 +65,7 @@ test('Git lessons retain their category, reset scroll, and open resources extern
 
 for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) for (const width of [390, 768, 1280]) {
   test(`Git reader ${language} ${mode} ${width}`, async ({ page }) => {
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.addInitScript(mode => {
       const key = 'vibehub.settings.v1';
@@ -81,6 +85,7 @@ for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) for (
 
 for (const language of ['fa', 'en', 'zh']) {
   test(`Git integration example distinguishes source and target branches (${language})`, async ({ page }) => {
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.goto('/learning/git-agent-github');
     const article = page.locator('article');

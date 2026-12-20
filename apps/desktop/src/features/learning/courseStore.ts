@@ -1,5 +1,6 @@
 import {courseSchema,type CoursePack} from '@core';
 import data from '../../../../../content/learning/course.json';
+import {refreshReader} from './readerStore';
 export const bundled=courseSchema.parse(data);
 const key='vh.course.1';
 export function parsePack(raw:string){
@@ -33,7 +34,7 @@ let checkedAt=0;
 export function syncCourse(background=false){
   if(pending)return pending;
   if(background && Date.now()-checkedAt<15*60000)return Promise.resolve(localCourse());
-  pending=download().then(pack=>{checkedAt=Date.now();return pack}).finally(()=>{pending=undefined});
+  pending=Promise.all([download(),refreshReader()]).then(([pack])=>{checkedAt=Date.now();return pack}).finally(()=>{pending=undefined});
   return pending;
 }
 async function download(){

@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import {expect, test} from '@playwright/test';
 import course from '../../content/learning/course.json';
 import {mockNative} from './mock';
@@ -5,6 +6,7 @@ import {mockNative} from './mock';
 for (const language of ['fa', 'en', 'zh'] as const) {
   test(`Each lesson offers a paced chat and agent prompt in ${language}`, async ({page}) => {
     test.setTimeout(240_000);
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.route('https://**/*', route => route.abort());
     const m = course.messages;

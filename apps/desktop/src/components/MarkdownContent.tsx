@@ -53,7 +53,7 @@ function TutorialImage({ asset, alt, onError, credits }: { credits:boolean; asse
   </figure>;
 }
 
-export function MarkdownContent({ source, onError, sectionPrefix = 'lesson', showContents = true }: { showContents?: boolean;  source: string; onError: (error: unknown) => void; sectionPrefix?: string }) {
+export function MarkdownContent({ source, onError, sectionPrefix = 'lesson', showContents = true, readOnlyExamples=false }: { readOnlyExamples?:boolean; showContents?: boolean;  source: string; onError: (error: unknown) => void; sectionPrefix?: string }) {
   const { i18n } = useTranslation();
   const markdown = source.replace(/^# [^\n]+\n+/, '');
   const headings = [...markdown.matchAll(/^## (.+)$/gm)];
@@ -78,16 +78,16 @@ export function MarkdownContent({ source, onError, sectionPrefix = 'lesson', sho
         const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code');
         if (!code || code.type !== 'element') return <pre dir="ltr" className="my-4 max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left">{children}</pre>;
         const classes = code?.properties.className;
-        if (Array.isArray(classes) && classes.includes('language-vh-sketch')) {
+        if (!readOnlyExamples && Array.isArray(classes) && classes.includes('language-vh-sketch')) {
           const label=code?.children[0]
           return label?.type==='text'?<Sketch index={Number(label.value)}/>:null
         }
-        if (Array.isArray(classes) && classes.includes('language-vh-project')) {
+        if (!readOnlyExamples && Array.isArray(classes) && classes.includes('language-vh-project')) {
           const line=node?.children[0];
           const value=line && 'children' in line ? line.children[0] : null;
           return value?.type==='text'?<SessionPart name={value.value.trim()}/>:null;
         }
-        if (Array.isArray(classes) && classes.includes('language-vh-figure')) {
+        if (!readOnlyExamples && Array.isArray(classes) && classes.includes('language-vh-figure')) {
           const label = code.children[0];
           return label?.type === 'text' ? <CourseFigure name={label.value.trim()} /> : null;
         }
@@ -97,7 +97,7 @@ export function MarkdownContent({ source, onError, sectionPrefix = 'lesson', sho
         if (plainText && /[\u0590-\u08ff]/u.test(command ?? '')) {
           return <div dir="rtl" className="vh-lesson-prompt"><div>{command}</div><CopyButton text={command ?? ''} /></div>;
         }
-        return <div className="my-4 space-y-2"><pre dir="ltr" className="max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left"><CodeBlockContext.Provider value>{children}</CodeBlockContext.Provider></pre><CopyButton text={code.children.map(child => child.type === 'text' ? child.value : '').join('')} />{shell && command && <RunTerminalButton command={command} />}</div>;
+        return <div className="my-4 space-y-2"><pre dir="ltr" className="max-w-full overflow-x-auto rounded-lg border border-border bg-surface-alt p-3 text-left"><CodeBlockContext.Provider value>{children}</CodeBlockContext.Provider></pre><CopyButton text={code.children.map(child => child.type === 'text' ? child.value : '').join('')} />{!readOnlyExamples && shell && command && <RunTerminalButton command={command} />}</div>;
       },
       em: ({ children }) => <em className="text-muted">{children}</em>,
       a: ({ href, children }) => href === '/tutorials/opencode-starter.html' ? <a className="vh-link" href={href} download="index.html">{children}</a> : href?.startsWith('/') && !href.startsWith('//')

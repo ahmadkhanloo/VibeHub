@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import course from '../../content/learning/course.json';
 const sources=course.levels.flatMap(level=>level.lessons);
 const topics=sources.flatMap(l=>'includes' in l?l.includes:[]);
@@ -119,6 +120,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
 for (const language of ['fa', 'en'] as const) {
   test(`all learning screenshots load in ${language}`, async ({ page }) => {
     test.setTimeout(120_000);
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })

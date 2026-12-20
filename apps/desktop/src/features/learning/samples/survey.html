@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تمرین رفع خطا | تمرکز هنگام مطالعه</title>
+<style>
+body{font:18px/2 Tahoma,sans-serif;max-width:38rem;margin:5vh auto;padding:1rem;background:#f6f7fa;color:#172135}
+form{background:white;border:1px solid #dfe4ea;padding:1.4rem;border-radius:1rem}
+label{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:1rem 0}
+select,button{font:inherit;border:1px solid #9faeba;border-radius:.5rem;padding:.25rem .7rem}
+button{color:white;background:#194881;margin-top:1rem}output{display:block;color:#194881}
+</style>
+<h1>تمرکز هنگام مطالعه</h1>
+<p>نمونهٔ ساختگی برای تمرین دیباگ. فقط با پاسخ فرضی کار کنید. ۱ یعنی کاملاً مخالفم و ۵ یعنی کاملاً موافقم.</p>
+<form>
+<label>۱. حواسم به متن است.<select required name="q1"></select></label>
+<label>۲. ذهنم از موضوع دور می‌شود.<select required name="q2"></select></label>
+<label>۳. رشتهٔ بحث را دنبال می‌کنم.<select required name="q3"></select></label>
+<button>ثبت پاسخ</button>
+<output aria-live="polite"></output>
+<a hidden download="sample.csv">دریافت CSV</a>
+</form>
+<script>
+const form = document.querySelector('form')
+for (const field of form.querySelectorAll('select')) {
+  field.add(new Option('—', ''))
+  for (let i=1;i<=5;i++) field.add(new Option(String(i),String(i)))
+}
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  const a=Number(form.elements.q1.value)
+  const b=Number(form.elements.q2.value)
+  const c=Number(form.elements.q3.value)
+  const total=a+b+c
+  document.querySelector('#result').textContent='امتیاز '+total
+  const link=form.querySelector('a')
+  URL.revokeObjectURL(link.href)
+  const csv=['id,q1,q2,q3,total',['P01',a,b,c,total].join(',')].join('\n')
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
+  link.hidden=false
+})
+</script>
+</html>

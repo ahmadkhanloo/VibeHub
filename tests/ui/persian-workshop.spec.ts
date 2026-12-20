@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import course from '../../content/learning/course.json';
 const sources=course.levels.flatMap(level=>level.lessons);
 const topics=sources.flatMap(l=>'includes' in l?l.includes:[]);
@@ -6,6 +7,7 @@ import {test,expect} from '@playwright/test';
 import {mockNative} from './mock';
 
 test('Persian workshop integrates six sessions and computes counts offline',async({page})=>{
+  await previewCoursePack(page);
   await mockNative(page,'ready','fa');
   await page.goto('/learning');
   const rows=page.locator('.vh-learning-group ol [data-article]');
@@ -33,6 +35,7 @@ test('Persian workshop integrates six sessions and computes counts offline',asyn
 });
 
 test('introduction, unversioned names, two chat paths and legacy progress',async({page})=>{
+  await previewCoursePack(page);
   await mockNative(page,'ready','fa');
   await page.goto('/learning');
   const progress=page.locator('.vh-learning-progress progress');
@@ -64,6 +67,7 @@ test('introduction, unversioned names, two chat paths and legacy progress',async
 
 test('Persian coaching covers the existing path',async({page,context})=>{
   test.setTimeout(180000);
+  await previewCoursePack(page);
   await mockNative(page,'ready','fa');
   await context.grantPermissions(['clipboard-write','clipboard-read']);
   await page.goto('/learning');
@@ -91,6 +95,7 @@ test('Persian coaching covers the existing path',async({page,context})=>{
 });
 
 test('five guided simulations provide observable feedback',async({page})=>{
+  await previewCoursePack(page);
   await mockNative(page,'ready','fa');
   const coach=page.locator('.coach');
   await page.goto('/learning/agent-model-basics');
@@ -116,6 +121,7 @@ test('five guided simulations provide observable feedback',async({page})=>{
 });
 
 test('model families and reasoning simulator stay independent of the selected chat',async({page})=>{
+  await previewCoursePack(page);
   await mockNative(page,'ready','fa');
   await page.goto('/learning/agent-model-basics');
   const families=page.getByRole('region',{name:'خانواده‌های مدل'});

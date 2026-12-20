@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import course from '../../content/learning/course.json';
 import {persianPath} from '../../apps/desktop/src/lib/learning-curriculum';
 import { test, expect } from '@playwright/test';
@@ -57,6 +58,7 @@ test('web styling and behavior can be toggled independently', async ({ page }) =
 
 test('Persian lessons give feedback and keep prose separate from code', async ({ page }) => {
   test.setTimeout(180000);
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.setViewportSize({ width: 850, height: 800 });
   const index = JSON.parse(await readFile('content/learning/index.json', 'utf8'));

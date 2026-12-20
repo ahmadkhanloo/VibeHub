@@ -1,8 +1,10 @@
+import {previewCoursePack} from './studio-course';
 import {test,expect} from '@playwright/test';
 import {mockNative} from './mock';
 import course from '../../content/learning/course.json';
 
 for(const lang of ['en','zh','fa'] as const)test('offline course update '+lang,async({page})=>{
+  if(lang==='fa')await previewCoursePack(page);
   await mockNative(page,'ready',lang);
   const title={en:'New lesson',fa:'درس تازه',zh:'新课程'};
   const body={en:'Offline exercise',fa:'تمرین آفلاین',zh:'离线练习'};

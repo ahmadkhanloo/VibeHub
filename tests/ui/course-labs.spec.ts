@@ -1,10 +1,20 @@
 import {test, expect} from '@playwright/test';
 import {mockNative} from './mock';
+import book from '../../content/learning/book/index.json';
 import course from '../../content/learning/course.json';
 
 for(const lang of ['fa','en','zh'] as const)test('interactive labs '+lang,async({page})=>{
   await mockNative(page,'ready',lang);
   await page.goto('/learning/runtime-lab');
+  if(lang==='fa'){
+    await expect(page.locator('.book-reader .vh-lesson-prompt').first()).toBeVisible();
+    await page.getByTestId('lesson-done-toggle').click();
+    await page.goto('/learning/storage-lab');
+    await expect(page.locator('.book-reader')).toContainText('CSV');
+    await page.goto('/learning/runtime-lab');
+    await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','true');
+    return;
+  }
   const runtime=page.getByTestId('runtime-lab');
   await expect(page.locator('table').filter({hasText:'npm'}).first()).toBeVisible();
   const files=runtime.locator('fieldset');
@@ -54,6 +64,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await page.route('**/learning/course.json',route=>route.abort());
   await page.goto('/learning');
   const tabs=page.getByTestId('course-tabs').getByRole('button');
+  const total=lang==='fa'?25:21;
+  const next=lang==='fa'?'prompt-basics':'design-basics';
   const rows=page.getByTestId('learning-row');
   await expect(tabs).toHaveCount(2);
   await expect(page.getByText('VibeHub Studio')).toHaveCount(0);
@@ -64,36 +76,47 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
     expect(numbers[0]).toEqual(numbers[1]);
     expect(await badges.evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).backgroundColor)).size)).toBe(2);
   }
-  await expect(rows).toHaveCount(21);
+  await expect(rows).toHaveCount(total);
   await expect(page.locator('.vh-learning-group')).toHaveCount(6);
   await expect(page.locator('.vh-learning-supplementary')).toHaveCount(0);
   for(const [index,chapter] of course.levels.entries()){
     const last=page.locator('.vh-learning-group').nth(index).getByTestId('learning-row').last();
-    await expect(last).toHaveAttribute('data-article',chapter.lessons.at(-1)!.id);
+    await expect(last).toHaveAttribute('data-article',lang==='fa'?book.locales.fa.chapters[index]!.ids.at(-1)!:chapter.lessons.at(-1)!.id);
   }
   await page.locator('[data-article="cards-session-1"] a').click();
-  await expect(page.locator('.vh-learning-step-link[href="/learning/design-basics"]')).toBeVisible();
+  await expect(page.locator('.vh-learning-step-link[href="/learning/'+next+'"]')).toBeVisible();
   await page.goto('/learning');
   await tabs.first().click();
-  await expect(rows).toHaveCount(21);
+  await expect(rows).toHaveCount(total);
   await expect(page.locator('[data-project="modeling"]')).toHaveCount(0);
   await page.locator('[data-article="cards-session-1"] a').click();
-  await expect(page.locator('.vh-learning-step-link[href="/learning/design-basics?track=cards"]')).toBeVisible();
+  await expect(page.locator('.vh-learning-step-link[href="/learning/'+next+'?track=cards"]')).toBeVisible();
   await page.getByTestId('lesson-done-toggle').click();
   await page.locator('a[href="/learning?track=cards"]').first().click();
   await expect(page.locator('progress')).toHaveAttribute('value','1');
   await tabs.last().click();
   await expect(page.getByText(course.messages.Path_3[lang],{exact:true})).toHaveCount(6);
-  await expect(rows).toHaveCount(15);
+  await expect(rows).toHaveCount(total-6);
   await expect(page.locator('[data-project="cards"]')).toHaveCount(0);
-  await expect(page.locator('progress')).toHaveAttribute('max','15');
-  await page.locator('[data-article="first-project"] a').click();
-  await expect(page.locator('.vh-learning-step-link[href="/learning/design-basics?track=modeling"]')).toBeVisible();
+  await expect(page.locator('progress')).toHaveAttribute('max',String(total-6));
+  await page.locator('[data-article="'+(lang==='fa'?'desktop-agent-basics':'first-project')+'"] a').click();
+  await expect(page.locator('.vh-learning-step-link[href="/learning/'+next+'?track=modeling"]')).toBeVisible();
   await page.locator('a[href="/learning?track=modeling"]').first().click();
   await tabs.last().click();
-  await expect(rows).toHaveCount(21);
+  await expect(rows).toHaveCount(total);
   await expect(page.locator('progress')).toHaveAttribute('value','1');
   await page.locator('[data-article="git-first-commit"] a').click();
+  if(lang==='fa'){
+    const prompts=page.locator('.book-reader .vh-lesson-prompt');
+    await expect(prompts).toHaveCount(3);
+    await context.grantPermissions(['clipboard-write','clipboard-read']);
+    await prompts.first().getByRole('button').click();
+    expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain((await prompts.first().locator('div').first().innerText()).trim());
+    await page.goto('/learning/cli-basics');
+    await expect(page.locator('.book-reader')).toBeVisible();
+    await expect(page.getByTestId('lesson-done-toggle')).toHaveCount(1);
+    return;
+  }
   const exercise=page.getByTestId('agent-steps');
   await expect(exercise.getByRole('button')).toHaveCount(3);
   await context.grantPermissions(['clipboard-write','clipboard-read']);
@@ -114,10 +137,9 @@ test('every former supplementary link opens inside the owning lesson',async({pag
   expect(old).toHaveLength(11);
   for(const key of old){
     await page.goto('/learning/'+key);
-    const topic=page.locator('[data-topic="'+key+'"]');
-    await expect(topic,key).toHaveAttribute('open','');
-    await expect(topic.locator('.guide').first(),key).toBeVisible();
-    await expect(page.getByTestId('agent-steps'),key).toHaveCount(1);
+    const target=book.aliases[key as keyof typeof book.aliases]??key;
+    await expect(page.locator('.book-reader .guide').first(),key).toBeVisible();
+    await expect(page.locator('.vh-course-lesson-link[aria-current="page"]')).toHaveAttribute('href','/learning/'+target);
     await expect(page.getByTestId('lesson-done-toggle'),key).toHaveCount(1);
   }
 });

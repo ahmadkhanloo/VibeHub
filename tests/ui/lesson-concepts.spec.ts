@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -171,6 +172,7 @@ for (const [language, button, expected] of [
         value: { writeText: async (text: string) => { (window as any).__copied = text; } },
       });
     });
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.goto('/learning/prompt-basics');
     const panel = page.getByRole('region', { name: language === 'fa' ? 'مقایسهٔ درخواست‌ها' : 'Compare requests' });

@@ -1,4 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
+import {createHash} from 'node:crypto';
+import {readdir} from 'node:fs/promises';
+import {validateReader} from '../packages/core/src/reader.ts';
 import {courseSchema,translationGaps} from '../packages/core/src/course.ts';
 import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -52,6 +55,19 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
     }
   }
 
+  const book=join(feedRoot,'learning','book');
+  const indexBook=JSON.parse(await readFile(join(book,'index.json'),'utf8'));
+  const files={},hashes={};
+  for(const lang of ['fa','en','zh']){
+    if(!indexBook.locales[lang])continue;
+    for(const name of await readdir(join(book,lang))){
+      const key=lang+'/'+name;
+      files[key]=(await readFile(join(book,key),'utf8')).replace(/\r\n/g,'\n');
+      hashes[key]=createHash('sha256').update(files[key]).digest('hex');
+    }
+  }
+  const reader=validateReader({index:indexBook,files});
+  await writeFile(join(book,'manifest.json'),JSON.stringify({index:reader.index,hashes}));
   await cp(join(contentRoot, 'news'), join(feedRoot, 'news'), { recursive: true, force: true });
 
   await cp(join(projectRoot, 'docs/tutorials'), join(feedRoot, 'guides'), { recursive: true, force: true });

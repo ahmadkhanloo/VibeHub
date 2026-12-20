@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -146,6 +147,7 @@ test('task preview lets the student add a task, tick it and undo the change', as
 });
 
 test('Persian body and form controls use Vazirmatn in normal and bold weights', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning/vibe-intro');
   await expect(page.locator('.vh-cf')).toBeVisible();

@@ -1,3 +1,4 @@
+import { useReader } from '@/features/learning/readerStore';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +50,9 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   const catalog = useCatalog();
   const lang = contentLanguage(i18n.language);
   const [loaded, setLoaded] = useState<BodyIndex & { articles: Articles }>();
-  const [course, setCourse] = useState(localCourse);
+  const [baseCourse, setCourse] = useState(localCourse);
+  const book=useReader(lang);
+  const course=useMemo(()=>book?{...baseCourse,levels:book.levels}:baseCourse,[book,baseCourse]);
   useEffect(() => {
     const refresh = () => setCourse(localCourse());
     window.addEventListener(courseChanged, refresh);
@@ -67,7 +70,7 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   }, [catalog.articles, querying]);
   const indexed = useMemo(() => {
     const entries: Entry[] = [
-      ...catalog.articles.filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
+      ...catalog.articles.filter(item=>!book?.index.aliases[item.id]&&!book?.pages.has(item.id)).filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
         group: isReference(item) ? 'learning:referenceView' : 'searchLessons',
         id: item.id, title: item.title, summary: item.summary, category: catalog.categories.find(category => category.id === item.category)?.title,
         to: '/learning/' + encodeURIComponent(item.id),
@@ -115,7 +118,7 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
       );
     }
     return entries.map(entry => ({ ...entry, name: words(entry.id) + ' ' + flatten(entry.title), summaryText: flatten(entry.summary) + ' ' + flatten(entry.category), bodyText: flatten(entry.body) }));
-  }, [catalog, course, scope, t]);
+  }, [catalog, course, scope, t,book]);
   const articleBodies = loaded?.articles === catalog.articles ? loaded.values : undefined;
   if (!needle) return <>
     <p className="text-sm text-muted">{t('searchHint')}</p>
@@ -126,7 +129,7 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   </>;
   const terms = [...new Set(needle.split(/\s+/))];
   const matches = indexed.flatMap(entry => {
-    const article = entry.to.startsWith('/learning/') ? articleBodies?.get(entry.id) : undefined;
+    const article = !book?.pages.has(entry.id)&&entry.to.startsWith('/learning/') ? articleBodies?.get(entry.id) : undefined;
     const bodyText = article ? article.normalized + ' ' + entry.bodyText : entry.bodyText;
     const score = terms.map(term => entry.name.includes(term) ? 10 : entry.summaryText.includes(term) ? 4 : bodyText.includes(term) ? 1 : 0);
     if (score.includes(0)) return [];

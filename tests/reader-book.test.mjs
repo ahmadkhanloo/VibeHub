@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {validateReader,inventory} from '../packages/core/src/reader.ts';
+
+const root='content/learning/book/';
+const read=name=>readFileSync(root+name,'utf8').replace(/\r\n/g,'\n');
+const index=JSON.parse(read('index.json'));
+const files=Object.fromEntries(Object.keys(index.locales).flatMap(lang=>
+  readdirSync(root+lang).map(name=>[lang+'/'+name,read(lang+'/'+name)])));
+
+test('six project sessions close chapters, with nineteen separate lessons',()=>{
+  const {index:{locales:{fa}}}=validateReader({index,files});
+  assert.equal(fa.chapters.length,6);
+  assert.equal(fa.chapters.flatMap(c=>c.ids).length,25);
+  fa.chapters.forEach((c,i)=>assert.equal(c.ids.at(-1),'cards-session-'+(i+1)));
+  assert.doesNotMatch(files['fa/desktop-agent-basics.md'],/شروع با VibeHub/);
+  assert.equal(index.aliases['files-and-projects'],'desktop-agent-basics');
+});
+
+test('reject incomplete, unsafe and incompatible updates',()=>{
+  const key='fa/desktop-agent-basics.md';
+  for(const suffix of ['::file|missing.txt|file','::unknown|x','~~~bash\necho test\n~~~'])
+    assert.throws(()=>validateReader({index,files:{...files,[key]:files[key]+'\n'+suffix}}));
+  assert.throws(()=>validateReader({index,files:{...files,'fa/budget.json':'[]'}}));
+  assert.throws(()=>validateReader({index:{...index,engine:2},files}));
+  assert.throws(()=>inventory.parse({index,hashes:{'../file.md':'a'.repeat(64)}}));
+});
+test('both gaze schedules share the 120 published trial indices',()=>{
+  const [, ...rows]=files['fa/inputs.csv'].trim().split('\n');
+  assert.equal(rows.length,120);
+  rows.forEach((line,i)=>{
+    const [trial,card,a,b,blue,green]=line.split(',').map(Number);
+    assert.equal(trial,i+1);
+    assert.ok([card,a,b].every(v=>v===0||v===1));
+    assert.ok(blue>0&&green>0);
+  });
+});

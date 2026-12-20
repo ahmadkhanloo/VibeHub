@@ -1,0 +1,109 @@
+{
+  "engine": 1,
+  "version": 1,
+  "locales": {
+    "fa": {
+      "updated": "به‌روزرسانی شده",
+      "chapters": [
+        {
+          "title": "مبانی هوش مصنوعی",
+          "ids": [
+            "vibe-intro",
+            "agent-model-basics",
+            "model-cost-context",
+            "desktop-agent-basics",
+            "cards-session-1"
+          ]
+        },
+        {
+          "title": "از ایده تا منطق برنامه",
+          "ids": [
+            "prompt-basics",
+            "web-building-blocks",
+            "design-basics",
+            "programming-basics",
+            "cards-session-2"
+          ]
+        },
+        {
+          "title": "ابزارها و داده‌ها",
+          "ids": [
+            "cli-basics",
+            "git-first-commit",
+            "storage-lab",
+            "runtime-lab",
+            "cards-session-3"
+          ]
+        },
+        {
+          "title": "کیفیت نرم‌افزار",
+          "ids": [
+            "debugging-with-agent",
+            "testing-basics",
+            "python-project-layout",
+            "cards-session-4"
+          ]
+        },
+        {
+          "title": "همکاری و توسعه",
+          "ids": [
+            "git-agent-github",
+            "skill-basics",
+            "external-model-api",
+            "cards-session-5"
+          ]
+        },
+        {
+          "title": "انتشار و تحویل",
+          "ids": [
+            "config-deploy",
+            "cards-session-6"
+          ]
+        }
+      ]
+    }
+  },
+  "aliases": {
+    "getting-started": "desktop-agent-basics",
+    "git-practice-resources": "git-first-commit",
+    "llm-zero": "agent-model-basics",
+    "files-and-projects": "desktop-agent-basics",
+    "project-brief": "prompt-basics",
+    "first-project": "web-building-blocks",
+    "data-storage": "storage-lab",
+    "clean-code": "python-project-layout",
+    "release-basics": "config-deploy",
+    "safe-agent-use": "desktop-agent-basics",
+    "code-review": "git-agent-github",
+    "long-running": "skill-basics"
+  },
+  "credit": {
+    "model-cost-context": [
+      "agent-model-basics"
+    ],
+    "cli-basics": [
+      "git-first-commit"
+    ],
+    "debugging-with-agent": [
+      "testing-basics"
+    ],
+    "desktop-agent-basics": [
+      "files-and-projects"
+    ],
+    "prompt-basics": [
+      "project-brief"
+    ],
+    "web-building-blocks": [
+      "first-project"
+    ],
+    "storage-lab": [
+      "data-storage"
+    ],
+    "python-project-layout": [
+      "clean-code"
+    ],
+    "config-deploy": [
+      "release-basics"
+    ]
+  }
+}

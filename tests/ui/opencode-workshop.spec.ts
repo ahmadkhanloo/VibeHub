@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -22,6 +23,7 @@ test('OpenCode exercises explain unrelated edits and route common failures', asy
 });
 
 test('OpenCode is an inline beginner lesson with interactive examples', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning');
   const lesson = page.locator('[data-article="desktop-agent-basics"]');
