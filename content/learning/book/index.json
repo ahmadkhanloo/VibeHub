@@ -1,62 +1,57 @@
 {
   "engine": 1,
-  "version": 1,
+  "version": 3,
   "locales": {
     "fa": {
       "updated": "به‌روزرسانی شده",
       "chapters": [
         {
-          "title": "مبانی هوش مصنوعی",
+          "title": "مقدماتی · مبانی و اولین پروژه",
           "ids": [
-            "vibe-intro",
-            "agent-model-basics",
-            "model-cost-context",
-            "desktop-agent-basics",
+            "programming-basics",
+            "first-project",
             "cards-session-1"
           ]
         },
         {
-          "title": "از ایده تا منطق برنامه",
+          "title": "مقدماتی · محیط کار",
           "ids": [
-            "prompt-basics",
-            "web-building-blocks",
-            "design-basics",
-            "programming-basics",
+            "cli-basics",
+            "desktop-agent-basics",
             "cards-session-2"
           ]
         },
         {
-          "title": "ابزارها و داده‌ها",
+          "title": "میانی · طراحی و کیفیت",
           "ids": [
-            "cli-basics",
-            "git-first-commit",
-            "storage-lab",
-            "runtime-lab",
+            "design-basics",
+            "testing-basics",
+            "python-project-layout",
             "cards-session-3"
           ]
         },
         {
-          "title": "کیفیت نرم‌افزار",
+          "title": "میانی · کد، Git و اسکیل‌ها",
           "ids": [
-            "debugging-with-agent",
-            "testing-basics",
-            "python-project-layout",
+            "clean-code",
+            "git-first-commit",
+            "git-agent-github",
+            "skill-basics",
             "cards-session-4"
           ]
         },
         {
-          "title": "همکاری و توسعه",
+          "title": "پیشرفته · اتصال و استقرار",
           "ids": [
-            "git-agent-github",
-            "skill-basics",
             "external-model-api",
+            "config-deploy",
             "cards-session-5"
           ]
         },
         {
-          "title": "انتشار و تحویل",
+          "title": "پیشرفته · انتشار",
           "ids": [
-            "config-deploy",
+            "release-basics",
             "cards-session-6"
           ]
         }
@@ -66,44 +61,42 @@
   "aliases": {
     "getting-started": "desktop-agent-basics",
     "git-practice-resources": "git-first-commit",
-    "llm-zero": "agent-model-basics",
+    "llm-zero": "desktop-agent-basics",
     "files-and-projects": "desktop-agent-basics",
-    "project-brief": "prompt-basics",
-    "first-project": "web-building-blocks",
-    "data-storage": "storage-lab",
-    "clean-code": "python-project-layout",
-    "release-basics": "config-deploy",
+    "project-brief": "first-project",
+    "data-storage": "python-project-layout",
     "safe-agent-use": "desktop-agent-basics",
     "code-review": "git-agent-github",
-    "long-running": "skill-basics"
+    "long-running": "skill-basics",
+    "vibe-intro": "programming-basics",
+    "agent-model-basics": "desktop-agent-basics",
+    "model-cost-context": "external-model-api",
+    "prompt-basics": "first-project",
+    "web-building-blocks": "first-project",
+    "storage-lab": "python-project-layout",
+    "runtime-lab": "cli-basics",
+    "debugging-with-agent": "testing-basics"
   },
   "credit": {
-    "model-cost-context": [
-      "agent-model-basics"
-    ],
-    "cli-basics": [
-      "git-first-commit"
-    ],
-    "debugging-with-agent": [
-      "testing-basics"
-    ],
     "desktop-agent-basics": [
       "files-and-projects"
-    ],
-    "prompt-basics": [
-      "project-brief"
-    ],
-    "web-building-blocks": [
-      "first-project"
-    ],
-    "storage-lab": [
-      "data-storage"
-    ],
-    "python-project-layout": [
-      "clean-code"
-    ],
-    "config-deploy": [
-      "release-basics"
     ]
+  },
+  "revisions": {
+    "programming-basics": 3,
+    "first-project": 3,
+    "cli-basics": 3,
+    "desktop-agent-basics": 3,
+    "design-basics": 3,
+    "testing-basics": 3,
+    "python-project-layout": 3,
+    "clean-code": 3,
+    "git-first-commit": 3,
+    "git-agent-github": 3,
+    "skill-basics": 3,
+    "external-model-api": 3,
+    "config-deploy": 3,
+    "release-basics": 3,
+    "cards-session-1": 2
   }
 }

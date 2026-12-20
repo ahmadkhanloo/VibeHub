@@ -7,10 +7,10 @@ for(const lang of ['fa','en','zh'] as const)test('interactive labs '+lang,async(
   await mockNative(page,'ready',lang);
   await page.goto('/learning/runtime-lab');
   if(lang==='fa'){
-    await expect(page.locator('.book-reader .vh-lesson-prompt').first()).toBeVisible();
+    await expect(page.locator('.book-reader figure img:visible')).toBeVisible();
     await page.getByTestId('lesson-done-toggle').click();
     await page.goto('/learning/storage-lab');
-    await expect(page.locator('.book-reader')).toContainText('CSV');
+    await expect(page.locator('.book-reader')).toContainText('pyproject.toml');
     await page.goto('/learning/runtime-lab');
     await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','true');
     return;
@@ -64,8 +64,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await page.route('**/learning/course.json',route=>route.abort());
   await page.goto('/learning');
   const tabs=page.getByTestId('course-tabs').getByRole('button');
-  const total=lang==='fa'?25:21;
-  const next=lang==='fa'?'prompt-basics':'design-basics';
+  const total=lang==='fa'?20:21;
+  const next=lang==='fa'?'cli-basics':'design-basics';
   const rows=page.getByTestId('learning-row');
   await expect(tabs).toHaveCount(2);
   await expect(page.getByText('VibeHub Studio')).toHaveCount(0);
@@ -107,11 +107,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await expect(page.locator('progress')).toHaveAttribute('value','1');
   await page.locator('[data-article="git-first-commit"] a').click();
   if(lang==='fa'){
-    const prompts=page.locator('.book-reader .vh-lesson-prompt');
-    await expect(prompts).toHaveCount(3);
-    await context.grantPermissions(['clipboard-write','clipboard-read']);
-    await prompts.first().getByRole('button').click();
-    expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain((await prompts.first().locator('div').first().innerText()).trim());
+    await expect(page.locator('.book-reader')).toContainText('Stage');
+    await expect(page.locator('.book-reader .vh-lesson-prompt')).toHaveCount(0);
     await page.goto('/learning/cli-basics');
     await expect(page.locator('.book-reader')).toBeVisible();
     await expect(page.getByTestId('lesson-done-toggle')).toHaveCount(1);

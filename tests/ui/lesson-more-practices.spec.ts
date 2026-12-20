@@ -147,7 +147,7 @@ test('task preview lets the student add a task, tick it and undo the change', as
 
 test('Persian body and form controls use Vazirmatn in normal and bold weights', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
-  await page.goto('/learning/vibe-intro');
+  await page.goto('/learning/first-project');
   await expect(page.locator('.book-reader .guide h2').first()).toBeVisible();
   const fonts = await page.evaluate(() => {
     const body = getComputedStyle(document.body);

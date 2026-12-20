@@ -7,18 +7,37 @@ import { readFileSync, readdirSync } from 'node:fs';
 test.beforeEach(async ({page})=>{
   await mockNative(page,'ready','fa');
 });
-test('Persian path, migrated progress and all six budget edges',async ({page})=>{
+test('Persian path and migrated progress',async ({page})=>{
   await page.addInitScript(()=>{if(!localStorage.getItem('vh.reader.legacy'))
     localStorage.setItem('vibehub.progress.v1',JSON.stringify({'files-and-projects':true}))});
   await page.goto('/learning');
   const row=(id:string)=>page.locator('[data-article="'+id+'"]');
   await expect(row('desktop-agent-basics').locator('.vh-book-update')).toBeVisible();
-  await row('agent-model-basics').getByTestId('lesson-done-toggle').click();
-  await expect(row('model-cost-context').getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','false');
+  await row('programming-basics').getByTestId('lesson-done-toggle').click();
+  await expect(row('first-project').getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','false');
   await page.goto('/learning/files-and-projects');
   await expect(page.locator('.book-reader')).toBeVisible();
   await expect(page.locator('.book-reader')).not.toContainText('شروع با VibeHub');
-  await page.goto('/learning/programming-basics');
+});
+
+// Check reader compatibility with older packs without putting exercises back into lessons.
+async function previousComponents(page:import('@playwright/test').Page){
+  const files:Record<string,string>={
+    'fa/legacy.md':'# خوانشگر قدیمی\nاجزای تعاملی\n\n::flow|budget.json\n::survey|دریافت پرسش‌نامه',
+    'fa/budget.json':readFileSync('tests/ui/budget.json','utf8').replace(/\r\n/g,'\n')
+  };
+  const hashes=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,createHash('sha256').update(v).digest('hex')]));
+  const fixture={...index,version:index.version+1,credit:{},aliases:{},revisions:{},
+    locales:{fa:{updated:'جدید',chapters:[{title:'سازگاری',ids:['legacy']}]}}};
+  await page.route('https://ahmadkhanloo.github.io/VibeHub/feed/learning/book/**',r=>{
+    const key=r.request().url().split('/book/')[1]!;
+    return key==='manifest.json'?r.fulfill({json:{index:fixture,hashes}}):r.fulfill({body:files[key]});
+  });
+  await page.goto('/learning');
+  await page.locator('[data-article="legacy"] a').click();
+}
+test('legacy flow renderer supports all six edges',async({page})=>{
+  await previousComponents(page);
   const flow=page.locator('.book-flow');
   const inputs=flow.locator('select');
   for(const [i,value] of [1,4,2,3,5,6].entries())await inputs.nth(i).selectOption(String(value));
@@ -34,7 +53,7 @@ test('all Persian articles render with local figures',async({page})=>{
     await page.goto('/learning/'+id);
     const body=page.locator('.book-reader');
     await expect(body,id).toBeVisible();
-    const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^(!\[|::figure|::image)/gm)??[]).length;
+    const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^\s*(?:!\[|::figure|::image)/gm)??[]).length;
     await expect(body.locator('img:visible'),id).toHaveCount(count);
     for(const img of await body.locator('img:visible').all()){
       await img.scrollIntoViewIfNeeded();
@@ -44,7 +63,7 @@ test('all Persian articles render with local figures',async({page})=>{
 });
 test('only changed files download and survive offline reload',async({page})=>{
   const dir='content/learning/book/fa';
-  const file='fa/vibe-intro.md';
+  const file='fa/programming-basics.md';
   const hashes:Record<string,string>={};
   const marker='نسخهٔ آزمایشی';
   let article='';
@@ -60,7 +79,7 @@ test('only changed files download and survive offline reload',async({page})=>{
     requests.push(path);
     return path===file?r.fulfill({body:article}):r.abort();
   });
-  await page.goto('/learning/vibe-intro');
+  await page.goto('/learning/programming-basics');
   await expect(page.locator('.book-reader')).toContainText(marker);
   expect(requests).toEqual([file]);
   const broken={...hashes,[file]:'0'.repeat(64)};
@@ -78,7 +97,7 @@ test('only changed files download and survive offline reload',async({page})=>{
 });
 
 test('questionnaire download reproduces the worked debugging and scoring example',async({page,context})=>{
-  await page.goto('/learning/debugging-with-agent');
+  await previousComponents(page);
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:/دریافت پرسش/}).click();
   const file=await download;
