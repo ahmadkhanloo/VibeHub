@@ -71,6 +71,8 @@ Automatic account switching for Codex is **off by default**, requires explicit c
 
 Open Learning for 24 lessons in Persian, English and Simplified Chinese. Use Ctrl+K to search lessons or open Updates. Progress stays on this device.
 
+The 0.6 preview starts with an optional introduction to AI companies, tools and models. Existing lesson text and model descriptions can be updated through the [course feed](content/learning/README.md) without a new installer. New layouts require an app update.
+
 <p align="center"><img src="docs/screenshots/workshop-fa-dark.png" alt="The workshop path in Persian: eight guided steps with progress markers and links to each lesson" width="100%"></p>
 
 The curriculum, facilitator checklist, and machine-reset routine live in the [workshop plan (فارسی)](docs/product/VibeHub_Workshop_2Day_Plan_FA.md); the lesson content is in the in-app **Learn** section and the [tutorials library](docs/tutorials/README.md).
