@@ -10,7 +10,7 @@ for(const lang of ['fa','en','zh'] as const)test('interactive labs '+lang,async(
     await expect(page.locator('.book-reader figure img:visible')).toBeVisible();
     await page.getByTestId('lesson-done-toggle').click();
     await page.goto('/learning/storage-lab');
-    await expect(page.locator('.book-reader')).toContainText('pyproject.toml');
+    await expect(page.locator('.book-reader')).toContainText('localStorage');
     await page.goto('/learning/runtime-lab');
     await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','true');
     return;
@@ -64,7 +64,7 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await page.route('**/learning/course.json',route=>route.abort());
   await page.goto('/learning');
   const tabs=page.getByTestId('course-tabs').getByRole('button');
-  const total=lang==='fa'?20:21;
+  const total=lang==='fa'?book.locales.fa.chapters.flatMap(chapter=>chapter.ids).length:21;
   const next=lang==='fa'?'cli-basics':'design-basics';
   const rows=page.getByTestId('learning-row');
   await expect(tabs).toHaveCount(2);
@@ -100,7 +100,8 @@ for(const lang of ['fa','en','zh'] as const)test('integrated learning tracks '+l
   await expect(page.locator('[data-project="cards"]')).toHaveCount(0);
   await expect(page.locator('progress')).toHaveAttribute('max',String(total-6));
   await page.locator('[data-article="'+(lang==='fa'?'desktop-agent-basics':'first-project')+'"] a').click();
-  await expect(page.locator('.vh-learning-step-link[href="/learning/'+next+'?track=modeling"]')).toBeVisible();
+  const modelingNext=lang==='fa'?'files-and-data':next;
+  await expect(page.locator('.vh-learning-step-link[href="/learning/'+modelingNext+'?track=modeling"]')).toBeVisible();
   await page.locator('a[href="/learning?track=modeling"]').first().click();
   await tabs.last().click();
   await expect(rows).toHaveCount(total);
