@@ -1,3 +1,4 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -22,15 +23,16 @@ test('OpenCode exercises explain unrelated edits and route common failures', asy
 });
 
 test('OpenCode is an inline beginner lesson with interactive examples', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning');
   const lesson = page.locator('[data-article="desktop-agent-basics"]');
-  await expect(lesson).toContainText('کار با اپ‌های کدنویسی');
+  await expect(lesson).toContainText('پوشهٔ تمرین و شروع با OpenCode');
   await lesson.getByRole('link').click();
   const article = page.locator('article');
   await article.locator('.vh-cf button').filter({hasText:'first-vibe'}).click();
   await expect(article.locator('.vh-cf output')).toContainText('notes.txt');
-  await expect(page.locator('.vh-learning-step-nav a').last()).toHaveAttribute('href','/learning/cards-session-1');
+  await expect(page.locator('.vh-learning-step-nav a').last()).toHaveAttribute('href','/learning/first-project');
   await article.getByTestId('lesson-done-toggle').click();
   await page.reload();
   await expect(article.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed', 'true');
@@ -41,5 +43,5 @@ test('old workshop link redirects to the course reader', async ({ page }) => {
   await mockNative(page);
   await page.goto('/learning?view=workshop');
   await expect(page).toHaveURL(/learning\/desktop-agent-basics$/);
-  await expect(page.getByRole('heading', { name: 'OpenCode workshop' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Practice files and OpenCode Desktop' })).toBeVisible();
 });

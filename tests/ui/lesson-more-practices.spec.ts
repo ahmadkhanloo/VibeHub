@@ -148,7 +148,7 @@ test('task preview lets the student add a task, tick it and undo the change', as
 test('Persian body and form controls use Vazirmatn in normal and bold weights', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning/vibe-intro');
-  await expect(page.locator('.vh-cf')).toBeVisible();
+  await expect(page.locator('.book-reader .guide h2').first()).toBeVisible();
   const fonts = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
     const input = document.querySelector('input, button, select');
@@ -169,58 +169,28 @@ test('Persian body and form controls use Vazirmatn in normal and bold weights', 
   expect(fonts.faces).toEqual(expect.arrayContaining(['400', '700']));
 });
 
-test('tool guide filters by level, shows examples and comparison and remembers the group on return', async ({ page }) => {
-  await mockNative(page, 'ready', 'en');
-  await page.goto('/learning?view=reference');
-  const guide = page.getByRole('region', { name: 'Choose tools by what you want to do' });
-  await guide.getByRole('button', { name: 'Version and share' }).click();
-  await expect(guide.getByRole('status')).toContainText('3 tool(s) shown; 0 optional tool(s) hidden.');
-  await expect(guide.getByText('Input: total = 0')).toBeVisible();
-  await expect(guide.getByText('Output: diff یک خطی')).toBeVisible();
-  await guide.getByRole('button', { name: 'Beginner (essential)' }).click();
-  await expect(guide.getByRole('status')).toContainText('1 tool(s) shown; 2 optional tool(s) hidden.');
-  await expect(guide.getByRole('link', { name: 'Git', exact: true })).toBeVisible();
-  await expect(guide.getByRole('link', { name: 'GitHub', exact: true })).toHaveCount(0);
-  await expect(guide.getByText('Compare similar tools')).toBeVisible();
-  await expect(guide.getByText('Python and Node.js')).toBeVisible();
-  await guide.getByRole('link', { name: 'Git', exact: true }).click();
-  await expect(page).toHaveURL(/\/learning\/git-first-commit$/);
-  await page.goBack();
-  const back = page.getByRole('region', { name: 'Choose tools by what you want to do' });
-  await expect(back.getByRole('button', { name: 'Version and share' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(back.getByRole('button', { name: 'Beginner (essential)' })).toHaveAttribute('aria-pressed', 'true');
+test('tool guide Git entry leads to the Git comparison and exercise', async ({page})=>{
+  await mockNative(page,'ready','en');
+  await page.goto('/learning/workshop-tool-guide?view=reference');
+  const guide=page.getByTestId('tool-practice');
+  await guide.getByText('Git',{exact:true}).click();
+  await expect(guide).toContainText('One-line diff');
+  await guide.locator('a[href="/learning/git-first-commit"]:visible').click();
+  await expect(page).toHaveURL(/git-first-commit$/);
+  await expect(page.getByTestId('tool-practice')).toContainText('total = 0');
+  await expect(page.locator('table').filter({hasText:'Shared repository'})).toBeVisible();
 });
 
-test('reference catalog keeps the workshop tools in the same full-width list', async ({ page }) => {
-  await mockNative(page, 'ready', 'fa');
-  await page.goto('/learning?view=reference');
-  const guide = page.getByRole('region', { name: 'برای کاری که می‌خواهی انجام بدهی' });
-  const search = page.getByRole('searchbox');
-  for (const width of [320, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(guide).toBeVisible();
-    const layout = await guide.evaluate(section => {
-      const card = section.querySelector(':scope > div')!;
-      const controls = card.querySelector('header')!;
-      const list = card.querySelector('ul')!;
-      return {
-        cardWidth: card.clientWidth,
-        controlsWidth: controls.clientWidth,
-        listWidth: list.clientWidth,
-        cardOverflow: card.scrollWidth - card.clientWidth,
-      };
-    });
-    expect(layout.controlsWidth).toBe(layout.cardWidth);
-    expect(layout.listWidth).toBe(layout.cardWidth);
-    expect(layout.cardOverflow).toBeLessThanOrEqual(1);
-    expect((await search.boundingBox())!.y).toBeLessThan((await guide.boundingBox())!.y);
+test('reference catalog keeps the workshop tools accessible on narrow screens', async ({page})=>{
+  await mockNative(page,'ready','fa');
+  await page.goto('/learning/workshop-tool-guide?view=reference');
+  const guide=page.getByTestId('tool-practice');
+  await guide.getByText('File Explorer',{exact:true}).click();
+  await expect(guide.locator('a:visible')).toHaveAttribute('href','/learning/files-and-projects');
+  for(const width of [320,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    expect(await guide.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
-  await search.fill('File Explorer');
-  await expect(guide.getByRole('link', { name: 'File Explorer' })).toBeVisible();
-  await expect(guide.getByRole('link', { name: 'OpenCode Desktop' })).toHaveCount(0);
-  await search.fill('Playwright');
-  await expect(guide.getByRole('link', { name: 'Playwright', exact: true })).toBeVisible();
-  await expect(page.getByTestId('learning-row').filter({ hasText: 'Playwright' })).toHaveCount(0);
 });
 
 test('project tree finds data, the boundary table records error and preserved behaviour, and every lesson previews its result', async ({ page }) => {

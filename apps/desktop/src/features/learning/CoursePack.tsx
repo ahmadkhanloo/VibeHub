@@ -9,6 +9,16 @@ function Block({b,lang}:{b:Lesson['blocks'][number],lang:Lang}){
   const title=b.text[lang];
   const [error,report]=useState<unknown>();
   const button='vh-button vh-button-secondary';
+  if(b.type==='table')return <div className="my-4 overflow-x-auto">
+    <table className="w-full text-start">
+      <caption>{title}</caption>
+      <thead><tr>{b.rows[0]!.map((cell,i)=><th key={i} scope="col" className="p-2 text-start">{cell[lang]}</th>)}</tr></thead>
+      <tbody>{b.rows.slice(1).map((row,i)=><tr key={i} className="border-t border-border">
+        <th scope="row" className="p-2 text-start">{row[0]![lang]}</th>
+        {row.slice(1).map((cell,j)=><td key={j} className="p-2">{cell[lang]}</td>)}
+      </tr>)}</tbody>
+    </table>
+  </div>;
   if(b.type==='markdown')return <MarkdownContent source={title} onError={report}/>;
   return <section className="my-4 space-y-3 rounded-xl border border-border p-4">
     <strong>{title}</strong>

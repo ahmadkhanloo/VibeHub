@@ -1,8 +1,8 @@
 # VibeHub tutorials / آموزش‌های وایب‌هاب
 
-App tutorials live in this folder. Extension tutorial entries live in `content/learning/extensions.json`; see the [content editing guide](../../content/learning/README.md). Both are bundled for offline reading and published through the content feed.
+[Latest Windows installer](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe) · [Release notes](https://github.com/ahmadkhanloo/VibeHub/releases/latest) · [Course publishing](../../content/learning/README.md)
 
-آموزش برنامه‌ها در همین پوشه و آموزش افزونه‌ها در `content/learning/extensions.json` نگهداری می‌شوند. برای اضافه‌کردن مورد جدید، [راهنمای ویرایش و انتشار محتوا](../../content/learning/README.md) را ببینید. هر دو در نسخهٔ آفلاین و فید محتوا قرار می‌گیرند.
+برای جست‌وجوی درس و ابزار در برنامه از Ctrl+K استفاده کنید. مقاله‌ها در [فهرست آموزش‌ها](../../content/learning/index.json) و مسیر سه‌زبانه در [بستهٔ دوره](../../content/learning/course.json) تعریف شده‌اند. فایل extensions.json برای سازگاری نسخه‌های قدیمی نگهداری می‌شود.
 
 | App | English | فارسی |
 |---|---|---|

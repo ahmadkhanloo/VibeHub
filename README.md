@@ -1,6 +1,6 @@
 # VibeHub
 
-[Persian workshop in 0.5.3 — 17 lessons and six project sessions](docs/WORKSHOP_053_FA.md)
+[Course and offline updates](content/learning/README.md) · [0.5.5 audit](docs/AUDIT_055_FA.md)
 
 <div align="center">
 
@@ -69,7 +69,9 @@ Automatic account switching for Codex is **off by default**, requires explicit c
 
 ## Two-day beginner workshop
 
-VibeHub doubles as the teaching core for a two-day, hands-on workshop on programming with AI for complete beginners. The in-app **workshop path** (Settings → Workshop mode) walks through install, connection, first project, first commit, debugging, and review — with per-step progress kept on the device:
+Open Learning for 24 lessons in Persian, English and Simplified Chinese. Use Ctrl+K to search lessons or open Updates. Progress stays on this device.
+
+VibeHub 0.5.5 includes a Persian course with 19 lessons and six two-card project sessions. After the first installation, [course updates](content/learning/book/README.md) deliver edited lessons and files separately from the installer. Completed lessons keep their progress and carry an update marker when revised. New interactive components require an app update.
 
 <p align="center"><img src="docs/screenshots/workshop-fa-dark.png" alt="The workshop path in Persian: eight guided steps with progress markers and links to each lesson" width="100%"></p>
 

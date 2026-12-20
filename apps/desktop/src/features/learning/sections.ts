@@ -15,7 +15,6 @@ export function isReferenceCategory(category: string) {
 
 export function learningView(params: URLSearchParams, article?: LearningArticle) {
   const view = params.get('view');
-  if (view === 'news') return 'news';
   if (article) return isReference(article) ? 'reference' : 'guides';
   if (view === 'reference' || view === 'guides') return view;
   return isReferenceCategory(params.get('category') ?? '') ? 'reference' : 'guides';

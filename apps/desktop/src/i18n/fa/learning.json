@@ -42,13 +42,12 @@
   "appGuide": "رفتن به صفحهٔ {{name}}",
   "openReference": "مطالعه در راهنمای ابزارها",
   "claudeHandbook": "راهنمای کامل کار با Claude Code",
-  "newsView": "خبرها",
   "back": "بازگشت به آموزش‌ها",
   "reviewed": "آخرین بررسی منبع",
   "related": "آموزش‌های مرتبط",
   "relatedReferences": "راهنماهای مرتبط",
   "refresh": "به‌روزرسانی محتوا",
-  "refreshed": "آموزش‌ها و خبرهای تازه دریافت شدند.",
+  "refreshed": "محتوای آموزشی به‌روز شد.",
   "search": "جست‌وجو در آموزش‌ها",
   "searchHint": "نام ابزار یا کاری که می‌خواهید انجام دهید…",
   "categories": "دسته‌های آموزش",
@@ -62,5 +61,6 @@
   "markDone": "درس را انجام‌شده علامت بزن",
   "markedDone": "درس انجام شد",
   "markDoneAria": "{{title}} را انجام‌شده علامت بزن",
-  "markNotDoneAria": "علامت {{title}} را بردار"
+  "markNotDoneAria": "علامت {{title}} را بردار",
+  "offersView": "آفرها"
 }

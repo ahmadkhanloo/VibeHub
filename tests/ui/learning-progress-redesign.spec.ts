@@ -1,5 +1,8 @@
 import course from '../../content/learning/course.json';
-const required=course.levels.flatMap(l=>l.lessons).length-1;
+const sources=course.levels.flatMap(level=>level.lessons);
+const topics=sources.flatMap(l=>'includes' in l?l.includes:[]);
+const lessons=sources.filter(l=>l.id!=="llm-zero"&&!topics.includes(l.id));
+const required=lessons.length;
 import { expect, test } from '@playwright/test';
 import { mockNative } from './mock';
 
@@ -15,14 +18,20 @@ test('learning path progress uses saved lesson completion and continues at the n
   await expect(page).toHaveURL(/\/learning\/vibe-intro/);
 });
 
-test('learning search filters the real lesson catalogue and restores the path when cleared', async ({ page }) => {
-  await mockNative(page);
+test('old partial marks survive merging and session progress is shared',async({page})=>{
+  await mockNative(page,'ready','en');
   await page.goto('/learning');
-  const search = page.getByRole('searchbox', { name: 'Search lessons' });
-  await search.fill('programming-basics');
-  await expect(page.locator('[data-article="programming-basics"]')).toBeVisible();
-  await expect(page.locator('[data-article="first-project"]')).toHaveCount(0);
-  await search.clear();
-  await expect(page.getByRole('region', { name: 'Your progress' })).toBeVisible();
-  await expect(page.locator('[data-article="first-project"]')).toBeVisible();
+  await page.evaluate(()=>localStorage.setItem('vibehub.progress.v1',JSON.stringify({
+    'cli-basics':true,'clean-code':true,'python-project-layout':true,'cards-session-4':true
+  })));
+  await page.reload();
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value','2');
+  await page.goto('/learning/git-first-commit');
+  await expect(page.locator('[data-topic="cli-basics"] summary')).toContainText('Previously completed');
+  await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed','false');
+  await page.getByTestId('lesson-done-toggle').click();
+  await page.goto('/learning');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value','3');
+  await page.goto('/learning?track=cards');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value','3');
 });

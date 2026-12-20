@@ -179,3 +179,4 @@ export { preferredLaunchMode, launchBlocked, normalizeSearch, rtlAdapterAvailabl
 
 export { claimWindow, notificationEvents } from './offer-events.ts';
 export {courseSchema,translationGaps,type CoursePack} from './course.ts';
+export { readerIndex, inventory, validateReader, type Reader } from './reader.ts';

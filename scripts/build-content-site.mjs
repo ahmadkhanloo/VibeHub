@@ -1,4 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
+import {createHash} from 'node:crypto';
+import {readdir} from 'node:fs/promises';
+import {validateReader} from '../packages/core/src/reader.ts';
 import {courseSchema,translationGaps} from '../packages/core/src/course.ts';
 import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -14,9 +17,16 @@ export function checkCoursePublication(previous, next) {
     throw Error('Changed course requires a higher version on the same engine');
   const gaps = translationGaps(previous, next);
   if (gaps.length) throw Error('Review translations: ' + gaps.join(', '));
+  for (const old of previous.tools ?? []) {
+    if (!next.tools.some(tool => tool.id === old.id)) throw Error('Preserve existing tool ' + old.id);
+  }
   const lessons = next.levels.flatMap(level => level.lessons);
   for (const old of previous.levels.flatMap(level => level.lessons)) {
     const current = lessons.find(l => l.id === old.id);
+    if (old.practice && !current?.practice) throw Error('Preserve agent practice ' + old.id);
+    for (const key of old.includes ?? []) {
+      if (!lessons.some(item => item.includes?.includes(key))) throw Error('Preserve topic ' + key);
+    }
     if (!current || (old.body && !current.body) || (old.workshop && !current.workshop))
       throw Error('Preserve existing lesson ' + old.id);
   }
@@ -45,6 +55,19 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
     }
   }
 
+  const book=join(feedRoot,'learning','book');
+  const indexBook=JSON.parse(await readFile(join(book,'index.json'),'utf8'));
+  const files={},hashes={};
+  for(const lang of ['fa','en','zh']){
+    if(!indexBook.locales[lang])continue;
+    for(const name of await readdir(join(book,lang))){
+      const key=lang+'/'+name;
+      files[key]=(await readFile(join(book,key),'utf8')).replace(/\r\n/g,'\n');
+      hashes[key]=createHash('sha256').update(files[key]).digest('hex');
+    }
+  }
+  const reader=validateReader({index:indexBook,files});
+  await writeFile(join(book,'manifest.json'),JSON.stringify({index:reader.index,hashes}));
   await cp(join(contentRoot, 'news'), join(feedRoot, 'news'), { recursive: true, force: true });
 
   await cp(join(projectRoot, 'docs/tutorials'), join(feedRoot, 'guides'), { recursive: true, force: true });
@@ -115,7 +138,7 @@ export async function buildContentSite(destination = join(projectRoot, 'dist-pag
 
   await writeFile(
     join(outputRoot, 'index.html'),
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VibeHub content feed</title><body><h1>VibeHub content feed</h1><p>This site serves validated catalog, guide, and offer data.</p><p><a href="./feed/index.json">Open feed index</a></p></body></html>\n',
+    await readFile(join(projectRoot,'scripts','content-home.html'),'utf8'),
     'utf8'
   );
   await writeFile(join(outputRoot, '.nojekyll'), '', 'utf8');

@@ -1,15 +1,22 @@
+import {previewCoursePack} from './studio-course';
 import course from '../../content/learning/course.json';
-const lessons=course.levels.flatMap(level=>level.lessons);
+const sources=course.levels.flatMap(level=>level.lessons);
+const topics=sources.flatMap(l=>'includes' in l?l.includes:[]);
+const lessons=sources.filter(l=>l.id!=="llm-zero"&&!topics.includes(l.id));
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
 test('tool guides connect the class setup and debugging tools to lessons', async ({ page }) => {
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning?view=reference');
-  const panel = page.getByRole('region', { name: 'برای کاری که می‌خواهی انجام بدهی' });
-  await expect(panel.getByRole('link', { name: 'OpenCode Desktop' })).toHaveAttribute('href', '/learning/desktop-agent-basics');
-  await panel.getByRole('button', { name: 'رفع خطا و آزمون' }).click();
-  await expect(panel.getByRole('link', { name: 'PowerShell' })).toHaveAttribute('href', '/learning/cli-basics');
+  await expect(page.locator('.vh-learning-search')).toHaveCount(0);
+  await expect(page.locator('[data-article="model-atlas"]')).toHaveCount(0);
+  await page.locator('[data-article="workshop-tool-guide"] a').first().click();
+  const panel = page.getByTestId('tool-practice');
+  await expect(panel.getByRole('searchbox')).toHaveCount(0);
+  await expect(panel.locator('a[href="/learning/desktop-agent-basics"]').first()).toBeAttached();
+  await expect(panel.locator('a[href="/learning/cli-basics"]')).toBeAttached();
+  await panel.locator('summary').filter({hasText:'Playwright'}).click();
   await panel.getByRole('link', { name: 'Playwright' }).click();
   await expect(page).toHaveURL(/\/learning\/playwright\?view=reference$/);
   await expect(page.locator('article')).toBeVisible();
@@ -19,25 +26,23 @@ test('the ordered learning path and product reference open the right articles', 
   await mockNative(page);
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Learning path', level: 1 })).toBeVisible();
-  const path = page.getByRole('region', { name: 'Learning path', exact: true }).locator('.vh-learning-row');
+  const path = page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row');
   await expect(path).toHaveCount(lessons.length);
-  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual(course.levels.flatMap(level=>level.lessons.map(l=>l.id)));
+  expect(await path.evaluateAll(rows => rows.map(row => row.getAttribute('data-article')))).toEqual(lessons.map(l=>l.id));
   let start=1;
   for (const chapter of course.levels) {
-    const name=chapter.title.en, count=chapter.lessons.length;
+    const name=chapter.title.en, count=chapter.lessons.filter(item=>lessons.includes(item)).length;
     const level = page.getByRole('region', { name, exact: true });
     await expect(level.getByRole('list')).toHaveAttribute('start', String(start));
     await expect(level.getByRole('listitem')).toHaveCount(count);
     start+=count;
   }
   await path.first().getByRole('link').click();
-  await expect(page.getByText(`Lesson 1 of ${lessons.length}`)).toBeVisible();
   const courseNav = page.getByRole('navigation', { name: 'Learning path' });
   await expect(courseNav.getByRole('link')).toHaveCount(1);
-  await courseNav.getByRole('link', { name: /Next lesson/ }).click();
   await expect(page).toHaveURL(/\/learning\/vibe-intro$/);
-  await expect(page.getByText(`Lesson 2 of ${lessons.length}`)).toBeVisible();
-  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveAttribute('href', '/learning/llm-zero');
+  await expect(page.getByText(`Lesson 1 of ${lessons.length}`)).toBeVisible();
+  await expect(courseNav.getByRole('link', { name: /Previous lesson/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to learning' }).click();
   await expect(page.getByRole('link', { name: /Install and manage skills/ })).toBeVisible();
   await page.getByRole('link', { name: /Python project layout/ }).click();
@@ -51,9 +56,8 @@ test('the ordered learning path and product reference open the right articles', 
   await expect(page.getByRole('heading', { name: /Claude Code CLI: use an Anthropic Messages gateway/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /OpenCode: connect a listed provider/ })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await nav.getByRole('link', { name: 'News', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'News', level: 1 })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'News', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.goto('/offers');
+  await expect(page).toHaveURL(/\/learning$/);
   await nav.getByRole('link', { name: 'Tool guides', exact: true }).click();
   await expect(nav.getByRole('link', { name: 'Tool guides', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByLabel('Guide categories')).toHaveValue('all');
@@ -77,6 +81,7 @@ test('the ordered learning path and product reference open the right articles', 
 
 test('a feed adds new lessons without displacing the packaged curriculum', async ({ page }) => {
   await mockNative(page);
+  await page.route('**/learning/course.json',route=>route.fulfill({json:course}));
   await page.addInitScript(() => {
     const host = window as any, original = host.__TAURI_INTERNALS__.invoke;
     host.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
@@ -92,8 +97,10 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
     };
   });
   await page.goto('/learning');
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Refresh content'})).toHaveClass(/vh-button-primary/);
   await page.getByRole('button', { name: 'Refresh content', exact: true }).click();
-  await expect(page.getByText('New tutorials and news have been downloaded.')).toBeVisible();
+  await expect(page.getByText('Learning content updated.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Learning path', exact: true }).getByTestId('learning-row')).toHaveCount(lessons.length);
   await page.getByLabel('Learning categories').selectOption({ label: 'New topic' });
   await expect(page).toHaveURL(/category=new-topic/);
@@ -113,6 +120,7 @@ test('a feed adds new lessons without displacing the packaged curriculum', async
 for (const language of ['fa', 'en'] as const) {
   test(`all learning screenshots load in ${language}`, async ({ page }) => {
     test.setTimeout(120_000);
+    if(language==='fa')await previewCoursePack(page);
     await mockNative(page, 'ready', language);
     await page.goto('/learning');
     const rows = page.getByRole('region', { name: language === 'fa' ? 'مسیر آموزشی' : 'Learning path', exact: true })
@@ -123,9 +131,12 @@ for (const language of ['fa', 'en'] as const) {
       .evaluateAll(items => items.map(item => item.getAttribute('href')!));
     for (const href of links) {
       await page.goto(href);
-      if (course.includes(href) && lessons.some(item=>href.endsWith('/'+item.id) && (item.id==='llm-zero'||item.blocks.some(b=>b.type==='prompt-coach') && (item.id.startsWith('cards-session-')||'workshop' in item)))) {
+      if (course.includes(href)) {
         const intro = href.endsWith('/llm-zero');
-        await expect(page.locator(intro ? '.ai-cards' : '.sketch'),href).toBeVisible();
+        const project = href.includes('/cards-session-');
+        const marker = intro ? '.vh-introduction' : project ? '.coach-flow li' : '[data-testid="agent-steps"]';
+        await expect(page.locator(marker).first(),href).toBeVisible();
+        await expect(page.locator('article .guide').first(),href).toBeVisible();
         const figures=page.locator('article img');
         await figures.evaluateAll(images=>Promise.all(images.map(async el=>{
           const image=el as HTMLImageElement;
@@ -133,7 +144,8 @@ for (const language of ['fa', 'en'] as const) {
           await image.decode();
           if (!image.naturalWidth || !image.alt.trim()) throw new Error(image.src);
         })));
-        await expect(page.locator(intro ? '.ai-course fieldset:first-of-type' : href.includes('/cards-session-') ? '.goal' : '.vh-cf')).toBeVisible();
+        if (intro) await expect(page.locator('.vh-intro-guide dt')).toHaveCount(10);
+        if (project) await expect(page.locator('.coach textarea').first(),href).toBeVisible();
         continue;
       }
       if (['vibe-intro', 'agent-model-basics', 'files-and-projects', 'prompt-basics', 'project-brief', 'web-building-blocks', 'data-storage', 'safe-agent-use', 'model-cost-context', 'code-review'].some(id => href.endsWith('/' + id))) {

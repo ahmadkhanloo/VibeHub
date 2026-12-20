@@ -2339,6 +2339,46 @@ function toLogical(ch, at, b0, cells, levels, cols) {
   return [nch, nat, org];
 }
 
+// Keep combining marks with their base cell while resolving bidi controls separately.
+function shapeSegmentUnits(units, pl) {
+  const cps = [];
+  const at0 = [];
+  const bidiCps = [];
+  const bidiAt = [];
+  for (const u of units) {
+    at0.push(cps.length);
+    bidiAt.push(bidiCps.length);
+    let first = true;
+    for (const c of u.text) {
+      const cp = c.codePointAt(0);
+      cps.push(cp);
+      if (first || BIDI_FORMAT(cp)) bidiCps.push(cp);
+      first = false;
+    }
+  }
+  const shaped = shapeCps(cps);
+  const bidiLevels = resolveLevels(bidiCps, pl);
+  const levels = new Uint8Array(units.length);
+  for (let k = 0; k < units.length; k++) levels[k] = bidiLevels[bidiAt[k]];
+  const glyph = new Array(units.length).fill(null);
+  for (let k = 0; k < units.length; k++) {
+    const s = shaped[at0[k]];
+    const end = k + 1 < units.length ? at0[k + 1] : cps.length;
+    let tail = '';
+    for (let m = at0[k] + 1; m < end; m++) {
+      if (!isFormatChar(cps[m]) && shaped[m] >= 0) tail += String.fromCodePoint(shaped[m]);
+    }
+    if (s < 0) {
+      if (k > 0 && glyph[k - 1] !== null) glyph[k - 1] += tail;
+      continue;
+    }
+    if (isFormatChar(s) || cpWidth(s) === 0) continue;
+    if (s === 0xfffd && k > 0 && k + 1 < units.length && isArabic(units[k - 1].cp) && isArabic(units[k + 1].cp)) { glyph[k] = ' '; continue; }
+    glyph[k] = String.fromCodePoint(levels[k] & 1 ? mirrorOf(s) : s) + tail;
+  }
+  return { glyph, levels };
+}
+
 function layoutSegment(row, a, b, whole, dch, dat, maps, cursorX, above, below, cols, visual = false, markCells = false, src = null, epoch = -2, inner = false, ctx = 0, tight = false, keep = -1) {
   const { cmap, caretDirections, vmap, lmap, lch } = maps;
   let ch = src ? src.ch : row.ch;
@@ -2501,41 +2541,7 @@ function layoutSegment(row, a, b, whole, dch, dat, maps, cursorX, above, below, 
     if (w === 2) x++;
   }
 
-  const cps = [];
-  const at0 = [];
-  const bidiCps = [];
-  const bidiAt = [];
-  for (const u of units) {
-    at0.push(cps.length);
-    bidiAt.push(bidiCps.length);
-    let first = true;
-    for (const c of u.text) {
-      const cp = c.codePointAt(0);
-      cps.push(cp);
-      if (first || BIDI_FORMAT(cp)) bidiCps.push(cp);
-      first = false;
-    }
-  }
-  const shaped = shapeCps(cps);
-  const bidiLevels = resolveLevels(bidiCps, pl);
-  const levels = new Uint8Array(units.length);
-  for (let k = 0; k < units.length; k++) levels[k] = bidiLevels[bidiAt[k]];
-  const glyph = new Array(units.length).fill(null);
-  for (let k = 0; k < units.length; k++) {
-    const s = shaped[at0[k]];
-    const end = k + 1 < units.length ? at0[k + 1] : cps.length;
-    let tail = '';
-    for (let m = at0[k] + 1; m < end; m++) {
-      if (!isFormatChar(cps[m]) && shaped[m] >= 0) tail += String.fromCodePoint(shaped[m]);
-    }
-    if (s < 0) {
-      if (k > 0 && glyph[k - 1] !== null) glyph[k - 1] += tail;
-      continue;
-    }
-    if (isFormatChar(s) || cpWidth(s) === 0) continue;
-    if (s === 0xfffd && k > 0 && k + 1 < units.length && isArabic(units[k - 1].cp) && isArabic(units[k + 1].cp)) { glyph[k] = ' '; continue; }
-    glyph[k] = String.fromCodePoint(levels[k] & 1 ? mirrorOf(s) : s) + tail;
-  }
+  const { glyph, levels } = shapeSegmentUnits(units, pl);
 
   let width = 0;
   let marks = 0;

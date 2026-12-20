@@ -1,7 +1,9 @@
+import {previewCoursePack} from './studio-course';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
 test('each path lesson states its goal, time, prerequisite, checklist and staged help', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   for (const id of ['prompt-basics', 'data-storage', 'project-brief', 'code-review']) {
     await page.goto('/learning/' + id);
@@ -24,6 +26,7 @@ test('each path lesson states its goal, time, prerequisite, checklist and staged
 });
 
 test('exercise answers and checklists survive a reload while lesson completion stays separate', async ({ page }) => {
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.goto('/learning/prompt-basics');
   const sample = page.getByRole('region', { name: 'تمرین کوتاه', exact: true });

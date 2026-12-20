@@ -1,6 +1,8 @@
+import { useReader } from '@/features/learning/readerStore';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { courseChanged, localCourse } from '@/features/learning/courseStore';
 import { normalizeSearch } from '@core';
 import { articleBody, useCatalog } from '@/lib/catalog';
 import { Input, PageHeader } from '@/components/ui';
@@ -48,6 +50,14 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   const catalog = useCatalog();
   const lang = contentLanguage(i18n.language);
   const [loaded, setLoaded] = useState<BodyIndex & { articles: Articles }>();
+  const [baseCourse, setCourse] = useState(localCourse);
+  const book=useReader(lang);
+  const course=useMemo(()=>book?{...baseCourse,levels:book.levels}:baseCourse,[book,baseCourse]);
+  useEffect(() => {
+    const refresh = () => setCourse(localCourse());
+    window.addEventListener(courseChanged, refresh);
+    return () => window.removeEventListener(courseChanged, refresh);
+  }, []);
   const needle = words(query);
   const querying = !!needle;
   useEffect(() => {
@@ -60,20 +70,36 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   }, [catalog.articles, querying]);
   const indexed = useMemo(() => {
     const entries: Entry[] = [
-      ...catalog.articles.filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
+      ...catalog.articles.filter(item=>!book?.index.aliases[item.id]&&!book?.pages.has(item.id)).filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
         group: isReference(item) ? 'learning:referenceView' : 'searchLessons',
         id: item.id, title: item.title, summary: item.summary, category: catalog.categories.find(category => category.id === item.category)?.title,
         to: '/learning/' + encodeURIComponent(item.id),
       })),
-      ...(scope === 'all' ? catalog.news : []).map(item => ({
-        group: 'searchNews', id: item.id, title: item.title, summary: item.summary, body: item.body,
-        to: '/learning?view=news&news=' + encodeURIComponent(item.id),
-      })),
-      ...(scope === 'all' ? catalog.offers : []).map(item => ({
-        group: 'searchOffers', id: item.offerId, title: item.title, summary: item.summary,
-        to: '/learning?view=news&offer=' + encodeURIComponent(item.offerId),
-      })),
     ];
+    const guide = entries.find(entry => entry.id === 'workshop-tool-guide');
+    if (guide) {
+      const toolsFor = (language: 'fa'|'en'|'zh') => course.tools.flatMap(tool =>
+        [tool.name, tool.task, tool.input, tool.output].map(field => field[language])).join(' ');
+      guide.body = {fa:toolsFor('fa'), en:toolsFor('en'), zh:toolsFor('zh')};
+    }
+    if (scope !== 'reference') {
+      const byId = new Map(entries.filter(e => e.to.startsWith('/learning/')).map(e => [e.id,e]));
+      const intro = course.levels.flatMap(level=>level.lessons).find(item=>item.id==='llm-zero');
+      for (const chapter of course.levels) {
+        for (const lesson of chapter.lessons) {
+          if (lesson.id === 'llm-zero') continue;
+          const existing = byId.get(lesson.id);
+          const title = lesson.title ?? existing?.title;
+          if (!title) continue;
+          const lines = [lesson.heading, ...(lesson.id==='agent-model-basics'
+            ? [intro?.body,...Object.entries(course.messages).filter(([key])=>/^(Intro|ModelName)_/.test(key)).map(([,value])=>value)] : []), ...(lesson.practice?.steps ?? []), lesson.practice?.check, lesson.workshop, lesson.body, ...lesson.blocks.map(block => block.text)];
+          const bodyFor = (language: 'fa'|'en'|'zh') => lines.map(line => line?.[language]).filter(Boolean).join('\n');
+          const body = {fa:bodyFor('fa'), en:bodyFor('en'), zh:bodyFor('zh')};
+          if (existing) existing.body = body;
+          else entries.push({group:'searchLessons', id:lesson.id, title, body, category:chapter.title, to:'/learning/'+lesson.id});
+        }
+      }
+    }
     if (scope === 'all') {
       entries.push(
         ...catalog.apps.map(app => ({ group: 'searchApps', id: app.id, title: both(app.name), summary: app.summary, to: '/app/' + app.id })),
@@ -85,21 +111,29 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
           ['settings', 'nav:settings', '/settings'], ['updates', 'ux:updatesTab', '/settings?section=updates'],
           ['support', 'ux:supportTab', '/settings?section=support'], ['workshop', 'workshop:title', '/workshop'],
         ] as const).map(([id, key, to]) => ({
-          group: 'searchPages', id, title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }), zh: t(key, { lng: 'zh' }) }, to,
+          group: 'searchPages', id,
+          summary: id === 'updates' ? {fa:'دانلود آخرین نسخه پایدار وایب‌هاب',en:'Download latest stable VibeHub release',zh:'下载最新稳定版本'} : undefined,
+          title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }), zh: t(key, { lng: 'zh' }) }, to,
         })),
       );
     }
     return entries.map(entry => ({ ...entry, name: words(entry.id) + ' ' + flatten(entry.title), summaryText: flatten(entry.summary) + ' ' + flatten(entry.category), bodyText: flatten(entry.body) }));
-  }, [catalog, scope, t]);
+  }, [catalog, course, scope, t,book]);
   const articleBodies = loaded?.articles === catalog.articles ? loaded.values : undefined;
-  if (!needle) return <p className="text-sm text-muted">{t('searchHint')}</p>;
+  if (!needle) return <>
+    <p className="text-sm text-muted">{t('searchHint')}</p>
+    {scope === 'all' && <nav className="flex flex-wrap gap-2" aria-label={t('searchPages')}>
+      {indexed.filter(e=>e.group==='searchPages' && ['learning','accounts','models','updates'].includes(e.id)).map(e=>
+        <Link key={e.id} to={e.to} onClick={onSelect} className="vh-button vh-button-secondary">{contentText(e.title,lang)}</Link>)}
+    </nav>}
+  </>;
   const terms = [...new Set(needle.split(/\s+/))];
   const matches = indexed.flatMap(entry => {
-    const article = entry.to.startsWith('/learning/') ? articleBodies?.get(entry.id) : undefined;
-    const bodyText = article?.normalized ?? entry.bodyText;
+    const article = !book?.pages.has(entry.id)&&entry.to.startsWith('/learning/') ? articleBodies?.get(entry.id) : undefined;
+    const bodyText = article ? article.normalized + ' ' + entry.bodyText : entry.bodyText;
     const score = terms.map(term => entry.name.includes(term) ? 10 : entry.summaryText.includes(term) ? 4 : bodyText.includes(term) ? 1 : 0);
     if (score.includes(0)) return [];
-    return [{ entry, body: article?.text ?? entry.body, score: score.reduce<number>((a, b) => a + b, 0) + (entry.name.includes(needle) ? 20 : 0) }];
+    return [{ entry, body: terms.some(term => entry.bodyText.includes(term)) ? entry.body : article?.text, score: score.reduce<number>((a, b) => a + b, 0) + (entry.name.includes(needle) ? 20 : 0) }];
   }).sort((a, b) => b.score - a.score);
   const groups = new Map<string, typeof matches>();
   for (const match of matches) {

@@ -25,9 +25,10 @@ test('the shell is one command bar with a grouped sidebar', async ({ page }) => 
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(page.locator('.vh-nav .sr-only')).toHaveCount(2);
   await expect(page.locator('.vh-nav-sep')).toHaveCount(2);
-  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides', 'News']) {
+  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
+  await expect(sidebar.getByRole('link', { name: 'Offers', exact: true })).toHaveCount(0);
   // Every rail row stays on one line, so the group rhythm is predictable.
   const wrapped = await page.locator('.vh-nav-label').evaluateAll(nodes => nodes.filter(node => node.getClientRects().length > 1).length);
   expect(wrapped).toBe(0);
@@ -99,4 +100,22 @@ test('settings keeps data actions and the version card in one tab', async ({ pag
   const panel = page.getByRole('tabpanel');
   await expect(panel.getByText(/^VibeHub/).first()).toBeVisible();
   await expect(panel.getByRole('button', { name: /Wipe local cache/i })).toBeVisible();
+});
+
+test('a saved Catppuccin setting migrates to Nord and keeps system mode', async ({ page }) => {
+  await mockNative(page);
+  await page.addInitScript(() => {
+    const key = 'vibehub.settings.v1';
+    const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...settings, language: 'en', onboardingDone: true, themeFamily: 'catppuccin', themeMode: 'system' }));
+  });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/settings');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await expect(page.locator('.vh-settings-theme')).toHaveCount(8);
+  await expect(page.getByRole('button', { name: /Catppuccin/ })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vibehub.settings.v1') ?? '{}').themeFamily)).toBe('nord');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
 });

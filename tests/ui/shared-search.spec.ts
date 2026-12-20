@@ -56,7 +56,7 @@ test('learning finds Persian text in a lesson outside the selected category', as
   await expect(page).toHaveURL(/category=applications$/);
 });
 
-test('warm search responds within the budget and opens an exact offer', async ({ page }) => {
+test('warm search responds within the budget and opens an app without surfacing offers', async ({ page }) => {
   await mockNative(page);
   await page.goto('/learning');
   await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
@@ -67,7 +67,7 @@ test('warm search responds within the budget and opens an exact offer', async ({
   await expect(dialog.getByRole('status')).toHaveCount(0);
   const responseMs = await dialog.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
     const start = performance.now();
-    const target = 'a[href="/learning?view=news&offer=qoder-qwen-flash"]';
+    const target = 'a[href="/app/qoder"]';
     const observer = new MutationObserver(() => {
       if (document.querySelector(target)) {
         observer.disconnect();
@@ -75,14 +75,15 @@ test('warm search responds within the budget and opens an exact offer', async ({
         resolve(performance.now() - start);
       }
     });
-    const timeout = setTimeout(() => { observer.disconnect(); reject(new Error('Offer result did not render')); }, 2000);
+    const timeout = setTimeout(() => { observer.disconnect(); reject(new Error('App result did not render')); }, 2000);
     observer.observe(input.closest('dialog')!, { childList: true, subtree: true });
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Qwen Flash Qoder');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Qoder');
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }));
   expect(responseMs).toBeLessThan(150);
-  await dialog.locator('a[href="/learning?view=news&offer=qoder-qwen-flash"]').click();
-  await expect(page.locator('details#offer-qoder-qwen-flash')).toHaveAttribute('open', '');
+  await expect(dialog.locator('a[href^="/learning?view=offers"]')).toHaveCount(0);
+  await dialog.locator('a[href="/app/qoder"]').click();
+  await expect(page).toHaveURL(/\/app\/qoder$/);
 });
 
 test('terminal search opens the terminal and learning and guides have separate results', async ({ page }) => {
@@ -100,5 +101,22 @@ test('terminal search opens the terminal and learning and guides have separate r
   await expect(dialog.locator('a[href="/learning/playwright"]')).toHaveCount(0);
   await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('reference');
   await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
-  await expect(dialog.locator('a[href^="/learning?view=news"]')).toHaveCount(0);
+  await expect(dialog.locator('a[href^="/learning?view=offers"]')).toHaveCount(0);
+});
+
+test('offline course and update shortcuts are searchable',async({page})=>{
+  await mockNative(page);
+  await page.route('**/learning/course.json',route=>route.abort());
+  await page.goto('/');
+  await page.locator('.vh-search-trigger').click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('a[href*="section=updates"]')).toBeVisible();
+  const input=dialog.getByRole('searchbox');
+  await input.fill('Show filename extensions and make a practice copy');
+  await expect(dialog.locator('a[href="/learning/workshop-tool-guide"]')).toBeVisible();
+  await input.fill('cards-session-5');
+  await expect(dialog.locator('a[href="/learning/cards-session-5"]')).toBeVisible();
+  await input.fill('download latest stable');
+  await dialog.locator('a[href*="section=updates"]').click();
+  await expect(page.getByRole('button',{name:'Download latest stable Windows installer'})).toBeVisible();
 });

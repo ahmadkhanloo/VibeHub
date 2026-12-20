@@ -53,7 +53,7 @@ export function installBrowserPreview() {
   const banner = document.createElement('div');
   banner.id = 'browser-preview-banner'; banner.setAttribute('role','status');
   banner.style.cssText = 'padding:8px 16px;background:#fff3cd;color:#332701;text-align:center;font:14px sans-serif;direction:rtl;';
-  banner.textContent = 'پیش‌نمایش توسعه در مرورگر — اجرای اپ‌ها و RTL شبیه‌سازی است؛ برای تست واقعی از pnpm dev:desktop استفاده کنید. / Browser preview · simulated native actions';
+  banner.textContent = 'VibeHub 0.5.5 · پیش‌نمایش محلی با عملیات شبیه‌سازی‌شده / Browser preview · simulated native actions';
   document.body.prepend(banner);
   document.body.style.display = 'flex'; document.body.style.flexDirection = 'column';
   banner.style.flexShrink = '0';

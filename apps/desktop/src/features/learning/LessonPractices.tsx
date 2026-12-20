@@ -167,9 +167,7 @@ export function TerminalPractice({ fa }: PracticeProps) {
 /* 4. Broken page → first Console error → fix → re-check (rows 22, 98, 99, 103). */
 export function ConsolePractice({ fa }: PracticeProps) {
   const [step, setStep] = useState<'idle' | 'found' | 'fixed'>('idle');
-  const lines = fa
-    ? ['Uncaught TypeError: Cannot read properties of null (reading \'value\') at index.html:42', 'GET /favicon.ico 404 (Not Found)', 'Download the React DevTools for a better experience']
-    : ['Uncaught TypeError: Cannot read properties of null (reading \'value\') at index.html:42', 'GET /favicon.ico 404 (Not Found)', 'Download the React DevTools for a better experience'];
+  const lines = ['Uncaught TypeError: Cannot read properties of null (reading \'value\') at index.html:42', 'GET /favicon.ico 404 (Not Found)', 'Download the React DevTools for a better experience'];
   const [picked, setPicked] = useState<number | null>(null);
   const [reloaded, setReloaded] = useState(false);
   return (
@@ -1047,7 +1045,7 @@ const practices: Record<string, (props: PracticeProps) => ReactNode> = {
   rename: props => <RenamePractice {...props} />,
 };
 
-export const practiceNames = Object.keys(practices);
+
 
 // One hands-on exercise per curriculum lesson. Lessons that already mount a
 // dedicated component (WebLayers, PromptComparison, …) are not listed here.

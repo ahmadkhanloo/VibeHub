@@ -85,7 +85,7 @@ function Gate() {
         <Route path="/tools" element={<TerminalToolsRoute />} />
         <Route path="/terminal" element={<LegacyTerminal />} />
         <Route path="/discover" element={<Navigate to="/?category=desktop&view=available" replace />} />
-        <Route path="/offers" element={<Navigate to="/learning?view=news" replace />} />
+        <Route path="/offers" element={<Navigate to="/learning" replace />} />
         <Route path="/app/:appId" element={<AppDetailsPage />} />
         <Route path="/app/antigravity" element={<Navigate to="/app/antigravity-ide" replace />} />
         <Route path="/editor/:editorId" element={<Navigate to="/" replace />} />

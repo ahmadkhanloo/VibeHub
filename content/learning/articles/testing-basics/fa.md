@@ -16,7 +16,7 @@ tests
 
 ## دو فایل کنار یکدیگر
 
-تابع [درس ۹](/learning/programming-basics) در `budget.py` می‌ماند. کد زیر را در فایل تازهٔ `test_budget.py` در همان پوشه ذخیره کن. assertEqual یعنی جواب واقعی و مورد انتظار باید مساوی باشند. assertRaises بررسی می‌کند ورودی نامعتبر واقعاً خطا بدهد.
+تابع [درس «مبانی برنامه‌نویسی»](/learning/programming-basics) در `budget.py` می‌ماند. کد زیر را در فایل تازهٔ `test_budget.py` در همان پوشه ذخیره کن. assertEqual یعنی جواب واقعی و مورد انتظار باید مساوی باشند. assertRaises بررسی می‌کند ورودی نامعتبر واقعاً خطا بدهد.
 
 ```python
 import unittest
@@ -33,7 +33,7 @@ class BudgetTests(unittest.TestCase):
             remaining_budget(1000, -1)
 ```
 
-هر دو فایل را ذخیره کن. از درون budget-practice در PowerShell این دو فرمان را جداگانه اجرا کن. اگر از درس ۹ با py جلو آمدی، به جای python همان py را بنویس.
+هر دو فایل را ذخیره کن. از درون budget-practice در PowerShell این دو فرمان را جداگانه اجرا کن. اگر از درس «مبانی برنامه‌نویسی» با py جلو آمدی، به جای python همان py را بنویس.
 
 ```powershell
 Get-ChildItem

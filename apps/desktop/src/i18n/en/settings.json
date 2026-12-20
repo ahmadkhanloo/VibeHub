@@ -52,7 +52,9 @@
     "autoCheck": "Check automatically at startup (notify only; install needs consent)",
     "updatePolicy": "Only signed update files are installed; a forged version is rejected.",
     "automatic": "Automatically check for app updates",
-    "notice": "VibeHub {{version}} is available"
+    "notice": "VibeHub {{version}} is available",
+    "installer": "Download latest stable Windows installer",
+    "notes": "Release notes"
   },
   "notifications": {
     "title": "Notifications",

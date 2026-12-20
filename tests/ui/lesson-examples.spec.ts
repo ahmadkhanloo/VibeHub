@@ -1,3 +1,5 @@
+import {previewCoursePack} from './studio-course';
+import course from '../../content/learning/course.json';
 import {persianPath} from '../../apps/desktop/src/lib/learning-curriculum';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
@@ -56,13 +58,18 @@ test('web styling and behavior can be toggled independently', async ({ page }) =
 
 test('Persian lessons give feedback and keep prose separate from code', async ({ page }) => {
   test.setTimeout(180000);
+  await previewCoursePack(page);
   await mockNative(page, 'ready', 'fa');
   await page.setViewportSize({ width: 850, height: 800 });
   const index = JSON.parse(await readFile('content/learning/index.json', 'utf8'));
   for (const { id } of index.articles) {
     await page.goto('/learning/' + id);
-    const article = page.locator('article');
-    if (persianPath.includes(id)) {
+    const merged=course.levels.flatMap(l=>l.lessons).some(l=>'includes' in l&&l.includes.includes(id));
+    const article=merged?page.locator('[data-topic="'+id+'"]'):page.locator('article');
+    if (id==='vibe-intro') {
+      await expect(article.getByTestId('agent-steps')).toBeVisible();
+      await expect(article.getByTestId('extra-chat')).toBeVisible();
+    } else if (persianPath.includes(id)) {
       await expect(article.locator('.vh-cf'),id).toBeVisible();
       await expect(article.locator('.sketch button').first(),id).toBeVisible();
       await expect(article.getByText('منبع اصلی',{exact:true})).toHaveCount(0);

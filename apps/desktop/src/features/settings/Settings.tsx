@@ -1,22 +1,20 @@
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { Disclosure } from '@/components/Disclosure';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, Check, Database, Download, LifeBuoy, Moon, Palette, RefreshCw, Sun } from 'lucide-react';
+import { Check, Database, Download, LifeBuoy, Moon, Palette, RefreshCw, Sun } from 'lucide-react';
 import { Badge, Button, ErrorNotice, Input, Modal, PageHeader, Toggle, Tabs } from '@/components/ui';
-import { useSettings, type Accent, type ThemeFamily } from '@/app/settings';
+import { THEME_FAMILIES, useSettings, type Accent } from '@/app/settings';
 import { ipc, type CredentialClearResult, type ProviderCredentialInventory } from '@/services/ipc';
 import { check } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { WindowsChecks } from '@/features/doctor/Doctor';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 
-const FAMILIES: ThemeFamily[] = ['graphite', 'nord', 'catppuccin', 'solarized', 'paper'];
 const ACCENTS: Accent[] = ['auto', 'indigo', 'emerald', 'violet', 'amber'];
 const PANELS = [
   { value: 'appearance', icon: Palette },
   { value: 'updates', icon: Download },
-  { value: 'notifications', icon: Bell },
   { value: 'data', icon: Database },
   { value: 'support', icon: LifeBuoy },
 ] as const;
@@ -29,7 +27,7 @@ function ThemeGallery() {
   return <fieldset className="min-w-0">
     <legend className="mb-3 font-semibold">{t('settings:appearance.gallery')}</legend>
     <div className="vh-settings-theme-grid">
-      {(['light', 'dark'] as const).flatMap(mode => FAMILIES.map(family => {
+      {(['light', 'dark'] as const).flatMap(mode => THEME_FAMILIES.map(family => {
         const active = settings.themeFamily === family && resolvedMode === mode;
         return <button key={`${family}-${mode}`} type="button" aria-pressed={active}
           onClick={() => update({ themeFamily: family, themeMode: mode })}
@@ -178,6 +176,12 @@ export function SettingsPage() {
           </Button>}
         </div>
       </div>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Button variant="primary" disabled={busy !== null} onClick={()=>void perform('setup',()=>openUrl('https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe'))}>
+          <Download size={16} aria-hidden="true"/>{t('settings:updates.installer')}
+        </Button>
+        <button className="vh-link" disabled={busy !== null} onClick={()=>void perform('notes',()=>openUrl('https://github.com/ahmadkhanloo/VibeHub/releases/latest'))}>{t('settings:updates.notes')}</button>
+      </div>
       {checked && !availableUpdate && <p role="status" className="text-sm">{t('settings:updates.upToDate')}</p>}
       {availableUpdate?.body && <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-alt p-4 text-sm">{availableUpdate.body}</pre>}
       <div className="space-y-3 border-t border-border pt-4">
@@ -201,25 +205,6 @@ export function SettingsPage() {
         </Disclosure>
       </div>
     </section>
-    <section hidden={selectedPanel !== 'notifications'} className="vh-settings-panel vh-card space-y-4">
-      <Toggle checked={settings.nativeNotifications} disabled={busy !== null} onChange={(enabled) => {
-        if (!enabled) { update({ nativeNotifications: false }); return; }
-        void perform('notifications', async () => {
-          const granted = await isPermissionGranted() || await requestPermission() === 'granted';
-          if (!granted) throw new Error(t('settingsUx:notificationPermissionDenied'));
-          update({ nativeNotifications: true });
-        });
-      }} label={t('settings:notifications.system')} />
-      <p className="text-sm leading-7 text-muted">{t('settingsUx:notificationsHint')}</p>
-      <div className="space-y-3 border-t border-border pt-4">
-        <Toggle checked={settings.quietHours.enabled} disabled={busy !== null} onChange={(enabled) => update({ quietHours: { ...settings.quietHours, enabled } })} label={t('settingsUx:quietHours')} />
-        {settings.quietHours.enabled && <div className="grid max-w-md grid-cols-2 gap-4">
-          <label className="block space-y-2 text-sm"><span>{t('settingsUx:quietFrom')}</span><Input type="time" dir="ltr" value={settings.quietHours.from} onChange={(event) => update({ quietHours: { ...settings.quietHours, from: event.target.value } })} /></label>
-          <label className="block space-y-2 text-sm"><span>{t('settingsUx:quietTo')}</span><Input type="time" dir="ltr" value={settings.quietHours.to} onChange={(event) => update({ quietHours: { ...settings.quietHours, to: event.target.value } })} /></label>
-        </div>}
-      </div>
-    </section>
-
     {selectedPanel === 'support' && <section className="vh-settings-panel space-y-4"><WindowsChecks /><Button disabled={busy !== null} onClick={() => void perform('docs', async () => { await import('@tauri-apps/plugin-opener').then(({ openUrl }) => openUrl('https://github.com/ahmadkhanloo/VibeHub/tree/main/docs/tutorials')); })}>{t('ux:externalDocs')}</Button></section>}
     <section hidden={selectedPanel !== 'data'} className="vh-settings-panel vh-card space-y-4">
       <p className="text-sm text-muted">{t('settings:privacy.noTelemetry')}</p>

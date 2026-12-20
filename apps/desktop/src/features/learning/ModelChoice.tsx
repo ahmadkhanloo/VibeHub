@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {useMemo} from 'react';
 import {useCourseText,type CourseText} from './CourseText';
 
@@ -86,7 +85,6 @@ function ModelChoice({id}:{id:string}){
     <dl className="family-list">{levels.map(([level,role,sample])=><div key={level}><dt><bdi>{level}</bdi></dt><dd>{role} · {sample}</dd></div>)}</dl>
     <p>{msg('ModelChoice_102')}</p>
     <Families/>
-    <Link className="vh-link" to="/learning/model-atlas?view=reference">{msg('ModelChoice_103')}</Link>
     <Simulator/>
   </>;
   const tip=tips[id];

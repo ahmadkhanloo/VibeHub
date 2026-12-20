@@ -24,7 +24,7 @@ Get-ChildItem
 Get-Content notes.txt
 ```
 
-اگر notes.txt را نمی‌بینی، قبل از درخواست تغییر از دستیار مسیر را اصلاح کن. فرمان Start-Process .\index.html همان صفحهٔ درس پنجم را از این پوشه باز می‌کند.
+اگر notes.txt را نمی‌بینی، قبل از درخواست تغییر از دستیار مسیر را اصلاح کن. فرمان Start-Process .\index.html همان صفحهٔ درس «فهرست کارها» را از این پوشه باز می‌کند.
 
 ![PowerShell در VS Code پوشهٔ تمرینی و فایل‌های پایتونش را نشان می‌دهد. راهنمای خط فرمان Claude Code در ادامه آمده است.](../../../../apps/desktop/public/tutorials/screenshots/course-cli.webp)
 
@@ -42,4 +42,4 @@ Get-Content notes.txt
 
 ## پیش از رفتن به مرحلهٔ بعد
 
-همین تمرین را در cards-lab تکرار کن. با Get-ChildItem باید notes.txt و index.html کارت‌ها را ببینی. اگر فقط نام پوشه‌ها را می‌بینی یک سطح بالاتری.
+**اختیاری برای پروژهٔ کارت.** همین تمرین را در cards-lab تکرار کن. با Get-ChildItem باید notes.txt و index.html کارت‌ها را ببینی. اگر فقط نام پوشه‌ها را می‌بینی یک سطح بالاتری.

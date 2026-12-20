@@ -52,7 +52,9 @@
     "autoCheck": "启动时自动检查（仅通知；安装需要同意）",
     "updatePolicy": "仅安装签名的更新文件；伪造版本将被拒绝。",
     "automatic": "自动检查应用更新",
-    "notice": "VibeHub {{version}} 已发布"
+    "notice": "VibeHub {{version}} 已发布",
+    "installer": "下载最新稳定版 Windows 安装程序",
+    "notes": "版本说明"
   },
   "notifications": {
     "title": "通知",
