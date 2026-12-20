@@ -1,9 +1,11 @@
 import course from '../../content/learning/course.json';
-const lessons=course.levels.flatMap(level=>level.lessons);
+const sources=course.levels.flatMap(level=>level.lessons);
+const topics=sources.flatMap(l=>'includes' in l?l.includes:[]);
+const lessons=sources.filter(l=>l.id!=="llm-zero"&&!topics.includes(l.id));
 import {test,expect} from '@playwright/test';
 import {mockNative} from './mock';
 
-test('Persian workshop interleaves six sessions and computes counts offline',async({page})=>{
+test('Persian workshop integrates six sessions and computes counts offline',async({page})=>{
   await mockNative(page,'ready','fa');
   await page.goto('/learning');
   const rows=page.locator('.vh-learning-group ol [data-article]');
@@ -30,45 +32,37 @@ test('Persian workshop interleaves six sessions and computes counts offline',asy
   expect(await lab.locator('[data-count]').evaluateAll(xs=>xs.slice(2).map(el=>el.getAttribute('data-count')))).toEqual(['30/57','48/76','34/56','19/37','18/29','17/47','13/19','12/18']);
 });
 
-test('introduction, offline atlas, two chat paths and legacy progress',async({page})=>{
+test('introduction, unversioned names, two chat paths and legacy progress',async({page})=>{
   await mockNative(page,'ready','fa');
   await page.goto('/learning');
   const progress=page.locator('.vh-learning-progress progress');
   await expect(progress).toHaveAttribute('max',String(lessons.length));
   const ids=await page.locator('.vh-learning-group ol [data-article]').evaluateAll(xs=>xs.map(el=>el.getAttribute('data-article')!));
-  expect(ids[0]).toBe('llm-zero');
+  expect(ids[0]).toBe('vibe-intro');
   await page.goto('/learning/llm-zero');
+  await expect(page).toHaveURL(/agent-model-basics$/);
+  await page.locator('.vh-introduction summary').click();
   await expect(page.locator('.vh-company-list img')).toHaveCount(10);
   await expect(page.locator('.vh-intro-guide dt')).toHaveCount(10);
   await expect(page.locator('.vh-intro-guide')).toContainText('Sonnet');
-  await expect(page.locator('.vh-intro-guide')).toContainText('DeepSeek V4.1 Flash');
+  await expect(page.locator('.vh-intro-guide')).toContainText('DeepSeek Flash');
   await expect(page.locator('.vh-introduction')).toContainText('OpenAI');
-  await expect(page.locator('article input, article textarea, article [role="radio"]')).toHaveCount(0);
-  await page.getByText('رد کردن مقدمه').click();
   await page.goto('/learning');
-  await expect(progress).toHaveAttribute('max',String(lessons.length-1));
-  await expect(page.locator('[data-article="llm-zero"]')).toContainText('رد شده');
-  await page.context().setOffline(true);
-  await page.getByText('راهنمای آفلاین مدل‌های هوش مصنوعی').click();
-  await expect(page.locator('.ai-course tbody tr')).toHaveCount(course.models.length);
-  await page.context().setOffline(false);
+  await expect(page.locator('[data-article="llm-zero"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="model-atlas"]')).toHaveCount(0);
   await page.goto('/learning/vibe-intro');
+  await page.locator('[data-testid="extra-chat"] summary').first().click();
   for(const name of ['DeepSeek Chat','Z.ai']){
     await page.getByRole('button',{name,exact:true}).click();
     await page.locator('.ai-course figure img').evaluate(el=>(el as HTMLImageElement).decode());
   }
-  await page.evaluate(ids=>localStorage.setItem('vibehub.progress.v1',JSON.stringify(Object.fromEntries(ids.map(id=>[id,true])))),ids.slice(1));
-  await page.goto('/learning');
-  await expect(progress).toHaveAttribute('value',String(lessons.length-1));
-  await expect(progress).toHaveAttribute('max',String(lessons.length-1));
-  await page.goto('/learning/llm-zero');
-  await page.getByTestId('lesson-done-toggle').click();
+  await page.evaluate(ids=>localStorage.setItem('vibehub.progress.v1',JSON.stringify(Object.fromEntries(ids.map(id=>[id,true])))),sources.map(l=>l.id).filter(id=>id!=='llm-zero'));
   await page.goto('/learning');
   await expect(progress).toHaveAttribute('value',String(lessons.length));
   await expect(progress).toHaveAttribute('max',String(lessons.length));
 });
 
-test('Persian coaching covers the existing path and keeps lesson zero conceptual',async({page,context})=>{
+test('Persian coaching covers the existing path',async({page,context})=>{
   test.setTimeout(180000);
   await mockNative(page,'ready','fa');
   await context.grantPermissions(['clipboard-write','clipboard-read']);
@@ -78,13 +72,10 @@ test('Persian coaching covers the existing path and keeps lesson zero conceptual
   const ids=await rows.evaluateAll(xs=>xs.map(el=>el.getAttribute('data-article')!));
   const coach=page.locator('.coach');
   for(const id of ids){
-    if(id!=='llm-zero'&&!lessons.some(l=>l.id===id && ('workshop' in l||id.startsWith('cards-session-'))))continue;
+    if(!lessons.some(l=>l.id===id && ('workshop' in l||id.startsWith('cards-session-'))))continue;
     await page.goto('/learning/'+id);
     await expect(page.locator('article')).toBeVisible();
-    if(id==='llm-zero'){
-      await expect(coach).toHaveCount(0);
-      continue;
-    }
+    if(id==='vibe-intro')await page.locator('[data-testid="extra-chat"] summary').first().click();
     await expect(coach.locator('.coach-flow li').first(),id).toBeVisible();
     await expect(coach.locator('textarea'),id).toHaveValue(/هر بار فقط یک قدم پیش برو/);
   }
@@ -118,9 +109,10 @@ test('five guided simulations provide observable feedback',async({page})=>{
   await coach.getByText('گام بعد',{exact:true}).click();
   await expect(coach).toContainText('سرویس آن را دریافت نکرد');
   await page.goto('/learning/release-basics');
-  await expect(coach).toContainText('1.80');
-  await coach.locator('input[type=range]').last().fill('12');
-  await expect(coach).toContainText('زمان بیشتری لازم شد');
+  const release=page.locator('[data-topic="release-basics"] .coach');
+  await expect(release).toContainText('1.80');
+  await release.locator('input[type=range]').last().fill('12');
+  await expect(release).toContainText('زمان بیشتری لازم شد');
 });
 
 test('model families and reasoning simulator stay independent of the selected chat',async({page})=>{
@@ -143,7 +135,4 @@ test('model families and reasoning simulator stay independent of the selected ch
   await lab.getByRole('button',{name:'مسئلهٔ 3'}).click();
   await expect(check).toBeDisabled();
   await expect(page.locator('.coach textarea')).toHaveValue(/سطح تفکر/);
-  await page.goto('/learning/model-atlas?view=reference');
-  await expect(families.locator('dt')).toHaveCount(8);
-  await expect(families).toContainText('پنج‌ساعته');
 });

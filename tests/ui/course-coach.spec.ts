@@ -12,14 +12,23 @@ for (const language of ['fa', 'en', 'zh'] as const) {
     for (const lesson of lessons) {
       await page.goto('/learning/' + lesson.id);
       await expect(page.locator('article').first()).toBeVisible();
-      const prompt = page.locator('.coach textarea');
+      const merged=lessons.some(l=>'includes' in l&&l.includes.includes(lesson.id));
+      const scope=merged?page.locator('[data-topic="'+lesson.id+'"]'):page.locator('article').first();
+      const prompt = scope.locator('.coach textarea');
+      if('practice' in lesson){
+        const steps=scope.getByTestId('agent-steps');
+        await expect(steps).toHaveCount(1);
+        for(const step of lesson.practice.steps)await expect(steps).toContainText(step[language]);
+        await expect(steps).toContainText(lesson.practice.check[language]);
+      }
       if (lesson.id === 'llm-zero') {
-        await expect(prompt).toHaveCount(0);
+        await expect(page).toHaveURL(/agent-model-basics$/);
         continue;
       }
+      if(lesson.id==='vibe-intro')await page.locator('[data-testid="extra-chat"] summary').first().click();
       const task = lesson.blocks.find(b => b.type === 'prompt-coach')!;
       expect(task, lesson.id).toBeDefined();
-      const controls = page.locator('.coach fieldset').filter({has: page.locator('textarea')});
+      const controls = scope.locator('.coach fieldset').filter({has: page.locator('textarea')});
       for (const [label, mode, other] of [
         [m.Coach_110, m.Coach_103, m.Coach_102],
         [m.Coach_111, m.Coach_102, m.Coach_103],

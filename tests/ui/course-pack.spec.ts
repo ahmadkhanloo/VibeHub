@@ -8,6 +8,7 @@ for(const lang of ['en','zh','fa'] as const)test('offline course update '+lang,a
   const body={en:'Offline exercise',fa:'تمرین آفلاین',zh:'离线练习'};
   const pack=structuredClone(course);
   pack.version++;
+  pack.tools.find(t=>t.id==='explorer')!.task=body;
   pack.levels[0]!.lessons.push({id:'offline-test',title,body,blocks:[
     {type:'image',text:title,src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='},
     {type:'quiz',text:body,choices:[title,body],answer:1,feedback:title}
@@ -21,12 +22,14 @@ for(const lang of ['en','zh','fa'] as const)test('offline course update '+lang,a
   await page.reload();
   await page.getByRole('button',{name:body[lang],exact:true}).click();
   await expect(page.locator('article [role=status]')).toContainText('✓');
+  await page.goto('/learning/files-and-projects');
+  await expect(page.locator('[data-topic="files-and-projects"]').getByTestId('tool-practice')).toContainText(body[lang]);
 });
 
 test('Studio saves a chapter across reload and previews languages',async({page})=>{
   await mockNative(page,'ready','en');
   await page.route('**/learning/course.json',route=>route.abort());
-  await page.goto('/learning');
+  await page.goto('/learning?studio=1');
   const toggle=page.getByRole('button',{name:'VibeHub Studio'});
   await toggle.click();
   const editor=page.getByRole('region',{name:'Course editor'});
@@ -70,8 +73,10 @@ test('all Chinese course lessons render the shared activities and images',async(
   await page.route('**/learning/course.json',route=>route.abort());
   for(const item of course.levels.flatMap(level=>level.lessons)){
     await page.goto('/learning/'+item.id);
-    const article=page.locator('article[lang="zh-CN"]');
+    const merged=course.levels.flatMap(l=>l.lessons).some(l=>'includes' in l&&l.includes.includes(item.id));
+    const article=merged?page.locator('[data-topic="'+item.id+'"]'):page.locator('article[lang="zh-CN"]');
     if(item.id==='llm-zero'){
+      await expect(page).toHaveURL(/agent-model-basics$/);
       await expect(article.locator('.vh-introduction')).toBeVisible();
     }else{
       if(!('workshop' in item)&&!item.id.startsWith('cards-session-')){
@@ -79,11 +84,12 @@ test('all Chinese course lessons render the shared activities and images',async(
         continue;
       }
       const task=item.blocks.find(b=>b.type==='prompt-coach')!.text.zh;
-      await expect(article.locator('.sketch'),item.id).toBeVisible();
+      if(item.id==='vibe-intro')await page.locator('[data-testid="extra-chat"] summary').first().click();
+      await expect(article.locator('.coach-flow').first(),item.id).toBeVisible();
       const prompt=article.locator('.coach textarea[readonly]');
       await expect(prompt).toHaveAttribute('lang','zh');
       expect(await prompt.inputValue(),item.id).toContain(task);
-      await expect(article.locator(item.id.startsWith('cards-session-')?'.goal':'.vh-cf'),item.id).toBeVisible();
+      await expect(article.locator('.coach textarea').first(),item.id).toBeVisible();
     }
     await article.locator('img').evaluateAll(images=>Promise.all(images.map(async el=>{
       const image=el as HTMLImageElement;

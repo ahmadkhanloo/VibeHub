@@ -5,8 +5,8 @@ import {courseSchema,translationGaps} from '../packages/core/src/course.ts';
 const pack=JSON.parse(readFileSync('content/learning/course.json','utf8'));
 test('shared course and coaching coverage',()=>{
  const lessons=courseSchema.parse(pack).levels.flatMap(level=>level.lessons);
- assert.ok(lessons.length>=24);
- assert.ok(lessons.filter(l=>l.blocks.some(b=>b.type==='prompt-coach')).length>=23);
+ assert.ok(lessons.length>=26);
+ assert.ok(lessons.filter(l=>l.blocks.some(b=>b.type==='prompt-coach')).length>=25);
 });
 for(const [name,mutate] of Object.entries({
  duplicate:l=>l.push(l[0]),
@@ -51,5 +51,31 @@ test('workshop sources match the Persian catalog and retain all three languages'
    for(const lang of ['en','zh']){
      assert.equal(lesson.workshop[lang].split('\n').length,fa.split('\n').length,lesson.id+' '+lang);
    }
+ }
+});
+
+test('tool exercises point to lessons and require all translations',()=>{
+ const ids=pack.levels.flatMap(level=>level.lessons.map(l=>l.id));
+ const lessons=pack.levels.flatMap(level=>level.lessons);
+ const topics=lessons.flatMap(l=>l.includes??[]);
+ const path=lessons.filter(l=>!topics.includes(l.id)&&!l.id.startsWith('cards-session-'));
+ assert.equal(pack.levels.length,6);
+ assert.equal(path.length,16);
+ assert.equal(topics.filter(id=>!ids.includes(id)).length,11);
+ assert.ok(path.slice(1).every(l=>l.practice.steps.length>=3));
+ assert.ok(ids.indexOf('storage-lab')<ids.indexOf('cards-session-3'));
+ assert.ok(ids.indexOf('runtime-lab')<ids.indexOf('testing-basics'));
+ for(const lesson of lessons.filter(l=>l.id.startsWith('cards-session-')))
+   assert.ok(lesson.related.every(id=>path.some(l=>l.id===id)));
+ for(const mutate of [l=>delete l.practice.steps[0].zh,l=>l.includes.push('vibe-intro'),l=>l.related=['missing']]){
+   const copy=structuredClone(pack);
+   mutate(copy.levels[0].lessons[1]);
+   assert.equal(courseSchema.safeParse(copy).success,false);
+ }
+ assert.equal(ids.filter(id=>id.startsWith('cards-session-')).length,6);
+ for(const mutate of [t=>delete t.input.zh,t=>t.lessons.push('missing'),t=>t.id=pack.tools[1].id]){
+   const copy=structuredClone(pack);
+   mutate(copy.tools[0]);
+   assert.equal(courseSchema.safeParse(copy).success,false);
  }
 });

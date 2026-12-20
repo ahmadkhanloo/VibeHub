@@ -28,10 +28,13 @@ function load(): ProgressMap {
 
 export function useLessonProgress() {
   const [done, setDone] = useState<ProgressMap>(load);
-  const mark = useCallback((id: string, value: boolean) => {
+  const mark = useCallback((id: string, value: boolean, parts: string[] = []) => {
     setDone((current) => {
       const next = { ...current, [id]: value };
-      if (!value) delete next[id];
+      for (const key of [id,...parts]) {
+        if (value) next[key] = true;
+        else delete next[key];
+      }
       delete next['zero-enrolled'];
       if (id === 'llm-zero' && value) {
         delete next['zero-legacy'];

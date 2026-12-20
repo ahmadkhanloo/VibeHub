@@ -73,14 +73,23 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
         to: '/learning/' + encodeURIComponent(item.id),
       })),
     ];
+    const guide = entries.find(entry => entry.id === 'workshop-tool-guide');
+    if (guide) {
+      const toolsFor = (language: 'fa'|'en'|'zh') => course.tools.flatMap(tool =>
+        [tool.name, tool.task, tool.input, tool.output].map(field => field[language])).join(' ');
+      guide.body = {fa:toolsFor('fa'), en:toolsFor('en'), zh:toolsFor('zh')};
+    }
     if (scope !== 'reference') {
       const byId = new Map(entries.filter(e => e.to.startsWith('/learning/')).map(e => [e.id,e]));
+      const intro = course.levels.flatMap(level=>level.lessons).find(item=>item.id==='llm-zero');
       for (const chapter of course.levels) {
         for (const lesson of chapter.lessons) {
+          if (lesson.id === 'llm-zero') continue;
           const existing = byId.get(lesson.id);
           const title = lesson.title ?? existing?.title;
           if (!title) continue;
-          const lines = [lesson.workshop, lesson.body, ...lesson.blocks.map(block => block.text)];
+          const lines = [lesson.heading, ...(lesson.id==='agent-model-basics'
+            ? [intro?.body,...Object.entries(course.messages).filter(([key])=>/^(Intro|ModelName)_/.test(key)).map(([,value])=>value)] : []), ...(lesson.practice?.steps ?? []), lesson.practice?.check, lesson.workshop, lesson.body, ...lesson.blocks.map(block => block.text)];
           const bodyFor = (language: 'fa'|'en'|'zh') => lines.map(line => line?.[language]).filter(Boolean).join('\n');
           const body = {fa:bodyFor('fa'), en:bodyFor('en'), zh:bodyFor('zh')};
           if (existing) existing.body = body;

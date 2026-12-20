@@ -112,6 +112,8 @@ test('offline course and update shortcuts are searchable',async({page})=>{
   const dialog=page.getByRole('dialog');
   await expect(dialog.locator('a[href*="section=updates"]')).toBeVisible();
   const input=dialog.getByRole('searchbox');
+  await input.fill('Show filename extensions and make a practice copy');
+  await expect(dialog.locator('a[href="/learning/workshop-tool-guide"]')).toBeVisible();
   await input.fill('cards-session-5');
   await expect(dialog.locator('a[href="/learning/cards-session-5"]')).toBeVisible();
   await input.fill('download latest stable');

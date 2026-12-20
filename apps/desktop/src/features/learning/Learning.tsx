@@ -1,5 +1,6 @@
+import {AgentSteps} from './AgentSteps';
 import {IntroGuide} from './IntroGuide';
-import {CourseContext,courseText} from './CourseText';
+import {CourseContext,courseText,type CourseText} from './CourseText';
 import {getCoaching} from './coaching';
 import {Studio} from './Studio';
 import {Blocks} from './CoursePack';
@@ -12,11 +13,11 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Link, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Circle, RefreshCw } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { groupArticles, normalizeSearch } from '@core';
+import { groupArticles } from '@core';
 import type { LearningArticle } from '@core';
 import { articleBody } from '@/lib/catalog';
 import { curriculum } from '@/lib/learning-curriculum';
-import { Button, EmptyState, ErrorNotice, Input, PageHeader } from '@/components/ui';
+import { Button, EmptyState, ErrorNotice, PageHeader } from '@/components/ui';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { InstallCommand } from '@/components/InstallCommand';
 import { helperCommands } from '@/lib/helper-commands';
@@ -31,7 +32,7 @@ import { LessonExample } from './LessonExample';
 import { FileExtensions, WebLayers } from './WebLayers';
 import { ModelCostPractice, PermissionPractice, PromptComparison, StoragePractice } from './WorkshopExercises';
 import { ReviewPractice } from './ReviewPractice';
-import { searchWorkshopTools, ToolGuide } from './ToolGuide';
+import { ToolGuide, Lab } from './ToolGuide';
 import { LessonBrief } from './LessonBrief';
 import { lessonPracticeFor, ContextPractice, SecurityPractice, FixPractice, SessionPractice, SafetyPractice, GitComparePractice, TreePractice, RecordPractice, AddressPractice } from './LessonPractices';
 import { ProjectJourney, SoftwareTypes, ChatVsAssistant, RunMethods, EnvironmentMap, RuntimeRows, ClickPath, ServerMap, SetupFacts, McpMap, FailureHelp, LessonDiagram, ConnectionPaths, MaintenancePractice, GuidePoints } from './ConceptPanels';
@@ -45,12 +46,13 @@ function reviewedDate(value: string, lang: 'fa' | 'en') {
 
 export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string }) {
   const { articleId: routeArticleId } = useParams();
-  const articleId = embeddedArticleId ?? routeArticleId;
+  const requested = embeddedArticleId ?? routeArticleId;
   const readerRef = useRef<HTMLDivElement>(null);
+  const exerciseRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (embeddedArticleId || !articleId) return;
+    if (embeddedArticleId || !requested) return;
     readerRef.current?.closest('.vh-main')?.scrollTo({ top: 0, behavior: 'instant' });
-  }, [articleId, embeddedArticleId]);
+  }, [requested, embeddedArticleId]);
   const { t, i18n } = useTranslation(['learning', 'common']);
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
   const contentLang = contentLanguage(i18n.resolvedLanguage);
@@ -67,39 +69,67 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     return ()=>window.removeEventListener(courseChanged,receive);
   },[]);
   const localized=useMemo(()=>courseText(pack,contentLang),[pack,contentLang]);
-  const {Practice,ModelGuide,localGuides}=useAiCourse(localized);
+  const {Practice,localGuides}=useAiCourse(localized);
   const coaching=getCoaching(localized.msg);
-  const lessons=useMemo(()=>pack.levels.flatMap(l=>l.lessons),[pack]);
+  const allLessons=useMemo(()=>pack.levels.flatMap(l=>l.lessons),[pack]);
+  // Older packs store the model example as a standalone introductory lesson.
+  const intro=allLessons.find(l=>l.id==='llm-zero');
+  const lessons=useMemo(()=>allLessons.filter(l=>l.id!=='llm-zero'),[allLessons]);
+  const owners=useMemo(()=>new Map(lessons.flatMap(l=>(l.includes??[]).map(key=>[key,l.id] as const))),[lessons]);
+  const articleId=requested && !embeddedArticleId ? owners.get(requested)??requested : requested;
+  const label=(index:number)=>localized.msg('Path_'+index);
   const lesson=lessons.find(l=>l.id===articleId);
+  const topics=lesson?.includes??[];
   const articles=useMemo<LearningArticle[]>(()=>{
     const extra:LearningArticle[]=lessons.flatMap(l=>{
       if(!l.title||!l.body)return [];
       const meta=sessions.find(x=>x.id===l.id);
-      return [{...localGuides[0]!,id:l.id,title:l.title,summary:l.id==='llm-zero'?localGuides[0]!.summary:{fa:meta?.summary.fa??l.body.fa.slice(0,100),en:l.body.en.slice(0,100),zh:l.body.zh.slice(0,60)},body:l.body}];
+      return [{...localGuides[0]!,id:l.id,title:l.title,summary:{fa:meta?.summary.fa??l.body.fa.slice(0,100),en:l.body.en.slice(0,100),zh:l.body.zh.slice(0,60)},body:l.body}];
     });
-    return [...extra,...catalogArticles.filter(x=>!extra.some(g=>g.id===x.id)),localGuides[1]!];
+    return [...extra,...catalogArticles.filter(x=>x.id!=='llm-zero'&&!extra.some(g=>g.id===x.id))].map(item=>{
+      const title=lessons.find(l=>l.id===item.id)?.heading;
+      return title?{...item,title}:item;
+    });
   },[lessons,catalogArticles,localGuides]);
-  const course=lessons.map(l=>l.id);
+  const course=lessons.filter(l=>!owners.has(l.id)).map(l=>l.id);
   const workshop=fa && !!lesson;
-  const legacyExtras=!lesson || contentLang==='en';
-  const numberOf = (id:string) => isProject(id) ? Number(id.slice(-1)) : course.filter(k=>!isProject(k)).indexOf(id)+(fa ? 0 : 1);
+  const legacyExtras=!lesson || (contentLang==='en' && lesson.id!=='vibe-intro');
   const { settings } = useSettings();
-  const { done, mark } = useLessonProgress();
+  const { done: history, mark: saveProgress } = useLessonProgress();
+  const done={...history};
+  const merged=new Map<string,string[]>();
+  for(const entry of lessons){
+    const parts=entry.includes?.filter(key=>lessons.some(l=>l.id===key))??[];
+    if(!parts.length)continue;
+    merged.set(entry.id,parts);
+    done[entry.id]=!!history[entry.id]&&parts.every(key=>history[key]);
+  }
+  const mark=(key:string,value:boolean)=>saveProgress(key,value,merged.get(key));
   const [params, setParams] = useSearchParams();
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
-  const [query, setQuery] = useState('');
   const categoryId = params.get('category') ?? 'all';
   const article = articles.find(item => item.id === articleId);
   const helperCommand = article ? helperCommands[article.id] : undefined;
   const view = learningView(params, article);
+  const selected=params.get('track');
+  const track=view==='guides' && (selected==='cards'||selected==='modeling') ? selected : null;
+  const modeling=track==='modeling';
+  const pathLink=(item:LearningArticle)=>track && !isReference(item)
+    ? articleLink(item)+'?track='+track : articleLink(item);
+  function toggleProject(key:string){
+    const next=new URLSearchParams(params);
+    if(track===key)next.delete('track');
+    else next.set('track',key);
+    setParams(next);
+  }
   const referenceArticle = !!article && isReference(article);
   // Bundled bodies stream on demand (they are not in the entry chunk); remote-feed
   // bodies arrive inline. One load per article + language.
   const [body, setBody] = useState<string | null>(null);
   useEffect(() => {
-    if (lesson?.workshop && contentLang!=='en') { setBody(lesson.workshop[contentLang]); return; }
+    if (lesson?.workshop && (contentLang!=='en'||lesson.id==='vibe-intro')) { setBody(lesson.workshop[contentLang]); return; }
     if (lesson?.body) { setBody(lesson.body[contentLang]); return; }
     if (!article) { setBody(null); return; }
     let live = true;
@@ -111,30 +141,25 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     // The article object identity changes on every catalog revision; the id is the stable key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article?.id, contentLang, lesson]);
-  const listed = useMemo(() => articles.filter(item => isReference(item) === (view === 'reference') &&
-    !(view === 'reference' && item.id === 'skill-creator')), [articles, view]);
-  const groups = useMemo(() => {
-    const needle = normalizeSearch(query).trim();
-    const matches = needle ? listed.filter(item => normalizeSearch([item.id, text(item.title), text(item.summary)].join(' ')).includes(needle)) : listed;
-    return groupArticles(matches, categories, { category: categoryId, query: '', lang });
-  }, [listed, categories, categoryId, lang, contentLang, query]);
-  const { levels, path } = useMemo(() => {
+  const listed = useMemo(() => articles.filter(item => !owners.has(item.id) &&
+    isReference(item) === (view === 'reference') &&
+    !(view === 'reference' && item.id === 'skill-creator')), [articles, view, owners]);
+  const groups = useMemo(() => groupArticles(listed, categories, {category:categoryId,query:'',lang}),
+    [listed,categories,categoryId,lang]);
+  const { levels, sequence } = useMemo(() => {
     const byId = new Map(articles.map(item => [item.id, item]));
     const levels = pack.levels.map(level => ({
-      ...level, items: level.lessons.flatMap(({ id }) => byId.get(id) ?? []),
-    }));
-    return { levels, path: levels.flatMap(level => level.items) };
-  }, [pack, articles]);
-  const { skip, active, completed, nextLesson, step } = courseProgress(path, done, articleId);
+        ...level, items: level.lessons.filter(l=>!owners.has(l.id)).flatMap(({id})=>byId.get(id)??[]),
+      }));
+    return { levels, sequence: levels.flatMap(level => level.items) };
+  }, [pack, articles, owners]);
+  // Placeholder sessions keep their chapter number but cannot be completed or opened.
+  const path=modeling ? sequence.filter(item=>!isProject(item.id)) : sequence;
+  const { active, completed, nextLesson, step } = courseProgress(path, done, articleId);
   const formatNumber = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
-  const showPath = view === 'guides' && categoryId === 'all' && !query.trim();
-  const searchWorkshop = view === 'guides' && categoryId === 'all';
-  const workshopMatches = searchWorkshop && query.trim() ? searchWorkshopTools(query) : [];
-  const showWorkshopTools = searchWorkshop && (!query.trim() || workshopMatches.length > 0);
+  const showPath = view === 'guides' && categoryId === 'all';
   const shelves = showPath ? groups.map(group => ({
     ...group, items: group.items.filter(item => !course.includes(item.id)),
-  })).filter(group => group.items.length) : workshopMatches.length ? groups.map(group => ({
-    ...group, items: group.items.filter(item => !workshopMatches.some(tool => tool.path.split('?')[0] === item.id)),
   })).filter(group => group.items.length) : groups;
 
   const refresh = async () => {
@@ -142,9 +167,9 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     const courseRefresh=syncCourse().then(value=>{update(old=>value.version>old.version?value:old);return null},cause=>cause);
     try {
       await ipc.feedSync(settings.feedBaseUrl);
-      setRefreshed(true);
       const failure=await courseRefresh;
-      if(failure)setError(failure);
+      if(failure)throw failure;
+      setRefreshed(true);
     }
     catch (cause) { setError(cause); }
     finally { setRefreshing(false); }
@@ -152,25 +177,38 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const fromApp = article?.appId ? apps.find(item => item.id === article.appId) : undefined;
   const categoryLink = (category: string) => {
     const query = new URLSearchParams();
+    if(track)query.set('track',track);
     if (view === 'reference' || (category !== 'all' && isReferenceCategory(category))) query.set('view', view);
     if (category !== 'all') query.set('category', category);
     return query;
   };
-  const back = <Link to={categoryId === 'all' && !referenceArticle ? '/learning' : `/learning?${categoryLink(categoryId)}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">{t(referenceArticle ? 'backReference' : 'back')}</Link>;
+  const back = <Link to={categoryId === 'all' && !referenceArticle ? (track?'/learning?track='+track:'/learning') : `/learning?${categoryLink(categoryId)}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">{t(referenceArticle ? 'backReference' : 'back')}</Link>;
 
+  // Introduce file and terminal basics before the exercise that needs them.
+  function renderTopics(before:boolean){
+    return topics.map(key=>{
+      if(before!==['getting-started','files-and-projects','cli-basics'].includes(key))return null;
+      const target=articles.find(item=>item.id===key);
+      if(!target)return null;
+      return <LessonPart key={key+contentLang+pack.version} article={target} title={text(target.title)}
+        selected={requested===key} completed={!!history[key]} course={localized}/>;
+    });
+  }
+
+  if (requested==='llm-zero') return <Navigate replace to="/learning/agent-model-basics"/>;
   if (article) {
     return <CourseContext.Provider value={localized}><div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'mx-auto max-w-4xl space-y-5'}>
       {!embeddedArticleId && back}
-      {!embeddedArticleId && step >= 0 && article.id !== 'llm-zero' && <p className="text-sm text-muted">{workshop ? (isProject(article.id)?'جلسهٔ پروژه '+formatNumber.format(numberOf(article.id))+' از ۶':'درس '+formatNumber.format(numberOf(article.id))+' از '+formatNumber.format(course.filter(k=>!isProject(k)).length-1)) : t('stepPosition', {
-        step: formatNumber.format(step), total: formatNumber.format(path.length - 1),
+      {!embeddedArticleId && step >= 0 && <p className="text-sm text-muted">{t('stepPosition', {
+        step: formatNumber.format(sequence.indexOf(article)+1), total: formatNumber.format(sequence.length),
       })}</p>}
       {!embeddedArticleId && step >= 0 && <details className="rounded-xl border border-border bg-surface px-4 py-2">
         <summary className="min-h-8 cursor-pointer font-semibold">{lang === 'fa' ? 'فهرست درس‌ها' : contentLang==='zh'?'课程目录':'Course lessons'}</summary>
         <ol className="vh-course-steps mt-2 sm:grid-cols-2">
-          {path.map((lesson, index) => <li key={lesson.id}>
+          {path.map((lesson) => <li key={lesson.id}>
             <Link aria-current={lesson.id === article.id ? 'page' : undefined}
-              className="vh-course-lesson-link" to={articleLink(lesson)}>
-              <span aria-hidden="true">{lesson.id==='llm-zero'?<BookOpen size={16}/>:workshop && isProject(lesson.id)?'◆':formatNumber.format(workshop?numberOf(lesson.id):index)}</span>{text(lesson.title)}
+              className="vh-course-lesson-link" to={pathLink(lesson)}>
+              <span aria-hidden="true">{formatNumber.format(sequence.indexOf(lesson)+1)}</span>{text(lesson.title)}
             </Link>
           </li>)}
         </ol>
@@ -181,29 +219,51 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
       {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
       {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
+      {lesson?.practice && <button className="vh-link" type="button" onClick={()=>{
+        exerciseRef.current?.scrollIntoView({block:'start'});
+      }}>{label(5)}</button>}
+      {lesson?.related && <section className="flex flex-wrap items-center gap-2">
+        <strong>{label(11)}</strong>
+        {lesson.related.map(key=>{
+          const target=articles.find(item=>item.id===key);
+          return target&&<Link className="vh-learning-filter" key={key} to={pathLink(target)}>{text(target.title)}</Link>;
+        })}
+      </section>}
       {error != null && <ErrorNotice error={error} />}
       <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
-        {!workshop && article.id !== 'model-atlas' && body && lang === 'fa' && <LessonExample key={article.id} id={article.id} />}
+        {!workshop && article.id !== 'workshop-tool-guide' && body && lang === 'fa' && <LessonExample key={'LessonExample-'+article.id} id={article.id} />}
+        {merged.has(article.id) && history[article.id] && !done[article.id] &&
+          <p className="text-sm text-muted">✓ {label(14)} · {text(catalogArticles.find(a=>a.id===article.id)?.title??article.title)}</p>}
+        {renderTopics(true)}
         {helperCommand && <div className="vh-guide-install"><InstallCommand {...helperCommand} /></div>}
-        {article.id === 'llm-zero' ? <div className="vh-introduction">
-          <MarkdownContent source={body ?? ''} showContents={false} onError={setError}/>
-          <IntroGuide/>
-          {!done[article.id] && (skip ? <Link className="vh-link" to="/learning/vibe-intro">{localized.msg('AiCourse_20')}</Link> :
-            <button type="button" className="vh-link" onClick={()=>mark('zero-skipped',true)}>{localized.msg('AiCourse_21')}</button>)}
-        </div> :
-        article.id === 'model-atlas' ? <ModelGuide /> :
+        {article.id === 'agent-model-basics' && intro?.body && <div className="vh-introduction">
+          <MarkdownContent source={intro.body[contentLang]} showContents={false} onError={setError}/>
+          <details><summary className="cursor-pointer font-semibold">{localized.msg('Intro_1')}</summary><IntroGuide/></details>
+        </div>}
+        {article.id === 'workshop-tool-guide' ? <>
+          <ToolGuide course={localized} articles={articles}/>
+          <details><summary>{localized.msg('Lab_23')}</summary>
+            {body && <MarkdownContent source={body} onError={setError}/>}
+          </details>
+        </> :
         legacyExtras && body && article.id === 'desktop-agent-basics' ? (
           <OpenCodeLesson source={body} fa={lang === 'fa'} onError={setError} />
         ) : body ? <MarkdownContent showContents={!workshop} source={body} onError={setError} /> : <p role="status" className="text-sm text-muted">{t('common:loading')}</p>}
-        {legacyExtras && body && <ArticleActivities key={article.id} id={article.id} fa={fa} />}
-        {lesson?.workshop && contentLang==="en" && <section className="mt-6 border-t border-border pt-4">
+        {legacyExtras && body && <ArticleActivities key={'ArticleActivities-'+article.id} id={article.id} fa={fa} />}
+        {lesson?.workshop && lesson.id!=="vibe-intro" && contentLang==="en" && <section className="mt-6 border-t border-border pt-4">
           <h2>Interactive workshop</h2>
           <MarkdownContent source={lesson.workshop[contentLang]} sectionPrefix="workshop" showContents={false} onError={setError}/>
         </section>}
-        {lesson && body && <Practice key={article.id} id={article.id} exercise={lesson?.blocks.find(b=>b.type==='prompt-coach')?.text[contentLang]} />}
-        {lesson && <Blocks key={article.id+contentLang+pack.version} lesson={coaching[article.id]?{...lesson,blocks:lesson.blocks.filter((b,i,all)=>i!==all.findIndex(x=>x.type==='prompt-coach'))}:lesson} lang={contentLang}/>}
+        {renderTopics(false)}
+        {lesson && <ToolGuide key={'ToolGuide-'+article.id} course={localized} articles={articles} id={lesson.id}/>}
+        {lesson && <Lab key={'Lab-'+lesson.id} course={localized} id={lesson.id}/>}
+        {lesson?.practice && <div ref={exerciseRef} key={'steps-'+lesson.id+contentLang+pack.version}>
+          <AgentSteps chatOnly={lesson.id==='vibe-intro'} practice={lesson.practice} course={localized}/>
+        </div>}
+        {lesson && body && <Practice key={'Practice-'+article.id} id={article.id} exercise={lesson?.blocks.find(b=>b.type==='prompt-coach')?.text[contentLang]} />}
+        {lesson && <Blocks key={'blocks-'+article.id+contentLang+pack.version} lesson={coaching[article.id]?{...lesson,blocks:lesson.blocks.filter((b,i,all)=>i!==all.findIndex(x=>x.type==='prompt-coach'))}:lesson} lang={contentLang}/>}
         <footer className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted">
-          {!workshop && !lesson?.body && article.id !== 'model-atlas' && <><span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
+          {!workshop && !lesson?.body && <><span>{t('reviewed')}: {reviewedDate(article.checkedAt, lang)}</span>
           <button type="button" className="text-primary hover:underline" onClick={() => void openUrl(article.sourceUrl).catch(setError)}>{t('source')}</button></>}
           {!referenceArticle && <button type="button" aria-pressed={!!done[article.id]} data-testid="lesson-done-toggle" className="inline-flex items-center gap-1.5 text-primary hover:underline" onClick={() => mark(article.id, !done[article.id])}>
             {done[article.id] ? <CheckCircle2 size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
@@ -215,16 +275,16 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         {[
           { item: path[step - 1], label: 'previousLesson' },
           { item: path[step + 1], label: 'nextLesson' },
-        ].map(({ item, label }) => item && <Link key={label} to={articleLink(item)} className="vh-learning-step-link">
+        ].map(({ item, label }) => item && <Link key={label} to={pathLink(item)} className="vh-learning-step-link">
           <span>{t(label)}</span>
           <strong>{text(item.title)}</strong>
         </Link>)}
       </nav>}
-      {!!article.relatedIds?.some(id => articles.some(item => item.id === id && isReference(item) === referenceArticle)) && <section className="space-y-2" aria-label={t(referenceArticle ? 'relatedReferences' : 'related')}>
+      {!!article.relatedIds?.some(id => !owners.has(id) && articles.some(item => item.id === id && isReference(item) === referenceArticle)) && <section className="space-y-2" aria-label={t(referenceArticle ? 'relatedReferences' : 'related')}>
         <h2 className="font-bold">{t(referenceArticle ? 'relatedReferences' : 'related')}</h2>
         <div className="flex flex-wrap gap-2">{article.relatedIds.map(id => {
           const related = articles.find(item => item.id === id);
-          return related && isReference(related) === referenceArticle ? <Link key={id} to={articleLink(related)} className="vh-learning-filter">{text(related.title)}</Link> : null;
+          return !owners.has(id) && related && isReference(related) === referenceArticle ? <Link key={id} to={pathLink(related)} className="vh-learning-filter">{text(related.title)}</Link> : null;
         })}</div>
       </section>}
     </div></CourseContext.Provider>;
@@ -234,15 +294,20 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     const doneButton = view === 'guides' && <button type="button" className="vh-learning-done" aria-pressed={!!done[item.id]} data-testid="lesson-done-toggle" aria-label={t(done[item.id] ? 'markNotDoneAria' : 'markDoneAria', { title: text(item.title) })} onClick={() => mark(item.id, !done[item.id])}>
       {done[item.id] ? <CheckCircle2 size={19} aria-hidden="true" /> : <Circle size={19} aria-hidden="true" />}
     </button>;
-    return <div key={item.id} className={view === 'reference' ? 'vh-learning-row vh-learning-reference-row' : 'vh-learning-row'} data-testid="learning-row" data-article={item.id}>
+    return <div key={item.id} className={view === 'reference' ? 'vh-learning-row vh-learning-reference-row' : 'vh-learning-row'} data-project={isProject(item.id)?"cards":undefined} data-testid="learning-row" data-article={item.id}>
       {stepNumber === undefined ? doneButton :
-        <span className="vh-learning-step-number" aria-hidden="true">{item.id==='llm-zero'?<BookOpen size={16}/>:formatNumber.format(fa?numberOf(item.id):stepNumber - 1)}</span>}
-      <Link to={categoryId === 'all' ? articleLink(item) : `/learning/${item.id}?${categoryLink(categoryId)}`} className="vh-learning-row-copy">
-        <h3>{fa && isProject(item.id)?<><span className="lab-tag">جلسهٔ پروژه</span>{text(item.title).split(' · ')[1]??text(item.title)}</>:text(item.title)}{item.id === "llm-zero" && skip && (done["zero-skipped"] ? {fa:" · رد شده",en:" · Skipped",zh:" · 已跳过"}[contentLang] : {fa:" · تازه و اختیاری",en:" · New and optional",zh:" · 新增选修课"}[contentLang])}</h3><p>{text(item.summary)}</p>
+        <span className="vh-learning-step-number" aria-hidden="true">{formatNumber.format(stepNumber)}</span>}
+      <Link to={categoryId === 'all' ? pathLink(item) : `/learning/${item.id}?${categoryLink(categoryId)}`} className="vh-learning-row-copy">
+        <h3>{isProject(item.id)?<><span className="lab-tag">{label(1)}</span>{text(item.title).split(' · ').at(-1)}</>:text(item.title)}</h3><p>{text(item.summary)}</p>
       </Link>
       {stepNumber === undefined ? <BookOpen size={17} aria-hidden="true" /> : doneButton}
     </div>;
   };
+
+  const modelingRow=(id:string,number:number)=><div key={id} className="vh-learning-row" data-project="modeling">
+    <span className="vh-learning-step-number">{formatNumber.format(number)}</span>
+    <div className="vh-learning-row-copy"><h3><span className="lab-tag">{label(2)}</span><span>{label(3)}</span></h3></div>
+  </div>;
 
   if (params.get('view') === 'offers' || (params.get('view') === 'news' && params.has('offer'))) {
     return <Navigate replace to="/learning" />;
@@ -250,23 +315,27 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   if (params.get('view') === 'workshop') return <Navigate replace to="/learning/desktop-agent-basics" />;
   return <div className="vh-learning-home space-y-5">
     <PageHeader title={t(view === 'reference' ? 'referenceView' : 'guidesView')} actions={
-      <Button size="sm" variant="ghost" loading={refreshing} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" />{t('refresh')}</Button>
+      <Button size="sm" variant="primary" loading={refreshing} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" />{t('refresh')}</Button>
     } />
     {refreshed && <p role="status" className="text-sm text-success">{t('refreshed')}</p>}
     {error != null && <ErrorNotice error={error} onRetry={() => void refresh()} />}
-    {import.meta.env.DEV && showPath && <><button className="vh-link" aria-expanded={editing} onClick={()=>setEditing(!editing)}>VibeHub Studio</button>{editing&&<Studio pack={pack}/>}</>}
-    {showPath && <Link className="vh-link" to="/learning/model-atlas?view=reference">{fa?'راهنمای آفلاین مدل‌های هوش مصنوعی':localized.msg('AiCourse_3')}</Link>}
+    {import.meta.env.DEV && params.get('studio')==='1' && showPath && <><button className="vh-link" aria-expanded={editing} onClick={()=>setEditing(!editing)}>VibeHub Studio</button>{editing&&<Studio pack={pack}/>}</>}
     {showPath && path.length > 0 && <section className="vh-learning-progress" aria-labelledby="learning-progress-title">
       <div className="vh-learning-progress-copy">
         <h2 id="learning-progress-title">{t('pathProgress')}</h2>
-        <p>{fa ? 'درس‌ها '+formatNumber.format(active.filter(x=>!isProject(x.id)&&done[x.id]).length)+' از '+formatNumber.format(active.filter(x=>!isProject(x.id)).length)+' · پروژه '+formatNumber.format(path.filter(x=>isProject(x.id)&&done[x.id]).length)+' از ۶' : t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(active.length) })}</p>
+        <p>{t('pathProgressCount', { completed: formatNumber.format(completed), total: formatNumber.format(active.length) })}</p>
         <progress value={completed} max={active.length} aria-label={t('pathProgress')} />
       </div>
-      {nextLesson ? <Link className="vh-button vh-button-secondary" to={articleLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}
+      {nextLesson ? <Link className="vh-button vh-button-secondary" to={pathLink(nextLesson)}>{t(completed ? 'continueLearning' : 'startLearning')}<span className="sr-only">: {text(nextLesson.title)}</span></Link> : <span className="text-sm text-success">{t('pathComplete')}</span>}
     </section>}
-    <div className={view === 'reference' ? 'vh-learning-controls vh-learning-reference-controls' : 'vh-learning-controls'}>
-      <label className="vh-learning-search"><span>{t('search')}</span><Input type="search" dir={i18n.dir()} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchHint')} /></label>
-      <label className="vh-learning-level"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      {view==='guides' && <div role="group" aria-label={label(0)} className="flex flex-wrap gap-2" data-testid="course-tabs">
+        {(['cards','modeling'] as const).map((key,i)=><Button key={key} aria-pressed={track===key}
+          className="vh-project-filter" data-project-filter={key} onClick={()=>toggleProject(key)}>
+          <span aria-hidden="true"/>{label(i+1)}
+        </Button>)}
+      </div>}
+      <label className="vh-learning-level max-w-sm"><span>{t(view === 'reference' ? 'referenceCategories' : 'categories')}</span>
         <select value={categoryId} onChange={event => setParams(categoryLink(event.target.value))}>
           <option value="all">{t(view === 'reference' ? 'allReferences' : 'all')}</option>
           {categories.filter(item => listed.some(article => article.category === item.id)).map(item => <option key={item.id} value={item.id}>{text(item.title)}</option>)}
@@ -278,19 +347,24 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
           <header className="vh-learning-level-heading">
             <h2 id={`learning-${level.id}`}>{level.title[contentLang]}</h2>
           </header>
-          <ol start={path.findIndex(item => item.id === level.items[0]?.id) + 1}>
-            {level.items.map(item => <li key={item.id}>{row(item, path.indexOf(item) + 1)}</li>)}
+          <ol start={sequence.findIndex(item => item.id === level.items[0]?.id) + 1}>
+            {level.items.map(item => <li key={item.id}>{(!modeling || !isProject(item.id)) && row(item, sequence.indexOf(item) + 1)}
+              {track!=='cards' && isProject(item.id) && modelingRow(item.id,sequence.indexOf(item)+1)}
+            </li>)}
           </ol>
         </section>)}
       </section> : null}
-      {showWorkshopTools && <ToolGuide fa={fa} query={query} />}
+
       {shelves.length ? <div className="vh-learning-results">
-      {showPath && <h2 className="vh-learning-supplementary">{t('supplementary')}</h2>}
+
       {shelves.map(group => <section key={group.category.id} className="vh-learning-group" aria-label={text(group.category.title)}>
         {categoryId === 'all' && <h2>{text(group.category.title)}</h2>}
-        <div>{group.items.map(item => row(item))}</div>
+        <div>{group.items.map(item => isProject(item.id)?<div key={item.id}>
+          {!modeling && row(item)}
+          {track!=='cards' && modelingRow(item.id,sequence.indexOf(item)+1)}
+        </div>:row(item))}</div>
       </section>)}
-    </div> : !showWorkshopTools && (!showPath || !path.length) && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
+    </div> : (!showPath || !path.length) && <EmptyState title={t('empty')} sub={t('emptyHint')} />}
   </div>;
 }
 
@@ -307,19 +381,19 @@ const introductoryActivities: PracticeMap = {
 };
 const followupActivities: PracticeMap = {
   'prompt-basics': [SessionPractice],
-  'debugging-with-agent': [FixPractice],
+
   'testing-basics': [FixPractice],
   'safe-agent-use': [SafetyPractice],
   'git-first-commit': [GitComparePractice],
-  'git-agent-github': [GitComparePractice],
+
   'vibe-intro': [SoftwareTypes, LessonDiagram],
   'agent-model-basics': [ChatVsAssistant],
   'first-project': [ProjectJourney, RunMethods],
   'desktop-agent-basics': [EnvironmentMap],
   'programming-basics': [RuntimeRows],
   'web-building-blocks': [ClickPath],
-  'config-deploy': [ServerMap, SetupFacts, MaintenancePractice],
-  'external-model-api': [SetupFacts, ConnectionPaths],
+  'config-deploy': [ServerMap, SetupFacts],
+  'external-model-api': [ConnectionPaths],
   'release-basics': [MaintenancePractice],
   'design-basics': [GuidePoints],
   'skill-basics': [McpMap],
@@ -336,12 +410,55 @@ function ArticleActivities({ id, fa }: { id: string; fa: boolean }) {
 
 
 function courseProgress(path: LearningArticle[], done: Record<string, boolean>, articleId?: string) {
-  const skip = !done['llm-zero'] && (done['zero-skipped'] || done['zero-legacy']);
-  const active = skip ? path.filter(item => item.id !== 'llm-zero') : path;
+  const active = path;
   return {
-    skip, active,
+    active,
     completed: active.filter(item => done[item.id]).length,
     nextLesson: active.find(item => !done[item.id]),
     step: path.findIndex(item => item.id === articleId),
   };
+}
+
+
+// Keep older links useful without mounting another reader or its progress controls.
+function LessonPart({article,title,selected,completed,course}:{
+  article:LearningArticle;title:string;selected:boolean;completed:boolean;course:CourseText;
+}){
+  const [expanded,setExpanded]=useState(selected);
+  const [source,setSource]=useState('');
+  const [error,setError]=useState<unknown>();
+  const ref=useRef<HTMLDetailsElement>(null);
+  const {lang,pack}=course;
+  const entry=pack.levels.flatMap(level=>level.lessons).find(item=>item.id===article.id);
+  const {Practice}=useAiCourse(course);
+  useEffect(()=>{
+    if(selected){
+      setExpanded(true);
+      const frame=requestAnimationFrame(()=>ref.current?.scrollIntoView({block:'start'}));
+      return ()=>cancelAnimationFrame(frame);
+    }
+  },[selected,source]);
+  useEffect(()=>{
+    if(!expanded||source)return;
+    const inline=(entry?.workshop??entry?.body)?.[lang];
+    if(inline){setSource(inline);return}
+    let live=true;
+    void articleBody(article,lang).then(body=>{if(live)setSource(body??'')}).catch(e=>{if(live)setError(e)});
+    return ()=>{live=false};
+  },[expanded,source,entry,article,lang]);
+  return <details ref={ref} open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}
+    className="my-3 rounded-xl border border-border p-3" data-topic={article.id}>
+    <summary className="cursor-pointer font-semibold">{title} {completed && <small>✓ {course.msg('Path_14')}</small>}</summary>
+    {error!=null && <ErrorNotice error={error}/>}
+    {source && <>
+      {!entry&&lang==='fa'&&<LessonExample id={article.id}/> }
+      <MarkdownContent source={source} sectionPrefix={article.id} showContents={false} onError={setError}/>
+      {lang!=='zh'&&<ArticleActivities id={article.id} fa={lang==='fa'}/>}
+      {entry&&<>
+        <ToolGuide course={course} articles={[article]} id={article.id}/>
+        <Practice id={entry.id} exercise={entry.blocks.find(b=>b.type==='prompt-coach')?.text[lang]}/>
+        <Blocks lesson={{...entry,blocks:entry.blocks.filter(b=>b.type!=='prompt-coach')}} lang={lang}/>
+      </>}
+    </>}
+  </details>;
 }

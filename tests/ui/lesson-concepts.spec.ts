@@ -183,21 +183,21 @@ for (const [language, button, expected] of [
   });
 }
 
-test('optional tools stay hidden behind the beginner filter and lessons still work locally', async ({ page }) => {
+test('optional tools stay collapsed and lessons still work locally', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.goto('/learning?view=reference');
   await expect(page.getByRole('heading',{name:'Tool guides'})).toBeVisible();
   await expect(page.locator('.vh-tool-guide-controls')).toHaveCount(0);
   await page.goto('/learning');
-  const guide = page.getByRole('region', { name: 'Choose tools by what you want to do' });
-  await guide.getByRole('button', { name: 'Beginner (essential)' }).click();
-  await expect(guide.getByRole('status')).toContainText('optional tool(s) hidden');
-  await expect(guide).toContainText('all 24 lessons work with beginner tools and local practices');
-  await expect(guide.getByRole('link', { name: 'Playwright' })).toHaveCount(0);
-  await guide.getByRole('button', { name: 'Debug and test' }).click();
-  await guide.getByRole('link', { name: 'PowerShell' }).click();
+  await expect(page.getByTestId('tool-practice')).toHaveCount(0);
+  await page.goto('/learning/testing-basics');
+  await expect(page.getByTestId('tool-practice').locator('details').filter({hasText:'Playwright'})).not.toHaveAttribute('open','');
+  await page.goto('/learning/workshop-tool-guide?view=reference');
+  const guide=page.getByTestId('tool-practice');
+  await guide.locator('summary').filter({hasText:'PowerShell'}).click();
+  await guide.locator('a[href="/learning/cli-basics"]').click();
   await expect(page).toHaveURL(/\/learning\/cli-basics$/);
-  const terminal = page.getByRole('region', { name: 'Terminal exercise' });
+  const terminal = page.locator('[data-topic="cli-basics"]').getByRole('region', { name: 'Terminal exercise' });
   await terminal.getByRole('button', { name: 'List the files in this folder' }).click();
   await terminal.getByRole('button', { name: 'Get-ChildItem' }).click();
   await expect(terminal.getByRole('status')).toContainText('That command meets the goal');

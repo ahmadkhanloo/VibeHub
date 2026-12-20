@@ -2,6 +2,8 @@
 type Lesson = readonly [title:string, steps:readonly string[], explanation:string, exercise:string, evidence:string];
 
 export function getCoaching(msg:(key:string)=>string):Record<string,Lesson>{return {
+ 'runtime-lab': [msg('Lab_27'), [msg('Lab_28'), msg('Lab_29'), msg('Lab_30'), msg('Lab_31')], msg('Lab_32'), msg('Lab_33'), msg('Lab_34')],
+ 'storage-lab': [msg('Lab_35'), [msg('Lab_36'), msg('Lab_37'), msg('Lab_38'), msg('Lab_39')], msg('Lab_40'), msg('Lab_41'), msg('Lab_42')],
  'vibe-intro': [
   msg('coaching_1'), [msg('coaching_2'),msg('coaching_3'),msg('coaching_4'),msg('coaching_5')],
   msg('coaching_6'),

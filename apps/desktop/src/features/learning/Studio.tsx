@@ -1,3 +1,5 @@
+import {AgentSteps} from './AgentSteps';
+import {Lab, ToolGuide} from './ToolGuide';
 import {IntroGuide} from './IntroGuide';
 import {useEffect,useMemo,useState} from 'react';
 import {translationGaps,type CoursePack} from '@core';
@@ -36,15 +38,18 @@ async function revisions(add?:string):Promise<Revision[]>{
 }
 function Preview({pack,lang,id}:{pack:CoursePack,lang:Lang,id:string}){
   const text=useMemo(()=>courseText(pack,lang),[pack,lang]);
-  const {Practice,ModelGuide}=useAiCourse(text);
+  const {Practice}=useAiCourse(text);
   const item=pack.levels.flatMap(l=>l.lessons).find(l=>l.id===id);
   const [issue,report]=useState<unknown>();
   const prompt=item?.blocks.find(b=>b.type==='prompt-coach');
   return <CourseContext.Provider value={text}><article dir={lang==='fa'?'rtl':'ltr'} lang={lang} className="vh-article-reader space-y-3">
-    {id==='model-atlas'?<ModelGuide/>:item&&<>
-      <h2>{item.title?.[lang]??id}</h2>
+    {item&&<>
+      <h2>{item.heading?.[lang]??item.title?.[lang]??id}</h2>
       {<MarkdownContent source={(item.workshop??item.body)?.[lang]??''} onError={report} showContents={false}/>}
-      {id==='llm-zero' && <IntroGuide/>}
+      {id==='agent-model-basics' && <IntroGuide/>}
+      <ToolGuide course={text} articles={[]} id={id}/>
+      <Lab key={id} course={text} id={id}/>
+      {item.practice&&<AgentSteps chatOnly={item.id==='vibe-intro'} course={text} practice={item.practice}/>}
       <Practice id={id} exercise={prompt?.text[lang]}/>
       <Blocks lesson={{...item,blocks:item.blocks.filter(b=>b!==prompt||!getCoaching(text.msg)[id])}} lang={lang}/>
     </>}
@@ -59,7 +64,7 @@ function Translation({text,commit,label}:{text:Record<Lang,string>,commit:()=>vo
 export function Studio({pack}:{pack:CoursePack}){
   const [raw,setRaw]=useState(()=>serialize({...pack,version:pack.version+1}));
   const [lang,change]=useState<Lang>('fa');
-  const [id,select]=useState('llm-zero');
+  const [id,select]=useState('vibe-intro');
   const [key,pick]=useState('AiCourse_1');
   const [history,save]=useState<Revision[]>([]);
   const [notice,report]=useState<unknown>();
@@ -119,7 +124,6 @@ export function Studio({pack}:{pack:CoursePack}){
         <label>Version <input className="w-24" type="number" value={draft.version} onChange={e=>{draft!.version=e.target.valueAsNumber;commit()}}/></label>
         <select aria-label="Lesson" value={id} onChange={e=>select(e.target.value)}>
           {draft.levels.map(l=><optgroup key={l.id} label={l.title[lang]}>{l.lessons.map(x=><option key={x.id}>{x.id}</option>)}</optgroup>)}
-          <option>model-atlas</option>
         </select>
         <select aria-label="Language" value={lang} onChange={e=>change(e.target.value as Lang)}>{languages.map(x=><option key={x}>{x}</option>)}</select>
         <button className={button} onClick={()=>{
@@ -127,6 +131,25 @@ export function Studio({pack}:{pack:CoursePack}){
           draft!.levels.push({id:'chapter-'+uid,title:initial(),lessons:[item]});select(item.id);commit()
         }}>New chapter</button>
       </div>
+      {draft.tools.some(tool=>tool.lessons.includes(id)) && <details>
+        <summary>Lesson tools</summary>
+        {draft.tools.filter(tool=>tool.lessons.includes(id)).map(tool=><fieldset key={tool.id}>
+          <legend>{tool.name[lang]}</legend>
+          {(['name','task','input','output'] as const).map(key=>
+            <Translation key={key} label={key} text={tool[key]} commit={commit}/>)}
+          <label><input type="checkbox" checked={tool.optional} onChange={event=>{
+            tool.optional=event.target.checked;commit();
+          }}/> Optional</label>
+        </fieldset>)}
+      </details>}
+      <details><summary>Project tabs and modeling placeholder</summary>
+        {[0,1,2,3,4].map(i=><Translation key={i} label={'Path_'+i} text={draft!.messages['Path_'+i]!} commit={commit}/>)}
+      </details>
+      {lesson?.practice&&<details><summary>Agent practice</summary>
+        {lesson.heading&&<Translation label="Lesson title" text={lesson.heading} commit={commit}/>}
+        {lesson.practice.steps.map((step,i)=><Translation key={i} label={'Step '+(i+1)} text={step} commit={commit}/>)}
+        <Translation label="Expected result" text={lesson.practice.check} commit={commit}/>
+      </details>}
       {level&&lesson&&<details><summary>Chapter and lesson</summary>
         <Translation label="Chapter" text={level.title} commit={commit}/>
         <div className="flex flex-wrap gap-2">
@@ -141,6 +164,8 @@ export function Studio({pack}:{pack:CoursePack}){
       {lesson&&<details><summary>Activities and images</summary>
         {lesson.blocks.map((b,i)=><div key={i} className="my-4 border-b border-border">
           <Translation text={b.text} label={b.type} commit={commit}/>
+          {'rows' in b&&b.rows.map((row,r)=>row.map((cell,j)=>
+            <Translation key={r+'-'+j} text={cell} label={'Cell '+(r+1)+', '+(j+1)} commit={commit}/>))}
           {'choices' in b&&<>{b.choices.map((choice,j)=><Translation key={j} text={choice} label={'Option '+(j+1)} commit={commit}/>)}
             <label>Correct option <select value={b.answer} onChange={e=>{b.answer=Number(e.target.value);commit()}}>{b.choices.map((_,j)=><option key={j} value={j}>{j+1}</option>)}</select></label>
             <Translation text={b.feedback} label="Feedback" commit={commit}/></>}
@@ -154,10 +179,6 @@ export function Studio({pack}:{pack:CoursePack}){
         <select aria-label="Message" value={key} onChange={e=>pick(e.target.value)}>{Object.keys(draft.messages).map(k=><option key={k}>{k}</option>)}</select>
         {draft.messages[key]&&<Translation text={draft.messages[key]!} label={key} commit={commit}/>}
         {draft.scenarios.map((s,i)=><div key={i}>{s.q} {(['model','min','max','tool','evidence'] as const).map(f=><label key={f}>{f} <input className="w-14" type="number" value={s[f]} onChange={e=>{s[f]=Number(e.target.value);commit()}}/></label>)}</div>)}
-      </details>
-      <details><summary>Model reference</summary>
-        {draft.models.map((row,i)=><div key={i} className="my-3 grid grid-cols-2 gap-2">{[0,2,3,4,5,7].map((j,k)=><label key={j}>{['Provider','Model','Slug','Context','Price','Access'][k]}
-          <input className={field} value={row[j]} onChange={e=>{row[j]=e.target.value;commit()}}/></label>)}</div>)}
       </details>
       {valid&&<Preview pack={valid} id={id} lang={lang}/>}
     </>}

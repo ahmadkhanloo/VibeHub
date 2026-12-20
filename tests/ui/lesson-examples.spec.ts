@@ -1,3 +1,4 @@
+import course from '../../content/learning/course.json';
 import {persianPath} from '../../apps/desktop/src/lib/learning-curriculum';
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
@@ -61,7 +62,8 @@ test('Persian lessons give feedback and keep prose separate from code', async ({
   const index = JSON.parse(await readFile('content/learning/index.json', 'utf8'));
   for (const { id } of index.articles) {
     await page.goto('/learning/' + id);
-    const article = page.locator('article');
+    const merged=course.levels.flatMap(l=>l.lessons).some(l=>'includes' in l&&l.includes.includes(id));
+    const article=merged?page.locator('[data-topic="'+id+'"]'):page.locator('article');
     if (persianPath.includes(id)) {
       await expect(article.locator('.vh-cf'),id).toBeVisible();
       await expect(article.locator('.sketch button').first(),id).toBeVisible();

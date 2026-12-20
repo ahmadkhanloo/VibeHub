@@ -4,3 +4,14 @@
 
 .support-files{border-block:1px solid var(--border)}.support-files a{display:inline-block;padding:6px 12px;margin:6px;border:1px solid #769e96;border-radius:10px}
 @media print{body:has(.datalab) :is(.vh-app-frame,.vh-main,.vh-app-content,#root,.vh-article-reader,.guide){display:block!important;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important}body:has(.datalab) :is(.vh-main, .vh-main div,.vh-main article)>:not(:has(.datalab)):not(.datalab):not(.datalab *){display:none!important}.vh-main .datalab{position:static!important;font-size:12px;line-height:1.35}.vh-main .datalab p{margin:4px 0;line-height:1.45}.datalab :is(a,details){display:none!important}.lab .datalab .bar{margin-bottom:5px}}
+
+.vh-project-filter[data-project-filter="cards"],.vh-learning-row[data-project="cards"]{--project-color:#087965}
+.vh-project-filter[data-project-filter="modeling"],.vh-learning-row[data-project="modeling"]{--project-color:#7843b8}
+.vh-learning-row[data-project] .vh-learning-step-number,
+.vh-learning-row[data-project] .lab-tag{color:white;background:var(--project-color);border:0}
+.vh-learning-row[data-project] .lab-tag{display:inline-block;padding:3px 9px;border-radius:6px;margin-inline-end:8px;font-size:.8rem}
+.vh-learning-row[data-project="modeling"]{min-height:56px;background:color-mix(in srgb,var(--project-color) 5%,transparent)}
+
+.vh-project-filter > span[aria-hidden]{width:.625rem;height:.625rem;border-radius:50%;background:var(--project-color)}
+.vh-project-filter[aria-pressed="true"]{background:var(--project-color);border-color:var(--project-color);color:white}
+.vh-project-filter[aria-pressed="true"] > span[aria-hidden]{background:white}

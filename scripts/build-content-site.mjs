@@ -14,9 +14,16 @@ export function checkCoursePublication(previous, next) {
     throw Error('Changed course requires a higher version on the same engine');
   const gaps = translationGaps(previous, next);
   if (gaps.length) throw Error('Review translations: ' + gaps.join(', '));
+  for (const old of previous.tools ?? []) {
+    if (!next.tools.some(tool => tool.id === old.id)) throw Error('Preserve existing tool ' + old.id);
+  }
   const lessons = next.levels.flatMap(level => level.lessons);
   for (const old of previous.levels.flatMap(level => level.lessons)) {
     const current = lessons.find(l => l.id === old.id);
+    if (old.practice && !current?.practice) throw Error('Preserve agent practice ' + old.id);
+    for (const key of old.includes ?? []) {
+      if (!lessons.some(item => item.includes?.includes(key))) throw Error('Preserve topic ' + key);
+    }
     if (!current || (old.body && !current.body) || (old.workshop && !current.workshop))
       throw Error('Preserve existing lesson ' + old.id);
   }
