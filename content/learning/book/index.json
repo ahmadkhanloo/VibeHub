@@ -1,6 +1,6 @@
 {
   "engine": 1,
-  "version": 3,
+  "version": 16,
   "locales": {
     "fa": {
       "updated": "به‌روزرسانی شده",
@@ -8,6 +8,7 @@
         {
           "title": "مقدماتی · مبانی و اولین پروژه",
           "ids": [
+            "ai-introduction",
             "programming-basics",
             "first-project",
             "cards-session-1"
@@ -18,15 +19,16 @@
           "ids": [
             "cli-basics",
             "desktop-agent-basics",
+            "files-and-data",
             "cards-session-2"
           ]
         },
         {
           "title": "میانی · طراحی و کیفیت",
           "ids": [
+            "python-project-layout",
             "design-basics",
             "testing-basics",
-            "python-project-layout",
             "cards-session-3"
           ]
         },
@@ -36,21 +38,21 @@
             "clean-code",
             "git-first-commit",
             "git-agent-github",
-            "skill-basics",
             "cards-session-4"
           ]
         },
         {
           "title": "پیشرفته · اتصال و استقرار",
           "ids": [
-            "external-model-api",
             "config-deploy",
             "cards-session-5"
           ]
         },
         {
-          "title": "پیشرفته · انتشار",
+          "title": "پیشرفته · مصورسازی و انتشار",
           "ids": [
+            "skill-basics",
+            "scientific-visualization",
             "release-basics",
             "cards-session-6"
           ]
@@ -61,20 +63,21 @@
   "aliases": {
     "getting-started": "desktop-agent-basics",
     "git-practice-resources": "git-first-commit",
-    "llm-zero": "desktop-agent-basics",
+    "llm-zero": "ai-introduction",
     "files-and-projects": "desktop-agent-basics",
-    "project-brief": "first-project",
-    "data-storage": "python-project-layout",
+    "project-brief": "desktop-agent-basics",
+    "data-storage": "files-and-data",
     "safe-agent-use": "desktop-agent-basics",
     "code-review": "git-agent-github",
     "long-running": "skill-basics",
+    "external-model-api": "desktop-agent-basics",
     "vibe-intro": "programming-basics",
     "agent-model-basics": "desktop-agent-basics",
-    "model-cost-context": "external-model-api",
+    "model-cost-context": "desktop-agent-basics",
     "prompt-basics": "first-project",
-    "web-building-blocks": "first-project",
-    "storage-lab": "python-project-layout",
-    "runtime-lab": "cli-basics",
+    "web-building-blocks": "desktop-agent-basics",
+    "storage-lab": "files-and-data",
+    "runtime-lab": "python-project-layout",
     "debugging-with-agent": "testing-basics"
   },
   "credit": {
@@ -83,20 +86,24 @@
     ]
   },
   "revisions": {
-    "programming-basics": 3,
-    "first-project": 3,
-    "cli-basics": 3,
-    "desktop-agent-basics": 3,
-    "design-basics": 3,
-    "testing-basics": 3,
-    "python-project-layout": 3,
+    "ai-introduction": 2,
+    "programming-basics": 6,
+    "first-project": 6,
+    "cli-basics": 6,
+    "desktop-agent-basics": 6,
+    "files-and-data": 2,
+    "design-basics": 6,
+    "testing-basics": 6,
+    "python-project-layout": 7,
     "clean-code": 3,
-    "git-first-commit": 3,
-    "git-agent-github": 3,
-    "skill-basics": 3,
-    "external-model-api": 3,
+    "git-first-commit": 4,
+    "git-agent-github": 5,
+    "scientific-visualization": 1,
+    "skill-basics": 5,
     "config-deploy": 3,
     "release-basics": 3,
-    "cards-session-1": 2
+    "cards-session-1": 2,
+    "cards-session-3": 2,
+    "cards-session-5": 2
   }
 }
