@@ -86,7 +86,7 @@ test('Persian coaching covers the existing path and keeps lesson zero conceptual
       continue;
     }
     await expect(coach.locator('.coach-flow li').first(),id).toBeVisible();
-    await expect(coach.locator('textarea'),id).toHaveValue(/پیش از هر قدم بعدی/);
+    await expect(coach.locator('textarea'),id).toHaveValue(/هر بار فقط یک قدم پیش برو/);
   }
   await coach.getByText('ایجنت OpenCode',{exact:true}).click();
   await expect(coach.locator('textarea')).toHaveValue(/در OpenCode هستیم/);

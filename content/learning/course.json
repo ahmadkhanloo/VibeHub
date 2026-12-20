@@ -1,6 +1,6 @@
 {
   "engine": 1,
-  "version": 5,
+  "version": 7,
   "levels": [
     {
       "id": "intro",
@@ -30,9 +30,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "برای یک شخصیت خیالی صفحهٔ معرفی فارسی بسازیم. فقط یک فایل HTML با عنوان، معرفی و سه علاقه، بدون کتابخانه و اینترنت. راه ذخیرهٔ فایل با پسوند درست و باز کردن آن را بگو. بعد فقط رنگ عنوان را تغییر دهیم.",
-                "en": "Help me make a Persian profile for a fictional character. Use one offline HTML file with a heading, introduction and three interests, without libraries. Explain how to save it with the right extension and open it. Then change only the heading color.",
-                "zh": "帮我为虚构人物制作波斯语介绍页。只用一个离线 HTML 文件，包含标题、简介和三个爱好，不用库。说明如何用正确扩展名保存并打开，然后只改标题颜色。"
+                "fa": "قبل از ساخت از من عنوان صفحه و حدسم دربارهٔ اثر تغییر رنگ را بپرس. برای شخصیتی خیالی یک فایل HTML فارسی با معرفی و سه علاقه بسازیم. بدون کتابخانه و اینترنت، ذخیره و باز کردن فایل را تمرین کنیم. سپس فقط رنگ عنوان را تغییر دهیم.",
+                "en": "Before building, ask for my page title and what I expect a color edit to affect. Make one offline HTML profile in Persian for a fictional person with three interests, without libraries. Practice saving and opening it, then change only the title color.",
+                "zh": "动手前先问我页面标题和我预测改颜色会影响什么。用单个离线 HTML 文件为虚构人物制作波斯语简介，列出三个爱好，不用外部库。练习保存和打开，再只改标题颜色。"
               }
             }
           ],
@@ -61,9 +61,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "سه پیشنهاد را بررسی کنیم. تغییر نام متغیر محلی، تغییر قانون امتیاز و پاک کردن سابقه. برای هرکدام تصمیم‌گیر، خطر و راه بازگشت را تعیین کنیم. هیچ تغییری اجرا نشود.",
-                "en": "Review three proposals with me. Rename a local variable, change the scoring rule and delete history. Identify the decision maker, risk and recovery method for each. Make no changes.",
-                "zh": "一起评估三个建议。重命名局部变量、更改计分规则、删除历史。分别确定决策者、风险和恢复方法。不要实际修改。"
+                "fa": "چهار موقعیت فرضی را جداگانه بررسی کنیم. توضیح یک دستور، تغییر نام متغیر محلی، پیشنهاد حذف سابقه و عیب‌یابی امتیاز در چند فایل. هیچ‌کدام را اجرا نکن.",
+                "en": "Discuss four hypothetical cases separately: explaining a command, renaming a local variable, a proposal to delete history, and debugging scoring across files. Execute none of them.",
+                "zh": "逐个讨论四个假设场景：解释一条命令、重命名局部变量、提议删除历史记录、跨文件排查计分错误。不要实际执行。"
               }
             }
           ],
@@ -107,16 +107,47 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "در پوشهٔ تمرینی ابتدا بدون ویرایش مشخص کنیم رنگ عنوان از کجا می‌آید. فقط پس از اجازهٔ مشخص من همان رنگ را تغییر بده. اگر به پوشه دسترسی نداری از یک نمونهٔ کوچک استفاده کن.",
-                "en": "First locate the source of the heading color in the practice folder without editing. Change only that color after my explicit approval. Use a small example if you cannot access the folder.",
-                "zh": "先在练习目录中找出标题颜色的来源，不做编辑。得到我明确许可后只改该颜色。无法访问目录就用小示例。"
+                "fa": "در پوشهٔ تمرینی ابتدا بدون ویرایش منشأ رنگ عنوان را پیدا کنیم. در چت از دو خط نمونه استفاده کن و تغییر را به من بسپار. در OpenCode فقط با اجازهٔ جداگانه همان رنگ را تغییر بده. سپس بپرس قانون «فقط رنگ را تغییر بده» و دلیل انتخاب رنگ را کجا نگه دارم.",
+                "en": "Identify the source of the title color before editing. In chat use a two-line example and let me edit. In OpenCode change only that color with separate permission. Ask where to keep the rule “change only the color” and the reason for choosing it.",
+                "zh": "先找出标题颜色的来源，不做修改。聊天时用两行示例，由我修改。在 OpenCode 中另行取得许可后只改颜色。再问我“只改颜色”这条规则和选色理由应分别记录在哪里。"
+              }
+            },
+            {
+              "type": "scenario",
+              "text": {
+                "fa": "هم‌تیمی تازه می‌پرسد چرا عنوان سرمه‌ای است. اول کجا را ببینیم؟",
+                "en": "A new teammate asks why the heading is navy. Where should we look first?",
+                "zh": "新同事问为什么标题是深蓝色。先看哪里？"
+              },
+              "choices": [
+                {
+                  "fa": "حافظهٔ شخصی",
+                  "en": "Personal memory",
+                  "zh": "个人记忆"
+                },
+                {
+                  "fa": "قواعد AGENTS.md",
+                  "en": "AGENTS.md rules",
+                  "zh": "AGENTS.md 规则"
+                },
+                {
+                  "fa": "فهرست DECISIONS.md",
+                  "en": "DECISIONS.md log",
+                  "zh": "DECISIONS.md 决策记录"
+                }
+              ],
+              "answer": 2,
+              "feedback": {
+                "fa": "دلیل انتخاب در فهرست تصمیم‌هاست. فایل ایجنت شیوهٔ کار و حافظه ترجیح شخصی را یادآوری می‌کند.",
+                "en": "The log records the reason. Agent instructions describe the workflow and memory can retain personal preferences.",
+                "zh": "选择理由在决策记录中。智能体指令说明工作方式，记忆可以保存个人偏好。"
               }
             }
           ],
           "workshop": {
-            "fa": "# کار با اپ‌های کدنویسی\n\n**اولین ارتباط با دستیار**\n\nاگر OpenCode آماده است، همان را تا پایان کارگاه نگه دار. با گزینهٔ باز کردن پوشه، first-vibe را انتخاب کن. اگر ابزار یا حساب آماده نیست، متن تمرین را در چت در دسترس خودت بفرست و فقط محتوای آزمایشی یادداشت را به آن بده. نیازی به فرستادن کل Documents نیست.\n\nدر این درس یک پوشه را به دستیار نشان می‌دهی و بررسی می‌کنی که همان یادداشت درس سوم را می‌خواند. هنوز برنامه‌ای نساخته‌ایم. اگر از اینجا شروع کرده‌ای، ابتدا [پوشه و یادداشت تمرین](/learning/files-and-projects) را بساز.\n\n## از کجا شروع کنم؟\n\nدر بخش برنامه‌های وایب‌هاب، OpenCode را پیدا کن و [راهنمای راه‌اندازی](/learning/opencode?view=reference) را ببین. اگر با مدل در دسترس خودت می‌توانی پیام بفرستی، برای این تمرین لازم نیست مدل تازه‌ای وصل کنی. تنظیم درگاه جداگانه را در درس ۱۵ بررسی می‌کنیم.\n\n1. **پروژه را باز کنید.** پوشهٔ تمرینی را انتخاب کنید و مطمئن شوید دستیار همان فایل‌هایی را می‌بیند که انتظار دارید.\n2. **اتصال را بررسی کنید.** یک مدل در دسترس انتخاب کنید و یک سؤال کوتاه بپرسید. اگر پاسخ نیامد، حساب و ارائه‌دهنده را در تنظیمات خود اپ بررسی کنید.\n\n   ![OpenCode Desktop در ویندوز. انتخاب‌گر مدل زیر کادر ارسال پیام است.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## انتخاب پوشه را یک بار تمرین کن\n\nدر OpenCode Desktop گزینهٔ افزودن پروژه را پیدا کن. در پنجرهٔ انتخاب پوشه وارد Documents و سپس first-vibe شو و Select Folder را بزن. اگر این پنجره فقط پوشه‌ها را نشان می‌دهد، ندیدن notes.txt طبیعی است. بعد از تأیید، نام پروژه را در خود برنامه بخوان.\n\n![در این نمونه، افزودن پروژه از پنجرهٔ OpenCode آغاز می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\nدر شکل زیر عمداً ابتدا پوشهٔ بالاتر انتخاب شده است. روی سه نام بزن و ببین کدام انتخاب تنها همان فضای تمرین را در اختیار دستیار می‌گذارد.\n\n~~~vh-figure\nworkspace\n~~~\n\nاگر مدل در دسترس نداری، همین مسیر را دستی انجام بده. notes.txt را باز کن، خط دوم را بخوان، سپس فقط عنوان را عوض کن و نتیجه را با نسخهٔ قبلی مقایسه کن. در درس بعد می‌توانی یک برنامهٔ واقعی را بدون اتصال مدل اجرا کنی.\n\n## دو بررسی جداگانه\n\nابتدا بنویس «فقط بنویس آماده». بعد با استفاده از نام فایل، بدون فرستادن محتوای آن، این درخواست را بده.\n\n> فقط notes.txt را در پوشهٔ فعلی بخوان. نام دومین کاری را که داخل آن نوشته‌ام بگو. هیچ فایلی را تغییر نده. اگر فایل را نمی‌بینی بگو کجا را جست‌وجو کردی.\n\nاگر یادداشت نمونه را نوشته‌ای، دنبال نام کار دوم در سطر «دو کار نمونه» بگرد. در درس سوم نام کار دوم را تغییر دادی. پاسخ را با **نسخهٔ ذخیره‌شده** مقایسه کن. اگر پاسخ قدیمی بود، اول پوشه، نام فایل و ذخیره‌شدن تغییر را بررسی کن. اگر مدل اصلاً جواب نداد، اتصال را بررسی کن. بدون دسترسی به یک مدل هم می‌توانی درخواست را تمرین کنی، ولی اجرای دستیار را تأییدشده حساب نکن.\n\n## یک تغییر کوچک و قابل بازگشت\n\nاز notes.txt در پوشه‌ای دیگر کپی بگیر. بخواه «فقط عنوان کارهای من را به کارهای امروز تغییر بده. اول توضیح بده کدام خط عوض می‌شود.» تغییر پیشنهادی را بخوان، سپس فقط ویرایش همین فایل را بپذیر. فایل را از روی دیسک باز کن. عنوان باید تغییر کرده باشد و دو کار قبلی باقی مانده باشند.\n\n   ![نمای ترمینالی OpenCode برای یک کار پروژه. خواندن فایل‌ها در گفت‌وگو و مدل انتخاب‌شده پایین صفحه دیده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## بعد از ساخت پروژه\n\nاین تمرین را برای پایان [درس پنجم](/learning/first-project) نگه دار. بخواه دستیار بخشی را که کار انجام‌شده را نشان می‌دهد پیدا کند. یک برچسب روشن‌تر پیشنهاد بده، تفاوت فایل‌ها را ببین و دوباره افزودن و انجام‌دادن کار را امتحان کن.\n\n## پیش از رفتن به مرحلهٔ بعد\n\nیک بار نام دومین کار را در فایل تغییر بده. اگر چت پاسخ قدیمی داد، نسخهٔ تازهٔ متن را برایش بفرست. حالا به سراغ پروژه‌ای جدا می‌روی. هیچ فایلی از first-vibe را جابه‌جا نکن.\n",
-            "en": "# Working with coding apps\n\n**First contact with the assistant**\n\nIf OpenCode is ready, keep using it through the workshop. Open first-vibe using the folder picker. Otherwise paste only the practice note into an available chat. You never need to send your entire Documents folder.\n\nShow the assistant a folder and verify that it reads the note from lesson three. We have not built an app yet. If starting here, create the [practice folder and note](/learning/files-and-projects) first.\n\n## Where to start\n\nFind OpenCode in VibeHub and read the [setup guide](/learning/opencode?view=reference). If your current model responds, keep it. Lesson 15 covers configuring a separate gateway.\n\n1. **Open the project.** Choose the practice folder. Confirm the assistant sees the expected files.\n2. **Check connectivity.** Select an available model and ask a short question. If it does not respond, check the account and provider in the app settings.\n\n   ![OpenCode Desktop on Windows. The model picker is below the message box.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## Practice selecting the folder\n\nFind Add project in OpenCode Desktop. Navigate to Documents, then first-vibe, and press Select Folder. A folders-only dialog will not show notes.txt. After confirming, read the project name inside the app.\n\n![Start adding a project from the OpenCode window.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\nThe simulation starts one level too high. Try all three names. Which one gives the assistant only the intended workspace?\n\n~~~vh-figure\nworkspace\n~~~\n\nWithout a model, open notes.txt manually, read line two, change only the title and compare versions. Next lesson you can run a real app without a model.\n\n## Two separate checks\n\nFirst ask “Reply with just Ready”. Then name the file without pasting its contents and send this request.\n\n> Read only notes.txt in this folder. Name the second task I wrote. Change no files. If you cannot find it, tell me where you looked.\n\nLook for the second task on the sample’s two-task line. You changed it in lesson three. Compare the reply with the **saved copy**. For an outdated answer check the folder, filename and save status. For no reply check connectivity. You can rehearse the request without a model, but cannot confirm the assistant ran.\n\n## One reversible edit\n\nBack up notes.txt in another folder. Ask “Change only My tasks to Today’s tasks. Explain which line will change first.” Review the proposal and approve only this edit. Reopen the disk file and verify the new title and both unchanged tasks.\n\n   ![OpenCode terminal showing file reads in chat and the selected model at the bottom.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## After building the project\n\nSave this exercise for the end of [lesson five](/learning/first-project). Ask the assistant to locate the completed-task display. Suggest a clearer label, review the diff and retest adding and completing a task.\n\n## Before moving on\n\nChange the second task again. If chat repeats the old answer, send the updated text. Your next project is separate. Leave all first-vibe files in place.",
-            "zh": "# 使用编程应用\n\n**首次使用助手**\n\n如果 OpenCode 已经就绪，整个工作坊都可以用它。通过文件夹选择器打开 first-vibe。若没有工具或账户，只把练习笔记粘贴到可用的聊天中。不必发送整个 Documents。\n\n给助手指定文件夹，确认读取的是第三课的笔记。我们还没做应用。如果从这里开始，先建立[练习文件夹与笔记](/learning/files-and-projects)。\n\n## 从哪里开始\n\n在 VibeHub 找到 OpenCode 并阅读[设置指南](/learning/opencode?view=reference)。现有模型可以正常回复就继续使用。第 15 课会讲单独配置网关。\n\n1. **打开项目。** 选择练习文件夹，确认助手看到预期文件。\n2. **检查连接。** 选一个可用模型问个简短问题。如果没有回答，在应用设置中检查账户与提供商。\n\n   ![Windows 上的 OpenCode Desktop，模型选择器在消息框下方。](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## 练习选择文件夹\n\n找到 OpenCode Desktop 的添加项目。依次进入 Documents 和 first-vibe，点击 Select Folder。窗口若只列文件夹，看不到 notes.txt 属正常现象。确认后在应用内核对项目名称。\n\n![在 OpenCode 窗口开始添加项目。](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\n模拟故意从上一级目录开始。尝试三个名称，哪一个只让助手看到练习范围？\n\n~~~vh-figure\nworkspace\n~~~\n\n没有模型时，手动打开 notes.txt，读第二行，只改标题并比较前后版本。下一课无需模型也能运行应用。\n\n## 两项独立检查\n\n先发“只回复就绪”。接着只提供文件名，不粘贴内容，发送以下请求。\n\n> 仅读取当前文件夹中的 notes.txt。说出我写的第二项任务。不要修改文件。如果找不到，请说明查找的位置。\n\n在示例两项任务那一行找到第二项。第三课修改过它。请用**已保存的版本**核对回答。答案过旧时检查目录、文件名和是否保存。没有回答时检查连接。无模型也可练习写请求，但不能据此确认助手执行过。\n\n## 一次可撤销的修改\n\n将 notes.txt 备份到其他文件夹。请求“只把我的任务改为今天的任务。先说明要改哪一行。”阅读建议，只批准这次修改。从磁盘重新打开文件，核对新标题和两项原任务。\n\n   ![OpenCode 终端显示对话中的读取记录，底部为所选模型。](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## 做完项目后\n\n把这项练习留到[第五课](/learning/first-project)结束时。让助手定位显示已完成任务的部分。提出更清楚的标签，查看差异，再测试添加和完成任务。\n\n## 进入下一步前\n\n再更改一次第二项任务。聊天仍给旧答案时发送新文本。接下来进入独立项目，不要移动 first-vibe 中的文件。"
+            "fa": "# کار با اپ‌های کدنویسی\n\n**اولین ارتباط با دستیار**\n\nاگر OpenCode آماده است، همان را تا پایان کارگاه نگه دار. با گزینهٔ باز کردن پوشه، first-vibe را انتخاب کن. اگر ابزار یا حساب آماده نیست، متن تمرین را در چت در دسترس خودت بفرست و فقط محتوای آزمایشی یادداشت را به آن بده. نیازی به فرستادن کل Documents نیست.\n\nدر این درس یک پوشه را به دستیار نشان می‌دهی و بررسی می‌کنی که همان یادداشت درس سوم را می‌خواند. هنوز برنامه‌ای نساخته‌ایم. اگر از اینجا شروع کرده‌ای، ابتدا [پوشه و یادداشت تمرین](/learning/files-and-projects) را بساز.\n\n## از کجا شروع کنم؟\n\nدر بخش برنامه‌های وایب‌هاب، OpenCode را پیدا کن و [راهنمای راه‌اندازی](/learning/opencode?view=reference) را ببین. اگر با مدل در دسترس خودت می‌توانی پیام بفرستی، برای این تمرین لازم نیست مدل تازه‌ای وصل کنی. تنظیم درگاه جداگانه را در درس ۱۵ بررسی می‌کنیم.\n\n1. **پروژه را باز کنید.** پوشهٔ تمرینی را انتخاب کنید و مطمئن شوید دستیار همان فایل‌هایی را می‌بیند که انتظار دارید.\n2. **اتصال را بررسی کنید.** یک مدل در دسترس انتخاب کنید و یک سؤال کوتاه بپرسید. اگر پاسخ نیامد، حساب و ارائه‌دهنده را در تنظیمات خود اپ بررسی کنید.\n\n   ![OpenCode Desktop در ویندوز. انتخاب‌گر مدل زیر کادر ارسال پیام است.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## انتخاب پوشه را یک بار تمرین کن\n\nدر OpenCode Desktop گزینهٔ افزودن پروژه را پیدا کن. در پنجرهٔ انتخاب پوشه وارد Documents و سپس first-vibe شو و Select Folder را بزن. اگر این پنجره فقط پوشه‌ها را نشان می‌دهد، ندیدن notes.txt طبیعی است. بعد از تأیید، نام پروژه را در خود برنامه بخوان.\n\n![در این نمونه، افزودن پروژه از پنجرهٔ OpenCode آغاز می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\nدر شکل زیر عمداً ابتدا پوشهٔ بالاتر انتخاب شده است. روی سه نام بزن و ببین کدام انتخاب تنها همان فضای تمرین را در اختیار دستیار می‌گذارد.\n\n~~~vh-figure\nworkspace\n~~~\n\nاگر مدل در دسترس نداری، همین مسیر را دستی انجام بده. notes.txt را باز کن، خط دوم را بخوان، سپس فقط عنوان را عوض کن و نتیجه را با نسخهٔ قبلی مقایسه کن. در درس بعد می‌توانی یک برنامهٔ واقعی را بدون اتصال مدل اجرا کنی.\n\n## دو بررسی جداگانه\n\nابتدا بنویس «فقط بنویس آماده». بعد با استفاده از نام فایل، بدون فرستادن محتوای آن، این درخواست را بده.\n\n> فقط notes.txt را در پوشهٔ فعلی بخوان. نام دومین کاری را که داخل آن نوشته‌ام بگو. هیچ فایلی را تغییر نده. اگر فایل را نمی‌بینی بگو کجا را جست‌وجو کردی.\n\nاگر یادداشت نمونه را نوشته‌ای، دنبال نام کار دوم در سطر «دو کار نمونه» بگرد. در درس سوم نام کار دوم را تغییر دادی. پاسخ را با **نسخهٔ ذخیره‌شده** مقایسه کن. اگر پاسخ قدیمی بود، اول پوشه، نام فایل و ذخیره‌شدن تغییر را بررسی کن. اگر مدل اصلاً جواب نداد، اتصال را بررسی کن. بدون دسترسی به یک مدل هم می‌توانی درخواست را تمرین کنی، ولی اجرای دستیار را تأییدشده حساب نکن.\n\n## یک تغییر کوچک و قابل بازگشت\n\nاز notes.txt در پوشه‌ای دیگر کپی بگیر. بخواه «فقط عنوان کارهای من را به کارهای امروز تغییر بده. اول توضیح بده کدام خط عوض می‌شود.» تغییر پیشنهادی را بخوان، سپس فقط ویرایش همین فایل را بپذیر. فایل را از روی دیسک باز کن. عنوان باید تغییر کرده باشد و دو کار قبلی باقی مانده باشند.\n\n   ![نمای ترمینالی OpenCode برای یک کار پروژه. خواندن فایل‌ها در گفت‌وگو و مدل انتخاب‌شده پایین صفحه دیده می‌شود.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## بعد از ساخت پروژه\n\nاین تمرین را برای پایان [درس پنجم](/learning/first-project) نگه دار. بخواه دستیار بخشی را که کار انجام‌شده را نشان می‌دهد پیدا کند. یک برچسب روشن‌تر پیشنهاد بده، تفاوت فایل‌ها را ببین و دوباره افزودن و انجام‌دادن کار را امتحان کن.\n\n## در گفت‌وگوی بعدی چه چیزی را باید به ایجنت بگویم؟\n\nفرض کن رنگ عنوان را عوض کردی. فردا گفت‌وگوی تازه‌ای باز می‌کنی. سه چیز ارزش نگهداری دارند و هر کدام به یک سؤال جواب می‌دهد.\n\n- **حافظه (Memory)** یعنی زمینه‌ای که ابزار ممکن است برای گفتگوهای بعد نگه دارد. مثلاً «من تازه‌کارم و توضیح کوتاه فارسی را ترجیح می‌دهم». دسترسی و ماندگاری حافظه به ابزار و تنظیمات بستگی دارد. اگر حافظه نداری، همین جمله را اول چت بنویس. کلید و اطلاعات خصوصی را وارد نکن.\n- **فایل راهنمای ایجنت (AGENTS.md)** می‌گوید در این پروژه چطور کار کند. مثلاً «قبل از ویرایش سبک‌ها فایل هدف را بگو و پس از تغییر، ظاهر صفحه را در عرض کم بررسی کن». در ابزار سازگار، قواعد تکرارشونده را در این فایل در ریشهٔ پروژه بگذار. این فایل مجوز اجرا نمی‌دهد.\n- **فهرست تصمیم‌ها (DECISIONS.md)** می‌گوید چه انتخابی کردیم و چرا. این نام یک قرارداد تیمی است. برای هر تصمیم تاریخ، وضعیت، انتخاب، دلیل و زمان بازنگری را بنویس. نمونهٔ فرضی «۱۴۰۵/۰۱/۱۵ — پذیرفته — عنوان سرمه‌ای بماند، چون روی زمینهٔ روشن خواناتر است. اگر زمینه تغییر کرد، دوباره بررسی شود». اگر نظر تیم عوض شد، تصمیم قبلی را با ارجاع به تصمیم جدید جایگزین‌شده علامت بزن.\n\nدر چت تازه فرض نکن ایجنت همهٔ این‌ها را دیده است. با این درخواست شروع کن.\n\n> فعلاً چیزی تغییر نده. اول بگو برای خواندن AGENTS.md و DECISIONS.md چه دسترسی لازم داری و منتظر اجازه بمان. اگر به فایل‌ها دسترسی نداری متن کوتاهشان را از من بخواه. سپس قاعدهٔ کار و دلیل انتخاب رنگ را جدا با ذکر منبع بگو. اگر با درخواست امروزم تناقض دارند، قبل از اقدام از من سؤال کن.\n\nحالا فرض کن می‌خواهی فقط در همین تمرین رنگ قرمز را امتحان کنی. این درخواست را در همان گفتگو محدود به یک آزمایش کن. تا وقتی تیم انتخاب تازه را نپذیرفته، تصمیم قبلی را تغییر نده.\n\n## پیش از رفتن به مرحلهٔ بعد\n\nیک بار نام دومین کار را در فایل تغییر بده. اگر چت پاسخ قدیمی داد، نسخهٔ تازهٔ متن را برایش بفرست. حالا به سراغ پروژه‌ای جدا می‌روی. هیچ فایلی از first-vibe را جابه‌جا نکن.\n",
+            "en": "# Working with coding apps\n\n**First contact with the assistant**\n\nIf OpenCode is ready, keep using it through the workshop. Open first-vibe using the folder picker. Otherwise paste only the practice note into an available chat. You never need to send your entire Documents folder.\n\nShow the assistant a folder and verify that it reads the note from lesson three. We have not built an app yet. If starting here, create the [practice folder and note](/learning/files-and-projects) first.\n\n## Where to start\n\nFind OpenCode in VibeHub and read the [setup guide](/learning/opencode?view=reference). If your current model responds, keep it. Lesson 15 covers configuring a separate gateway.\n\n1. **Open the project.** Choose the practice folder. Confirm the assistant sees the expected files.\n2. **Check connectivity.** Select an available model and ask a short question. If it does not respond, check the account and provider in the app settings.\n\n   ![OpenCode Desktop on Windows. The model picker is below the message box.](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## Practice selecting the folder\n\nFind Add project in OpenCode Desktop. Navigate to Documents, then first-vibe, and press Select Folder. A folders-only dialog will not show notes.txt. After confirming, read the project name inside the app.\n\n![Start adding a project from the OpenCode window.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\nThe simulation starts one level too high. Try all three names. Which one gives the assistant only the intended workspace?\n\n~~~vh-figure\nworkspace\n~~~\n\nWithout a model, open notes.txt manually, read line two, change only the title and compare versions. Next lesson you can run a real app without a model.\n\n## Two separate checks\n\nFirst ask “Reply with just Ready”. Then name the file without pasting its contents and send this request.\n\n> Read only notes.txt in this folder. Name the second task I wrote. Change no files. If you cannot find it, tell me where you looked.\n\nLook for the second task on the sample’s two-task line. You changed it in lesson three. Compare the reply with the **saved copy**. For an outdated answer check the folder, filename and save status. For no reply check connectivity. You can rehearse the request without a model, but cannot confirm the assistant ran.\n\n## One reversible edit\n\nBack up notes.txt in another folder. Ask “Change only My tasks to Today’s tasks. Explain which line will change first.” Review the proposal and approve only this edit. Reopen the disk file and verify the new title and both unchanged tasks.\n\n   ![OpenCode terminal showing file reads in chat and the selected model at the bottom.](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## After building the project\n\nSave this exercise for the end of [lesson five](/learning/first-project). Ask the assistant to locate the completed-task display. Suggest a clearer label, review the diff and retest adding and completing a task.\n\n## What should the agent know next time?\n\nImagine opening a fresh chat tomorrow after changing the title color. Three kinds of information answer different questions.\n\n- **Memory** is context a tool may retain across chats. For example, “I am a beginner and prefer short explanations.” Availability and retention depend on the tool and settings. If unavailable, repeat the preference in the new chat. Keep secrets and personal data out.\n- **AGENTS.md** describes how to work in this project. For example, “Name the target stylesheet before editing and check the narrow layout afterwards.” With a compatible tool, put recurring rules in this file at the project root. It does not grant permission.\n- **DECISIONS.md** records what the team chose and why. The filename is a team convention. Log the date, status, choice, reason and review trigger. Example: “2026-04-04 — Accepted — Keep navy headings for readability on light backgrounds. Review if the background changes.” When replacing a decision, mark the old entry superseded and link to the new one.\n\nDo not assume the agent has seen these files in a new chat. Try this request.\n\n> Make no changes. Tell me what access you need to read AGENTS.md and DECISIONS.md and wait for permission. If unavailable, ask me for short excerpts. Then cite the source of the working rule and the color decision separately. If they conflict with today's request, ask me before acting.\n\nSuppose you want to try red just for this exercise. Say so in the current chat. Keep the existing decision until the team accepts a replacement.\n\n## Before moving on\n\nChange the second task again. If chat repeats the old answer, send the updated text. Your next project is separate. Leave all first-vibe files in place.",
+            "zh": "# 使用编程应用\n\n**首次使用助手**\n\n如果 OpenCode 已经就绪，整个工作坊都可以用它。通过文件夹选择器打开 first-vibe。若没有工具或账户，只把练习笔记粘贴到可用的聊天中。不必发送整个 Documents。\n\n给助手指定文件夹，确认读取的是第三课的笔记。我们还没做应用。如果从这里开始，先建立[练习文件夹与笔记](/learning/files-and-projects)。\n\n## 从哪里开始\n\n在 VibeHub 找到 OpenCode 并阅读[设置指南](/learning/opencode?view=reference)。现有模型可以正常回复就继续使用。第 15 课会讲单独配置网关。\n\n1. **打开项目。** 选择练习文件夹，确认助手看到预期文件。\n2. **检查连接。** 选一个可用模型问个简短问题。如果没有回答，在应用设置中检查账户与提供商。\n\n   ![Windows 上的 OpenCode Desktop，模型选择器在消息框下方。](../../../../apps/desktop/public/tutorials/screenshots/opencode-desktop.webp)\n\n\n~~~vh-sketch\n3\n~~~\n\n## 练习选择文件夹\n\n找到 OpenCode Desktop 的添加项目。依次进入 Documents 和 first-vibe，点击 Select Folder。窗口若只列文件夹，看不到 notes.txt 属正常现象。确认后在应用内核对项目名称。\n\n![在 OpenCode 窗口开始添加项目。](../../../../apps/desktop/public/tutorials/screenshots/opencode-workshop-add-project.webp)\n\n模拟故意从上一级目录开始。尝试三个名称，哪一个只让助手看到练习范围？\n\n~~~vh-figure\nworkspace\n~~~\n\n没有模型时，手动打开 notes.txt，读第二行，只改标题并比较前后版本。下一课无需模型也能运行应用。\n\n## 两项独立检查\n\n先发“只回复就绪”。接着只提供文件名，不粘贴内容，发送以下请求。\n\n> 仅读取当前文件夹中的 notes.txt。说出我写的第二项任务。不要修改文件。如果找不到，请说明查找的位置。\n\n在示例两项任务那一行找到第二项。第三课修改过它。请用**已保存的版本**核对回答。答案过旧时检查目录、文件名和是否保存。没有回答时检查连接。无模型也可练习写请求，但不能据此确认助手执行过。\n\n## 一次可撤销的修改\n\n将 notes.txt 备份到其他文件夹。请求“只把我的任务改为今天的任务。先说明要改哪一行。”阅读建议，只批准这次修改。从磁盘重新打开文件，核对新标题和两项原任务。\n\n   ![OpenCode 终端显示对话中的读取记录，底部为所选模型。](../../../../apps/desktop/public/tutorials/screenshots/opencode-workspace.webp)\n\n## 做完项目后\n\n把这项练习留到[第五课](/learning/first-project)结束时。让助手定位显示已完成任务的部分。提出更清楚的标签，查看差异，再测试添加和完成任务。\n\n## 新对话中应该告诉智能体什么？\n\n假设你今天改了标题颜色，明天要开新对话。下面三种信息分别回答不同的问题。\n\n- **记忆（Memory）** 是工具可能跨对话保留的背景信息。例如“我是初学者，喜欢简短说明”。能否保留以及保留多久取决于工具和设置。没有记忆功能时，在新对话开头重述偏好。不要保存密钥或隐私信息。\n- **AGENTS.md** 说明在这个项目中应怎样工作。例如“编辑前说明目标样式文件，修改后检查窄屏布局”。工具支持时，把反复使用的规则写进项目根目录的这个文件。它不代表操作授权。\n- **DECISIONS.md** 记录团队选了什么以及原因。文件名由团队约定。每项写明日期、状态、选择、理由和复审条件。例如“2026-04-04 — 已采纳 — 保留深蓝色标题，因为浅色背景上更易读。背景变化时复审”。决定改变时，将旧条目标为已替代并链接到新条目。\n\n开启新对话时，不要假定智能体已经看过这些文件。试着这样提问。\n\n> 暂时不要修改。先说明读取 AGENTS.md 和 DECISIONS.md 需要哪些权限，等我同意。若无法读取，请我提供简短摘录。然后分别说明工作规则和选色理由并注明来源。如果与今天的请求冲突，先问我再行动。\n\n假设只想在这次练习中试用红色，就在当前对话里说明仅做一次实验。团队接受新方案前，保留原来的决定。\n\n## 进入下一步前\n\n再更改一次第二项任务。聊天仍给旧答案时发送新文本。接下来进入独立项目，不要移动 first-vibe 中的文件。"
           }
         },
         {
@@ -166,9 +197,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "یک راهنمای سبک برای دو فرم فارسی بنویسیم. فونت، فاصله، رنگ و دکمهٔ مشترک تعیین کنیم. حالت خالی، انتظار، خطا و موفقیت را روی هر دو فرم نشان بده. اگر پیوست ممکن نیست، از توصیف متنی من استفاده کن.",
-                "en": "Write a style guide for two Persian forms with shared fonts, spacing, colors and buttons. Show empty, waiting, error and success states for both. Use my description if attachments are unavailable.",
-                "zh": "为两个波斯语表单编写样式指南，统一字体、间距、颜色和按钮。分别展示空白、等待、错误和成功状态。无法附加文件时用我的文字描述。"
+                "fa": "برای دو فرم فارسی فونت، فاصله، رنگ و دکمهٔ مشترک تعریف کنیم. فقط یک حالت فرم اول را نشان بده. بگذار مشکل فرم دوم را در عرض کم پیدا کنم. سپس حالت‌های خالی، انتظار، خطا و موفقیت را یکی‌یکی در هر دو فرم بررسی کنیم. توصیف متنی کافی است.",
+                "en": "Define shared fonts, spacing, colors and buttons for two Persian forms. Show one state of the first form. Let me spot the issue on the second at narrow width. Then check empty, loading, error and success states one at a time on both. Text descriptions suffice.",
+                "zh": "为两个波斯语表单统一字体、间距、颜色和按钮。先演示第一个表单的一种状态，让我找出第二个表单在窄屏上的问题。再逐一检查两个表单的空白、加载、错误和成功状态。文字描述即可。"
               }
             }
           ],
@@ -235,9 +266,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "برای یک پوشهٔ تمرینی یک AGENTS.md سه‌قاعده‌ای پیشنهاد بده. اگر فایل از قبل وجود دارد فقط تفاوت پیشنهادی را نشان بده. یک درخواست آزمایشی برای گفت‌وگوی تازه در OpenCode طراحی کن که با یکی از قوانین تعارض دارد. برای تغییرات واقعی یک پیام ثبت دقیق بساز.",
-                "en": "Suggest three rules for a practice AGENTS.md. If it exists, show only the proposed diff. Design a test request conflicting with one rule for a fresh OpenCode chat. Write a precise commit message for actual changes.",
-                "zh": "为练习目录的 AGENTS.md 建议三条规则。已有文件时只展示建议差异。设计一条与某规则冲突的请求，在新 OpenCode 对话中测试。为实际修改写准确的提交说明。"
+                "fa": "در مخزن محلی git-practice از من نتیجهٔ کوتاه git status و نام فایل تمرینی را جداگانه بپرس. اگر فایل نامرتبط آمادهٔ ثبت است توقف کن. فقط فایل انتخابی را با git add آماده کنیم. پیش از ثبت، git diff --cached و پیام پیشنهادی مرا بررسی کن. پس از ثبت محلی از من بخواه git log -1 --stat را با انتظارم مقایسه کنم. چیزی نفرست. تمرین اختیاری بعدی پیشنهاد یک قاعده برای AGENTS.md است.",
+                "en": "In the local git-practice repo ask separately for a short git status result and my chosen practice file. Stop if unrelated files are staged. Stage only that file with git add. Review git diff --cached and my proposed message before committing. After the local commit ask me to compare git log -1 --stat with my prediction. Do not push. Optionally propose a rule for AGENTS.md afterwards.",
+                "zh": "在本地 git-practice 仓库中，分别问我 git status 的简短结果和选中的练习文件。若已暂存无关文件就停下。用 git add 只暂存所选文件。提交前检查 git diff --cached 和我拟的提交说明。本地提交后让我对照预测检查 git log -1 --stat。不推送。可选练习是为 AGENTS.md 提出一条规则。"
               }
             }
           ],
@@ -322,9 +353,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "قرار دادن شرط برنده داخل دکمه را با تابع مستقل مقایسه کنیم. دو ورودی نمونه و خروجی مورد انتظار تعیین کنیم و وابستگی به ظاهر صفحه را بسنجیم.",
-                "en": "Compare putting the win condition in the button with using a separate function. Specify two sample inputs and expected outputs and assess dependence on appearance.",
-                "zh": "比较把获胜条件写在按钮内与使用独立函数。给出两组输入及预期输出，评估对界面外观的依赖。"
+                "fa": "شرط برد داخل دکمه را با تابع مستقل مقایسه کنیم. دو ورودی بده. فقط خروجی اول را نشان بده. پیش از اجرای رابط، پیش‌بینی من برای ورودی دوم و دلیلش را بخواه و صبر کن. سپس تابع را جدا بسنجیم.",
+                "en": "Compare a win condition in a button with a standalone function. Give two inputs and reveal only the first output. Before running the UI, wait for my second prediction and reasoning. Then test the function separately.",
+                "zh": "比较按钮内的获胜条件与独立函数。给两组输入，只展示第一组输出。运行界面前等我预测第二组结果并说明理由，再单独测试函数。"
               }
             }
           ],
@@ -345,9 +376,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "درخت کوتاه یک پروژهٔ پایتون را برای رابط، محاسبه و ذخیرهٔ امتیاز طراحی کنیم. یک بار مسیر محلی و یک بار مسیر وب را دنبال کنیم. برای منطق یک آزمون بدون پنجره پیشنهاد بده.",
-                "en": "Design a small Python project tree for UI, calculations and score storage. Trace both local and web paths. Suggest a test of the logic without a window.",
-                "zh": "设计小型 Python 项目目录，区分界面、计算和分数存储。分别追踪本地和网页路径。建议一个无需窗口的逻辑测试。"
+                "fa": "درخت کوتاه یک پروژهٔ پایتون را برای رابط، محاسبه و ذخیرهٔ امتیاز طراحی کنیم. یک بار مسیر محلی و یک بار مسیر وب را دنبال کنیم. برای منطق یک آزمون بدون پنجره پیشنهاد بده. اول بپرس داده را کجای درخت ذخیره می‌کنم. یک امتیاز نمونه ثبت کنیم، برنامه را ببندیم و پس از بازکردن دوباره مقدار را مقایسه کنیم.",
+                "en": "Design a small Python project tree for UI, calculations and score storage. Trace both local and web paths. Suggest a test of the logic without a window. First ask where I would persist data in the tree. Save a sample score, close and reopen the app, then compare the value.",
+                "zh": "设计小型 Python 项目目录，区分界面、计算和分数存储。分别追踪本地和网页路径。建议一个无需窗口的逻辑测试。 先问我会在目录树中的哪里保存数据。保存一个示例分数，关闭并重新打开应用后核对分数。"
               }
             }
           ],
@@ -391,16 +422,47 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "برای OpenCode فقط برنامهٔ تقسیم کار بین رابط، منطق و آزمون را طراحی کن. یک فایل مشترک مشخص کن و بپرس چه کسی تصمیم نهایی را می‌گیرد. سپس یک PR فرضی با تغییر نام فیلد را بررسی کنیم. هیچ شاخه‌ای منتشر یا ادغام نشود.",
-                "en": "Plan only the division of UI, logic and test work in OpenCode. Identify a shared file and ask who has final say. Review a mock PR renaming a field. Do not publish or merge branches.",
-                "zh": "仅规划 OpenCode 中界面、逻辑和测试的分工。指定一个共享文件，询问谁最终决定。审查重命名字段的模拟 PR。禁止发布或合并分支。"
+                "fa": "تیم، تغییرها را روی develop با هم می‌آزماید و main را آمادهٔ انتشار نگه می‌دارد. دکمهٔ حذف روی feature/remove-item است. قبل از راهنمایی مبدأ و مقصد PR اول و دلیلم را بپرس و صبر کن. سپس بگو حذف کالای ۲۰ تومانی از جمع ۵۰ تومانی، جمع را تغییر نداده. بپرس چرا نباید به main برویم، چه آزمونی لازم است و پس از رفع خطا مقصد PR بعدی چیست. یک تغییر نام فیلد مشترک را در diff فرضی بررسی کنیم. هیچ ادغام یا انتشار واقعی انجام نده.",
+                "en": "The team integrates on develop and keeps main ready for release. The delete button is on feature/remove-item. Before giving hints wait for my first PR source, base and reason. Then reveal that removing a $20 item leaves the $50 total unchanged. Ask why main must wait, which test is missing and where the release PR goes after the fix. Review a shared field rename in a mock diff. Do not merge or publish.",
+                "zh": "团队在 develop 上集成，保持 main 随时可发布。删除按钮在 feature/remove-item 上。给提示前等我说出首个 PR 的来源、目标和理由。再告诉我从 50 元中删除 20 元商品后总价未变。问我为什么不能合入 main、需要什么测试、修复后发布 PR 的目标是什么。用模拟差异审查共享字段改名。不实际合并或发布。"
+              }
+            },
+            {
+              "type": "scenario",
+              "text": {
+                "fa": "دکمهٔ حذف آماده است و باید کنار محاسبهٔ جمع آزمایش شود. در روش دوشاخه‌ای تیم، مقصد اولین درخواست ادغام کدام است؟",
+                "en": "The delete button is ready for integration with the total. Which base branch should the first pull request target in this team’s workflow?",
+                "zh": "删除按钮已准备好与总价功能一起测试。按这个团队的流程，第一个合并请求的目标分支是什么？"
+              },
+              "choices": [
+                {
+                  "fa": "main",
+                  "en": "main",
+                  "zh": "main"
+                },
+                {
+                  "fa": "develop",
+                  "en": "develop",
+                  "zh": "develop"
+                },
+                {
+                  "fa": "feature/remove-item",
+                  "en": "feature/remove-item",
+                  "zh": "feature/remove-item"
+                }
+              ],
+              "answer": 1,
+              "feedback": {
+                "fa": "شاخهٔ دکمه مبدأ است. ابتدا دو قابلیت را در develop با هم می‌سنجیم و پس از تأیید کل نسخه به main می‌رویم.",
+                "en": "The feature branch is the source. Test both changes together on develop before proposing the release to main.",
+                "zh": "功能分支是来源。先在 develop 上一起测试两项改动，整个版本通过后再向 main 提交合并请求。"
               }
             }
           ],
           "workshop": {
-            "fa": "**شاخهٔ تمرینی و شاخهٔ پروژه**\n\nفرمان‌های این درس را در مخزن تمرین Git اجرا کن. شاخه مثل نسخه‌ای جدا برای امتحان تغییر است. برای تمرین محلی لازم نیست چیزی در اینترنت منتشر کنی.\n\nزمان پیشنهادی: ۲۵ تا ۳۵ دقیقه، همراه تمرین\n\nدر پایان می‌توانی تغییرات دستیار را بررسی کنی، روی شاخه ثبت کنی و به GitHub بفرستی.\n\n## تغییر پیشنهادی را از نسخهٔ اصلی جدا کن\n\nدر درس ۸ از یک فایل یادداشت چند نسخه ساختی. شاخه یک نام برای مسیر ادامهٔ آن تاریخچه است. وقتی شاخهٔ تازه می‌سازی، از همان نقطه شروع می‌کنی. ثبت‌های بعدی روی شاخهٔ جدید می‌مانند تا دربارهٔ وارد کردنشان به شاخهٔ اصلی تصمیم بگیری.\n\nدر شکل هر حرف یک ثبت است. اگر خط سوم را در درس ۸ ثبت نکرده‌ای، شکل تو یک نقطه کمتر دارد. اصل موضوع، یک ثبت تازه روی شاخهٔ تمرین است.\n\n~~~vh-figure\nbranch\n~~~\n\nقبل از ادامه، در git-practice با `git branch --show-current` بررسی کن نام شاخه main باشد. اگر شاخهٔ تمرین را قبلاً ساخته‌ای، به جای ساخت مجدد، بعد از بررسی وضعیت پاک از `git switch practice/agent-note` استفاده کن.\n\n\n~~~vh-sketch\n16\n~~~\n\n## کار محلی با ایجنت\n\nبه پوشهٔ `git-practice` [درس ۸](/learning/git-first-commit) برگرد. این تمرین را در پوشهٔ بودجه انجام نده. با git log -1 مطمئن شو ثبت قبلی را می‌بینی. وضعیت اولیه را بخوان؛ تغییرهای قبلی را ابتدا بررسی و جداگانه ثبت کن تا با کار جدید مخلوط نشوند:\n\n```powershell\ngit status\n```\n\nشاخهٔ مستقل برای تمرین بساز:\n\n```powershell\ngit switch -c practice/agent-note\n```\n\nنام شاخهٔ فعلی باید practice/agent-note باشد:\n\n```powershell\ngit branch --show-current\n```\n\nیک خط توضیح به notes.txt اضافه کن، خودت یا با کمک دستیار. تغییرها را بخوان و فایل را در ویرایشگر بررسی کن؛ در پروژهٔ واقعی آزمون‌های مرتبط را نیز اجرا کن:\n\n```powershell\ngit diff\n```\n\n![PowerShell نام شاخهٔ تمرینی و تغییر یک‌خطی را پیش از وارد کردن به Stage نشان می‌دهد.](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\nفقط فایل بررسی‌شده را انتخاب کن:\n\n```powershell\ngit add notes.txt\n```\n\nدقیقاً محتوایی را ببین که قرار است ثبت شود:\n\n```powershell\ngit diff --staged\n```\n\nبا پیام مشخص ثبت کن:\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\nدرخواست آماده برای دستیار:\n\n> تغییر خواسته‌شده را انجام بده، دلیل تغییر و نتیجهٔ بررسی‌ها را بگو و diff را برای بازبینی آماده کن. فقط اگر درخواست کردم کامیت یا push کن.\n\nفایل `.gitignore` نام فایل‌های خارج از رهگیری، مانند `.env`، را مشخص می‌کند؛ فایل قبلاً ثبت‌شده را از مخزن یا تاریخچه حذف نمی‌کند. رمز و کلید را وارد کامیت نکن.\n\n## پایان تمرین محلی\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\nباید خط توضیح تازه را ببینی. اگر تفاوتی ندیدی، نام شاخهٔ جاری و آخرین کامیت را بررسی کن. همین‌جا می‌توانی تمرین را تمام کنی. بخش بعد فقط برای کسی است که می‌خواهد یک کپی آنلاین از همین یادداشت تمرینی بسازد. ارسال روی حساب واقعی برای رفتن به درس ۱۴ لازم نیست.\n\n## اختیاری · ارسال و همکاری در GitHub\n\nدر GitHub یک مخزن آزمایشی خالی با نام git-practice بساز؛ README یا فایل اولیه اضافه نکن. [راهنمای رسمی احراز هویت؛ بازکردن در مرورگر](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github) را دنبال کن؛ نام و ایمیل Git ورود به حساب نیستند.\n\nنشانی زیر را با نشانی مخزن خودت جایگزین کن؛ این فرمان مقصدی با نام origin اضافه می‌کند:\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\nپیش از ارسال، مقصد را بررسی کن:\n\n```powershell\ngit remote -v\n```\n\nشاخهٔ پایه را بفرست:\n\n```powershell\ngit push -u origin main\n```\n\nشاخهٔ تمرین را هم بفرست؛ گزینهٔ -u ارتباط شاخهٔ محلی با شاخهٔ راه دور را تنظیم می‌کند:\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch اطلاعات راه دور را دریافت می‌کند؛ pull دریافت را با ادغام در شاخهٔ فعلی همراه می‌کند؛ push کامیت‌های محلی را می‌فرستد. قبل از pull تغییرات محلی را بررسی کن؛ ادغام ممکن است تعارض ایجاد کند.\n\nدر GitHub یک Pull Request از practice/agent-note به main باز کن. diff را بخوان و پس از بررسی merge کن. [بازبینی کد](/learning/code-review) ادامهٔ اختیاری است.\n\nافزونهٔ GitHub در ابزار هوش مصنوعی فقط یک اتصال با مجوز حساب است؛ جای خود Git یا بررسی تغییرات را نمی‌گیرد.\n\n![بعد از ارسال شاخه، برای ساخت Pull Request روی Compare & pull request در GitHub بزن.](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![در نمونهٔ رسمی GitHub، زبانهٔ Files changed محل بررسی تغییرهای شاخه است.](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## وقتی اشتباه کردی\n\n- فایل اشتباهی stage شده: `git restore --staged notes.txt`؛ ویرایش فایل باقی می‌ماند.\n- تغییر محلی نامطلوب: اول diff را بخوان. `git restore notes.txt` تغییر ثبت‌نشدهٔ همان فایل را حذف می‌کند؛ فقط وقتی اجرا کن که آن تغییر را نمی‌خواهی.\n- کامیت منتشرشدهٔ اشتباه: `git revert HEAD` یک کامیت جبرانی می‌سازد؛ ابتدا مطمئن شو HEAD همان کامیت موردنظر است. برای خروج از ویرایشگر پیام کامیت باید پیام را ذخیره کنی و ویرایشگر را ببندی.\n- conflict: توقف کن، status و فایل‌های تعارض را بخوان و هر دو تغییر را بررسی کن؛ بدون فهم نتیجه «قبول همه» را انتخاب نکن. برای ادامه از بخش رفع مشکل منابع تکمیلی Git کمک بگیر.\n\n**[تمرین تکمیلی: منابع و تمرین‌های Git](/learning/git-practice-resources?category=git)**\n\n[بازگشت به اولین ثبت با Git](/learning/git-first-commit?category=git)\n\n## پیش از رفتن به مرحلهٔ بعد\n\nدر cards-lab دوباره git status بزن. برای جلسهٔ پنجم فقط در صورت داشتن تاریخچهٔ محلی از شاخه استفاده کن. اگر دادهٔ شخصی را دیدی، آن را به فهرست ثبت اضافه نکن.\n",
-            "en": "**Practice and project branches**\n\nRun these commands in your Git practice repository. A branch lets you try changes separately. Local practice requires no online publishing.\n\nAllow 25–35 minutes including practice.\n\nYou’ll review an assistant’s edits, commit them on a branch and send them to GitHub.\n\n## Keep proposed changes separate\n\nIn lesson 8 you made several versions of a note. A branch names a path through that history. A new branch starts at the same point. Further commits stay on it until you decide whether to merge them into the main branch.\n\nEach letter represents a commit. If you skipped committing line three in lesson 8, you’ll have one fewer dot. Look for a new commit on the practice branch.\n\n~~~vh-figure\nbranch\n~~~\n\nIn git-practice run `git branch --show-current` and check for main. If the practice branch exists, check that the working tree is clean and use `git switch practice/agent-note` instead of creating it again.\n\n\n~~~vh-sketch\n16\n~~~\n\n## Work locally with an agent\n\nReturn to `git-practice` from [lesson 8](/learning/git-first-commit). Avoid the budget folder. Check the last commit with git log -1. Inspect the initial status and review and commit prior edits separately to keep the new work distinct.\n\n```powershell\ngit status\n```\n\nCreate a separate practice branch.\n\n```powershell\ngit switch -c practice/agent-note\n```\n\nCheck that the current branch is practice/agent-note.\n\n```powershell\ngit branch --show-current\n```\n\nAdd one explanatory line to notes.txt yourself or with the assistant. Read the changes and inspect the file in your editor. In a real project run relevant tests too.\n\n```powershell\ngit diff\n```\n\n![PowerShell shows the practice branch and one-line change before staging.](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\nStage only the reviewed file.\n\n```powershell\ngit add notes.txt\n```\n\nInspect exactly what will be committed.\n\n```powershell\ngit diff --staged\n```\n\nCommit with a clear message.\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\nTry this prompt.\n\n> Make the requested change, explain why, report your checks and prepare the diff for review. Only commit or push if I ask.\n\n`.gitignore` lists files to leave untracked, such as `.env`. It cannot remove tracked files from the repository or its history. Keep passwords and keys out of commits.\n\n## Finish local practice\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\nLook for the new line. If you see no difference, check the current branch and latest commit. You can stop here. Continue only to make an online copy of the practice note. Lesson 14 requires no upload to a real account.\n\n## Optional · Share and collaborate on GitHub\n\nCreate an empty GitHub repository named git-practice without a README or starter files. Follow the [official authentication guide](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github). Your Git name and email alone cannot sign you in.\n\nReplace the URL below with your repository URL to add a remote named origin.\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\nCheck the destination before pushing.\n\n```powershell\ngit remote -v\n```\n\nPush the base branch.\n\n```powershell\ngit push -u origin main\n```\n\nPush the practice branch too. The -u option links the local branch to its upstream.\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch retrieves remote information. pull also integrates it into the current branch. push sends local commits. Review local edits before pulling because integration can cause conflicts.\n\nOpen a GitHub Pull Request from practice/agent-note to main. Read the diff and merge after review. Continue optionally with [code review](/learning/code-review).\n\nA GitHub extension in an AI tool connects through account permissions. You still need Git and a review of the changes.\n\n![Select Compare & pull request on GitHub after pushing the branch.](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![The official GitHub example shows branch changes under Files changed.](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## Recover from mistakes\n\n- Wrong file staged? `git restore --staged notes.txt` keeps your edits.\n- Unwanted local edits? Read the diff first. `git restore notes.txt` discards unstaged edits to that file. Use it only when you want to lose them.\n- Wrong published commit? Check that HEAD is the intended commit. `git revert HEAD` creates a compensating commit. Save the message and close the editor to finish.\n- Conflict? Stop and read status and the affected files. Review both changes before accepting anything in bulk. See troubleshooting in the extra Git resources.\n\n**[Extra Git resources and exercises](/learning/git-practice-resources?category=git)**\n\n[Back to your first Git commit](/learning/git-first-commit?category=git)\n\n## Before moving on\n\nRun git status again in cards-lab. In session five use a branch only if local history exists. Leave personal data unstaged.",
-            "zh": "**练习分支与项目分支**\n\n请在 Git 练习仓库中运行这些命令。分支让你可以单独尝试修改。本地练习无需发布到网上。\n\n建议用时 25–35 分钟，含练习。\n\n你将审查助手的修改，在分支上提交并推送到 GitHub。\n\n## 将建议的修改与主版本分开\n\n第 8 课中你保存了笔记的多个版本。分支为这段历史的延续路径命名。新分支从同一点出发，后续提交留在新分支上，由你决定是否合入主分支。\n\n图中每个字母代表一次提交。若第 8 课没提交第三行，你的图会少一个点。重点是练习分支上新增了一次提交。\n\n~~~vh-figure\nbranch\n~~~\n\n在 git-practice 中运行 `git branch --show-current`，确认当前为 main。若练习分支已存在，确认工作区干净后用 `git switch practice/agent-note` 切换，无需重建。\n\n\n~~~vh-sketch\n16\n~~~\n\n## 在本地与智能体协作\n\n回到[第 8 课](/learning/git-first-commit)的 `git-practice` 目录。不要在预算目录操作。用 git log -1 查看上次提交。检查初始状态，先审查并单独提交先前的修改，以免混在一起。\n\n```powershell\ngit status\n```\n\n创建独立的练习分支。\n\n```powershell\ngit switch -c practice/agent-note\n```\n\n确认当前分支为 practice/agent-note。\n\n```powershell\ngit branch --show-current\n```\n\n自己或请助手在 notes.txt 中添加一行说明。阅读差异并在编辑器中检查文件。实际项目中还要运行相关测试。\n\n```powershell\ngit diff\n```\n\n![PowerShell 显示暂存前的练习分支名和单行改动。](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\n只暂存审查过的文件。\n\n```powershell\ngit add notes.txt\n```\n\n查看即将提交的确切内容。\n\n```powershell\ngit diff --staged\n```\n\n用清晰的说明提交。\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\n试用这段提示词。\n\n> 按要求修改，解释原因，报告检查结果并准备差异供我审查。只有我明确要求时才提交或推送。\n\n在 `.gitignore` 中列出应忽略的未跟踪文件，如 `.env`。它无法从仓库或历史中移除已跟踪的文件。不要提交密码或密钥。\n\n## 完成本地练习\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\n应能看到新增的说明行。若无差异，检查当前分支和最新提交。可以到此结束。只有想在线备份练习笔记才需继续。第 14 课无需上传到真实账户。\n\n## 选修 · 在 GitHub 上分享与协作\n\n在 GitHub 创建名为 git-practice 的空仓库，别添加 README 或初始文件。参阅[官方身份验证指南](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github)。仅凭 Git 姓名和邮箱无法登录。\n\n将下面的网址换成你的仓库地址，添加名为 origin 的远程仓库。\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\n推送前核对目标。\n\n```powershell\ngit remote -v\n```\n\n推送基础分支。\n\n```powershell\ngit push -u origin main\n```\n\n再推送练习分支。-u 将本地分支与上游分支关联。\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch 获取远程信息，pull 还将其整合到当前分支，push 发送本地提交。整合可能引发冲突，pull 前先检查本地修改。\n\n在 GitHub 创建从 practice/agent-note 到 main 的拉取请求。阅读差异，审查后合并。可继续学习[代码审查](/learning/code-review)。\n\nAI 工具的 GitHub 扩展通过账户授权连接。仍需使用 Git 并审查修改。\n\n![推送分支后在 GitHub 点击 Compare & pull request 创建拉取请求。](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![GitHub 官方示例在 Files changed 标签中展示分支修改。](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## 处理错误\n\n- 暂存了错误文件？用 `git restore --staged notes.txt` 取消暂存并保留编辑。\n- 不需要本地改动？先看差异。`git restore notes.txt` 会丢弃该文件未暂存的修改，确定不要时才运行。\n- 已发布的提交有误？先确认 HEAD 就是目标提交。`git revert HEAD` 会创建反向提交。保存提交说明并关闭编辑器即可结束。\n- 遇到冲突？停下查看 status 和冲突文件。理解双方修改后再决定，避免盲目全部接受。参见 Git 补充资料中的排错部分。\n\n**[Git 补充资料与练习](/learning/git-practice-resources?category=git)**\n\n[返回首次 Git 提交](/learning/git-first-commit?category=git)\n\n## 进入下一步前\n\n在 cards-lab 再运行 git status。第五节仅在已有本地历史时使用分支。不要暂存个人数据。"
+            "fa": "**شاخهٔ تمرینی و شاخهٔ پروژه**\n\nفرمان‌های این درس را در مخزن تمرین Git اجرا کن. شاخه مثل نسخه‌ای جدا برای امتحان تغییر است. برای تمرین محلی لازم نیست چیزی در اینترنت منتشر کنی.\n\nزمان پیشنهادی: ۲۵ تا ۳۵ دقیقه، همراه تمرین\n\nدر پایان می‌توانی تغییرات دستیار را بررسی کنی، روی شاخه ثبت کنی و به GitHub بفرستی.\n\n## تغییر پیشنهادی را از نسخهٔ اصلی جدا کن\n\nدر درس ۸ از یک فایل یادداشت چند نسخه ساختی. شاخه یک نام برای مسیر ادامهٔ آن تاریخچه است. وقتی شاخهٔ تازه می‌سازی، از همان نقطه شروع می‌کنی. ثبت‌های بعدی روی شاخهٔ جدید می‌مانند تا دربارهٔ وارد کردنشان به شاخهٔ اصلی تصمیم بگیری.\n\nدر شکل هر حرف یک ثبت است. اگر خط سوم را در درس ۸ ثبت نکرده‌ای، شکل تو یک نقطه کمتر دارد. اصل موضوع، یک ثبت تازه روی شاخهٔ تمرین است.\n\n~~~vh-figure\nbranch\n~~~\n\nقبل از ادامه، در git-practice با `git branch --show-current` بررسی کن نام شاخه main باشد. اگر شاخهٔ تمرین را قبلاً ساخته‌ای، به جای ساخت مجدد، بعد از بررسی وضعیت پاک از `git switch practice/agent-note` استفاده کن.\n\n\n~~~vh-sketch\n16\n~~~\n\n## کار محلی با ایجنت\n\nبه پوشهٔ `git-practice` [درس ۸](/learning/git-first-commit) برگرد. این تمرین را در پوشهٔ بودجه انجام نده. با git log -1 مطمئن شو ثبت قبلی را می‌بینی. وضعیت اولیه را بخوان؛ تغییرهای قبلی را ابتدا بررسی و جداگانه ثبت کن تا با کار جدید مخلوط نشوند:\n\n```powershell\ngit status\n```\n\nشاخهٔ مستقل برای تمرین بساز:\n\n```powershell\ngit switch -c practice/agent-note\n```\n\nنام شاخهٔ فعلی باید practice/agent-note باشد:\n\n```powershell\ngit branch --show-current\n```\n\nیک خط توضیح به notes.txt اضافه کن، خودت یا با کمک دستیار. تغییرها را بخوان و فایل را در ویرایشگر بررسی کن؛ در پروژهٔ واقعی آزمون‌های مرتبط را نیز اجرا کن:\n\n```powershell\ngit diff\n```\n\n![PowerShell نام شاخهٔ تمرینی و تغییر یک‌خطی را پیش از وارد کردن به Stage نشان می‌دهد.](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\nفقط فایل بررسی‌شده را انتخاب کن:\n\n```powershell\ngit add notes.txt\n```\n\nدقیقاً محتوایی را ببین که قرار است ثبت شود:\n\n```powershell\ngit diff --staged\n```\n\nبا پیام مشخص ثبت کن:\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\nدرخواست آماده برای دستیار:\n\n> تغییر خواسته‌شده را انجام بده، دلیل تغییر و نتیجهٔ بررسی‌ها را بگو و diff را برای بازبینی آماده کن. فقط اگر درخواست کردم کامیت یا push کن.\n\nفایل `.gitignore` نام فایل‌های خارج از رهگیری، مانند `.env`، را مشخص می‌کند؛ فایل قبلاً ثبت‌شده را از مخزن یا تاریخچه حذف نمی‌کند. رمز و کلید را وارد کامیت نکن.\n\n## پایان تمرین محلی\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\nباید خط توضیح تازه را ببینی. اگر تفاوتی ندیدی، نام شاخهٔ جاری و آخرین کامیت را بررسی کن. همین‌جا می‌توانی تمرین را تمام کنی. بخش بعد فقط برای کسی است که می‌خواهد یک کپی آنلاین از همین یادداشت تمرینی بسازد. ارسال روی حساب واقعی برای رفتن به درس ۱۴ لازم نیست.\n\n## اختیاری · ارسال و همکاری در GitHub\n\nدر GitHub یک مخزن آزمایشی خالی با نام git-practice بساز؛ README یا فایل اولیه اضافه نکن. [راهنمای رسمی احراز هویت؛ بازکردن در مرورگر](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github) را دنبال کن؛ نام و ایمیل Git ورود به حساب نیستند.\n\nنشانی زیر را با نشانی مخزن خودت جایگزین کن؛ این فرمان مقصدی با نام origin اضافه می‌کند:\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\nپیش از ارسال، مقصد را بررسی کن:\n\n```powershell\ngit remote -v\n```\n\nشاخهٔ پایه را بفرست:\n\n```powershell\ngit push -u origin main\n```\n\nشاخهٔ تمرین را هم بفرست؛ گزینهٔ -u ارتباط شاخهٔ محلی با شاخهٔ راه دور را تنظیم می‌کند:\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch اطلاعات راه دور را دریافت می‌کند؛ pull دریافت را با ادغام در شاخهٔ فعلی همراه می‌کند؛ push کامیت‌های محلی را می‌فرستد. قبل از pull تغییرات محلی را بررسی کن؛ ادغام ممکن است تعارض ایجاد کند.\n\nدر GitHub یک Pull Request از practice/agent-note به main باز کن. diff را بخوان و پس از بررسی merge کن. [بازبینی کد](/learning/code-review) ادامهٔ اختیاری است.\n\nافزونهٔ GitHub در ابزار هوش مصنوعی فقط یک اتصال با مجوز حساب است؛ جای خود Git یا بررسی تغییرات را نمی‌گیرد.\n\n![بعد از ارسال شاخه، برای ساخت Pull Request روی Compare & pull request در GitHub بزن.](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![در نمونهٔ رسمی GitHub، زبانهٔ Files changed محل بررسی تغییرهای شاخه است.](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## چرا بعضی تیم‌ها دو شاخهٔ اصلی دارند؟\n\nدر تمرین بالا تنها روی یک یادداشت کار کردی و تغییر را مستقیم برای `main` فرستادی. حالا فرض کن دو نفر روی برنامهٔ فهرست خرید کار می‌کنید. تو دکمهٔ حذف را می‌سازی و هم‌تیمی‌ات جمع قیمت‌ها را. اگر هر دو تغییر جداگانه درست باشند ولی بعد از حذف یک کالا جمع قیمت‌ها عوض نشود، کجا باید مشکل را پیدا کنید؟\n\nتیم شما توافق کرده `main` را آمادهٔ انتشار نگه دارد. در `develop` تغییرها را کنار هم امتحان می‌کنید. این نقش‌ها را تیم تعیین می‌کند. Git به اسم شاخه‌ها رفتار ویژه‌ای نمی‌دهد و برای پروژهٔ کوچک همان روش تمرین قبلی کافی است.\n\n1. از آخرین وضعیت `develop` شاخهٔ کوتاه‌مدت `feature/remove-item` را بساز. فقط تغییر دکمهٔ حذف را در آن ثبت کن.\n2. در درخواست ادغام، شاخهٔ مبدأ (Compare) را `feature/remove-item` و مقصد (Base) را `develop` بگذار. پس از بازبینی و ادغام هر دو تغییر، یک قلم ۲۰ تومانی را از خرید ۵۰ تومانی حذف کن. جمع باید ۳۰ تومان شود.\n3. اگر جمع هنوز ۵۰ است، اصلاح را روی شاخه‌ای از `develop` انجام بده و دوباره آزمایش کن. وقتی همهٔ تغییرهای این نسخه آماده شدند، یک درخواست ادغام از `develop` به `main` باز کن. انتشار نسخه طبق روال تیم انجام می‌شود.\n\n```text\nfeature/remove-item -> develop -> main\n```\n\nقبل از شروع هر کار از تیم بپرس «شاخه را از کجا بسازم و تغییر را برای کدام شاخه بفرستم؟» برای این مثال نیازی به ساختن شاخهٔ تازه در مخزن تمرین نداری.\n\n## وقتی اشتباه کردی\n\n- فایل اشتباهی stage شده: `git restore --staged notes.txt`؛ ویرایش فایل باقی می‌ماند.\n- تغییر محلی نامطلوب: اول diff را بخوان. `git restore notes.txt` تغییر ثبت‌نشدهٔ همان فایل را حذف می‌کند؛ فقط وقتی اجرا کن که آن تغییر را نمی‌خواهی.\n- کامیت منتشرشدهٔ اشتباه: `git revert HEAD` یک کامیت جبرانی می‌سازد؛ ابتدا مطمئن شو HEAD همان کامیت موردنظر است. برای خروج از ویرایشگر پیام کامیت باید پیام را ذخیره کنی و ویرایشگر را ببندی.\n- conflict: توقف کن، status و فایل‌های تعارض را بخوان و هر دو تغییر را بررسی کن؛ بدون فهم نتیجه «قبول همه» را انتخاب نکن. برای ادامه از بخش رفع مشکل منابع تکمیلی Git کمک بگیر.\n\n**[تمرین تکمیلی: منابع و تمرین‌های Git](/learning/git-practice-resources?category=git)**\n\n[بازگشت به اولین ثبت با Git](/learning/git-first-commit?category=git)\n\n## پیش از رفتن به مرحلهٔ بعد\n\nدر cards-lab دوباره git status بزن. برای جلسهٔ پنجم فقط در صورت داشتن تاریخچهٔ محلی از شاخه استفاده کن. اگر دادهٔ شخصی را دیدی، آن را به فهرست ثبت اضافه نکن.\n",
+            "en": "**Practice and project branches**\n\nRun these commands in your Git practice repository. A branch lets you try changes separately. Local practice requires no online publishing.\n\nAllow 25–35 minutes including practice.\n\nYou’ll review an assistant’s edits, commit them on a branch and send them to GitHub.\n\n## Keep proposed changes separate\n\nIn lesson 8 you made several versions of a note. A branch names a path through that history. A new branch starts at the same point. Further commits stay on it until you decide whether to merge them into the main branch.\n\nEach letter represents a commit. If you skipped committing line three in lesson 8, you’ll have one fewer dot. Look for a new commit on the practice branch.\n\n~~~vh-figure\nbranch\n~~~\n\nIn git-practice run `git branch --show-current` and check for main. If the practice branch exists, check that the working tree is clean and use `git switch practice/agent-note` instead of creating it again.\n\n\n~~~vh-sketch\n16\n~~~\n\n## Work locally with an agent\n\nReturn to `git-practice` from [lesson 8](/learning/git-first-commit). Avoid the budget folder. Check the last commit with git log -1. Inspect the initial status and review and commit prior edits separately to keep the new work distinct.\n\n```powershell\ngit status\n```\n\nCreate a separate practice branch.\n\n```powershell\ngit switch -c practice/agent-note\n```\n\nCheck that the current branch is practice/agent-note.\n\n```powershell\ngit branch --show-current\n```\n\nAdd one explanatory line to notes.txt yourself or with the assistant. Read the changes and inspect the file in your editor. In a real project run relevant tests too.\n\n```powershell\ngit diff\n```\n\n![PowerShell shows the practice branch and one-line change before staging.](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\nStage only the reviewed file.\n\n```powershell\ngit add notes.txt\n```\n\nInspect exactly what will be committed.\n\n```powershell\ngit diff --staged\n```\n\nCommit with a clear message.\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\nTry this prompt.\n\n> Make the requested change, explain why, report your checks and prepare the diff for review. Only commit or push if I ask.\n\n`.gitignore` lists files to leave untracked, such as `.env`. It cannot remove tracked files from the repository or its history. Keep passwords and keys out of commits.\n\n## Finish local practice\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\nLook for the new line. If you see no difference, check the current branch and latest commit. You can stop here. Continue only to make an online copy of the practice note. Lesson 14 requires no upload to a real account.\n\n## Optional · Share and collaborate on GitHub\n\nCreate an empty GitHub repository named git-practice without a README or starter files. Follow the [official authentication guide](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github). Your Git name and email alone cannot sign you in.\n\nReplace the URL below with your repository URL to add a remote named origin.\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\nCheck the destination before pushing.\n\n```powershell\ngit remote -v\n```\n\nPush the base branch.\n\n```powershell\ngit push -u origin main\n```\n\nPush the practice branch too. The -u option links the local branch to its upstream.\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch retrieves remote information. pull also integrates it into the current branch. push sends local commits. Review local edits before pulling because integration can cause conflicts.\n\nOpen a GitHub Pull Request from practice/agent-note to main. Read the diff and merge after review. Continue optionally with [code review](/learning/code-review).\n\nA GitHub extension in an AI tool connects through account permissions. You still need Git and a review of the changes.\n\n![Select Compare & pull request on GitHub after pushing the branch.](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![The official GitHub example shows branch changes under Files changed.](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## Why do some teams keep two long-lived branches?\n\nIn the exercise above you proposed a note directly to `main`. Now imagine two people building a shopping list. You add a delete button and a teammate adds a total. Each change works alone, but deleting an item leaves the total unchanged. Where should you catch that problem?\n\nYour team keeps `main` ready for release and tests combined changes on `develop`. These roles are a team convention. Git gives neither name special powers. For a small project the earlier workflow may be enough.\n\n1. Create a short-lived `feature/remove-item` branch from an up-to-date `develop`. Commit only your delete button change.\n2. In your pull request choose `feature/remove-item` as Compare and `develop` as Base. Once both changes have been reviewed and merged, remove a $20 item from a $50 list. The total should drop to $30.\n3. If the total stays at $50, fix it on another branch from `develop` and retest. When all changes for the release are ready, open a pull request from `develop` into `main`. Follow the team's release process to publish.\n\n```text\nfeature/remove-item -> develop -> main\n```\n\nBefore starting work, ask which branch to start from and which one to target. You do not need to create more branches in the practice repository for this example.\n\n## Recover from mistakes\n\n- Wrong file staged? `git restore --staged notes.txt` keeps your edits.\n- Unwanted local edits? Read the diff first. `git restore notes.txt` discards unstaged edits to that file. Use it only when you want to lose them.\n- Wrong published commit? Check that HEAD is the intended commit. `git revert HEAD` creates a compensating commit. Save the message and close the editor to finish.\n- Conflict? Stop and read status and the affected files. Review both changes before accepting anything in bulk. See troubleshooting in the extra Git resources.\n\n**[Extra Git resources and exercises](/learning/git-practice-resources?category=git)**\n\n[Back to your first Git commit](/learning/git-first-commit?category=git)\n\n## Before moving on\n\nRun git status again in cards-lab. In session five use a branch only if local history exists. Leave personal data unstaged.",
+            "zh": "**练习分支与项目分支**\n\n请在 Git 练习仓库中运行这些命令。分支让你可以单独尝试修改。本地练习无需发布到网上。\n\n建议用时 25–35 分钟，含练习。\n\n你将审查助手的修改，在分支上提交并推送到 GitHub。\n\n## 将建议的修改与主版本分开\n\n第 8 课中你保存了笔记的多个版本。分支为这段历史的延续路径命名。新分支从同一点出发，后续提交留在新分支上，由你决定是否合入主分支。\n\n图中每个字母代表一次提交。若第 8 课没提交第三行，你的图会少一个点。重点是练习分支上新增了一次提交。\n\n~~~vh-figure\nbranch\n~~~\n\n在 git-practice 中运行 `git branch --show-current`，确认当前为 main。若练习分支已存在，确认工作区干净后用 `git switch practice/agent-note` 切换，无需重建。\n\n\n~~~vh-sketch\n16\n~~~\n\n## 在本地与智能体协作\n\n回到[第 8 课](/learning/git-first-commit)的 `git-practice` 目录。不要在预算目录操作。用 git log -1 查看上次提交。检查初始状态，先审查并单独提交先前的修改，以免混在一起。\n\n```powershell\ngit status\n```\n\n创建独立的练习分支。\n\n```powershell\ngit switch -c practice/agent-note\n```\n\n确认当前分支为 practice/agent-note。\n\n```powershell\ngit branch --show-current\n```\n\n自己或请助手在 notes.txt 中添加一行说明。阅读差异并在编辑器中检查文件。实际项目中还要运行相关测试。\n\n```powershell\ngit diff\n```\n\n![PowerShell 显示暂存前的练习分支名和单行改动。](../../../../apps/desktop/public/tutorials/screenshots/course-git-branch.webp)\n\n只暂存审查过的文件。\n\n```powershell\ngit add notes.txt\n```\n\n查看即将提交的确切内容。\n\n```powershell\ngit diff --staged\n```\n\n用清晰的说明提交。\n\n```powershell\ngit commit -m \"Clarify practice notes\"\n```\n\n试用这段提示词。\n\n> 按要求修改，解释原因，报告检查结果并准备差异供我审查。只有我明确要求时才提交或推送。\n\n在 `.gitignore` 中列出应忽略的未跟踪文件，如 `.env`。它无法从仓库或历史中移除已跟踪的文件。不要提交密码或密钥。\n\n## 完成本地练习\n\n```powershell\ngit diff main...practice/agent-note -- notes.txt\n```\n\n应能看到新增的说明行。若无差异，检查当前分支和最新提交。可以到此结束。只有想在线备份练习笔记才需继续。第 14 课无需上传到真实账户。\n\n## 选修 · 在 GitHub 上分享与协作\n\n在 GitHub 创建名为 git-practice 的空仓库，别添加 README 或初始文件。参阅[官方身份验证指南](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github)。仅凭 Git 姓名和邮箱无法登录。\n\n将下面的网址换成你的仓库地址，添加名为 origin 的远程仓库。\n\n```powershell\ngit remote add origin https://github.com/YOUR-USERNAME/git-practice.git\n```\n\n推送前核对目标。\n\n```powershell\ngit remote -v\n```\n\n推送基础分支。\n\n```powershell\ngit push -u origin main\n```\n\n再推送练习分支。-u 将本地分支与上游分支关联。\n\n```powershell\ngit push -u origin practice/agent-note\n```\n\nfetch 获取远程信息，pull 还将其整合到当前分支，push 发送本地提交。整合可能引发冲突，pull 前先检查本地修改。\n\n在 GitHub 创建从 practice/agent-note 到 main 的拉取请求。阅读差异，审查后合并。可继续学习[代码审查](/learning/code-review)。\n\nAI 工具的 GitHub 扩展通过账户授权连接。仍需使用 Git 并审查修改。\n\n![推送分支后在 GitHub 点击 Compare & pull request 创建拉取请求。](../../../../apps/desktop/public/tutorials/screenshots/course-github-compare.webp)\n\n![GitHub 官方示例在 Files changed 标签中展示分支修改。](../../../../apps/desktop/public/tutorials/screenshots/course-github.webp)\n\n## 为什么有些团队保留两个长期分支？\n\n上面的练习中，你直接向 `main` 提交了笔记的合并请求。现在假设你和同事一起开发购物清单。你负责删除按钮，同事负责计算总价。两个功能单独测试都正常，但删除商品后总价没有变化。应该在哪里发现这个问题？\n\n团队约定让 `main` 保持随时可发布的状态，在 `develop` 上一起测试各项改动。分支的用途由团队决定，Git 不会给这些名字特殊待遇。小项目沿用上面的简单流程就可以。\n\n1. 从最新的 `develop` 创建短期分支 `feature/remove-item`，只提交删除按钮的改动。\n2. 创建合并请求时，来源分支（Compare）选 `feature/remove-item`，目标分支（Base）选 `develop`。两项改动都经过审查并合并后，从总价 50 元的清单中删除一件 20 元的商品。总价应变为 30 元。\n3. 如果总价仍是 50 元，从 `develop` 另建分支修复问题并重新测试。本次版本的所有改动准备就绪后，再从 `develop` 向 `main` 提交合并请求。发布时按团队流程操作。\n\n```text\nfeature/remove-item -> develop -> main\n```\n\n开始工作前，先问清楚从哪个分支开始、向哪个分支提交合并请求。理解这个例子无需在练习仓库中另建分支。\n\n## 处理错误\n\n- 暂存了错误文件？用 `git restore --staged notes.txt` 取消暂存并保留编辑。\n- 不需要本地改动？先看差异。`git restore notes.txt` 会丢弃该文件未暂存的修改，确定不要时才运行。\n- 已发布的提交有误？先确认 HEAD 就是目标提交。`git revert HEAD` 会创建反向提交。保存提交说明并关闭编辑器即可结束。\n- 遇到冲突？停下查看 status 和冲突文件。理解双方修改后再决定，避免盲目全部接受。参见 Git 补充资料中的排错部分。\n\n**[Git 补充资料与练习](/learning/git-practice-resources?category=git)**\n\n[返回首次 Git 提交](/learning/git-first-commit?category=git)\n\n## 进入下一步前\n\n在 cards-lab 再运行 git status。第五节仅在已有本地历史时使用分支。不要暂存个人数据。"
           }
         },
         {
@@ -409,9 +471,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "با دادهٔ ساختگی پنج فرصت و چهار انتخاب، فرق مخرج‌ها را نشان بده. سپس برای هر سه منبع یک پرسش مستقل طراحی کنیم. فایل شخصی درخواست نکن.",
-                "en": "Demonstrate different denominators with synthetic data for five opportunities and four choices. Design a separate question for each of the three sources. Don’t request personal files.",
-                "zh": "用五次机会、四次选择的模拟数据展示分母差异。为三个来源各设计一个独立问题。不要索取个人文件。"
+                "fa": "فقط سه نمونهٔ ساختگی بده. یک جدول کنترل با پنج فرصت و چهار انتخاب، یک گزارش شبیه‌سازی‌شدهٔ فردی و نمونهٔ مقایسهٔ ۱۲۰ دور. برای هرکدام یک پرسش طرح کن و پیش از نشان دادن کسر، مخرج و دلیل انتخابم را بپرس. هیچ دادهٔ واقعی وارد گفتگو نشود.",
+                "en": "Use three fictional sources only: a control table with five opportunities and four choices, a simulated individual log and a 120-round comparison. Ask one question per source. Wait for my denominator and reason before showing any fraction. No real data in chat.",
+                "zh": "仅用三份虚构数据：五次机会四次选择的对照表、模拟个人记录和 120 轮比较样本。每份提一个问题，展示分数前等我说出分母和理由。不要在对话中输入真实数据。"
               }
             }
           ],
@@ -450,9 +512,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "یک قرارداد Markdown برای پاسخ ساختگی بازی بنویسیم. نام و نوع فیلد، نمونهٔ موفق و خطا و سازگاری نسخهٔ بعد را تعیین کنیم. سپس با یک نمونهٔ ساختگی API مدل، جای پیام و نام مدل را پیدا کنیم. کلید واقعی و تماس شبکه لازم نیست.",
-                "en": "Write a Markdown contract for a mock game response with field names, types, success and error examples and next-version compatibility. Locate the message and model name in a mock model API example. Use no real key or network request.",
-                "zh": "用 Markdown 为模拟游戏响应编写约定，包含字段名、类型、成功和错误示例及下一版本兼容性。再从模拟模型 API 示例中找出消息和模型名。无需真实密钥或联网。"
+                "fa": "ابتدا یک پاسخ ساختگی بازی با reward و نوع آن تعریف کنیم. پیش از نمایش نتیجه از من بپرس حذف reward چه اثری بر مصرف‌کنندهٔ قبلی دارد. حدسم را با نمونهٔ موفق و ناقص بیازماییم. فقط بعد از بررسی نتیجه، در نمونهٔ جداگانهٔ API مدل، پیام و نام مدل را پیدا کنیم. بدون کلید و شبکه.",
+                "en": "First define a mock game response with a typed reward field. Before showing the outcome ask what omitting reward does to an older client. Test my prediction with complete and incomplete samples. Only after reviewing the result locate the message and model name in a separate mock model API example. No keys or network.",
+                "zh": "先定义含 reward 字段及其类型的模拟游戏响应。展示结果前先问我缺少 reward 对旧客户端有什么影响。用完整和缺字段的样例验证预测。核对后才在另一份模型 API 示例中找出消息和模型名。不使用密钥或网络。"
               }
             }
           ],
@@ -478,9 +540,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "برای صفحهٔ معرفی خیالی یک انتشار اختیاری روی میزبان آزمایشی طراحی کنیم. ابتدا خروجی محلی را باز کنیم. سپس خطای نبود APP_MODE در مقصد را فقط با نام متغیر بررسی کنیم. روش بازگشت را مشخص کن. هیچ انتشار یا خرید واقعی انجام نده.",
-                "en": "Plan an optional test deployment of the fictional profile. Open the local output first. Diagnose a missing APP_MODE at the destination using only its name. Define rollback. Do not deploy or buy anything.",
-                "zh": "为虚构介绍页规划可选的测试部署。先打开本地输出，再仅用变量名排查目标环境缺少 APP_MODE 的问题。明确回滚方法。不要实际发布或购买。"
+                "fa": "برای صفحهٔ معرفی خیالی یک انتشار اختیاری روی میزبان آزمایشی طراحی کنیم. ابتدا خروجی محلی را باز کنیم. سپس خطای نبود APP_MODE در مقصد را فقط با نام متغیر بررسی کنیم. روش بازگشت را مشخص کن. هیچ انتشار یا خرید واقعی انجام نده. پیش از توضیح راه‌حل، از من نشانهٔ نسخهٔ سالم و اولین اقدام برگشت را بخواه و صبر کن.",
+                "en": "Plan an optional test deployment of the fictional profile. Open the local output first. Diagnose a missing APP_MODE at the destination using only its name. Define rollback. Do not deploy or buy anything. Before explaining the solution wait for my sign of a healthy version and my first rollback step.",
+                "zh": "为虚构介绍页规划可选的测试部署。先打开本地输出，再仅用变量名排查目标环境缺少 APP_MODE 的问题。明确回滚方法。不要实际发布或购买。 说明方案前，等我指出健康版本的标志和回退的第一步。"
               }
             }
           ],
@@ -496,9 +558,9 @@
             {
               "type": "prompt-coach",
               "text": {
-                "fa": "دو روش ترتیبی و موازی را برای پروژه مقایسه کنیم. زمان انتظار، دوباره‌کاری و آزمون‌های باقی‌مانده را مشخص کن. برای شروع چت تازه، خلاصهٔ هدف، تصمیم‌ها، آزمون‌های واقعی و مورد باز را آماده کنیم.",
-                "en": "Compare sequential and parallel work for this project. Identify waits, rework and remaining tests. Prepare a new-chat summary of goals, decisions, tests actually run and open issues.",
-                "zh": "比较项目的串行与并行工作方式。列出等待、返工和剩余测试。为新对话整理目标、决定、实际执行的测试和待解决问题。"
+                "fa": "دو روش ترتیبی و موازی را برای پروژه مقایسه کنیم. زمان انتظار، دوباره‌کاری و آزمون‌های باقی‌مانده را مشخص کن. برای شروع چت تازه، خلاصهٔ هدف، تصمیم‌ها، آزمون‌های واقعی و مورد باز را آماده کنیم. اول گزارش فرضی بده. باز شدن صفحه موفق، آزمون دوبار کلیک ناموفق و آزمون آفلاین اجرا نشده است. پیش از بیان نظرت تصمیم و دلیل مرا بخواه.",
+                "en": "Compare sequential and parallel work for this project. Identify waits, rework and remaining tests. Prepare a new-chat summary of goals, decisions, tests actually run and open issues. Start with a mock report: page load passed, double-click failed, offline untested. Wait for my decision and reason before giving yours.",
+                "zh": "比较项目的串行与并行工作方式。列出等待、返工和剩余测试。为新对话整理目标、决定、实际执行的测试和待解决问题。 先给模拟报告：加载页面通过，双击失败，离线未测。先等我判断并说明理由，再给出你的看法。"
               }
             }
           ],
@@ -1806,9 +1868,9 @@
       "zh": "练习内容："
     },
     "Coach_98": {
-      "fa": "چهار مسئله از توضیح یک دستور تا عیب‌یابی چند فایل را یکی‌یکی مطرح کن. در هر مسئله پیش از ارائهٔ پاسخ، انتخاب نوع مدل، سطح تفکر، چت یا عامل، میزان اختیار و شاهد لازم را از من بپرس و صبر کن. انتخابم را از نظر هزینه، زمان، ریسک و صحت ارزیابی کن. فقط گزینه‌های در دسترس من را پیشنهاد بده و در پایان نقطهٔ قابل بهبودم را بگو.",
-      "en": "Give me four problems one at a time, from explaining a command to debugging across files. Before answering each, ask me to choose a model type, reasoning effort, chat or agent, authority and necessary evidence. Wait for my reply. Evaluate cost, time, risk and correctness. Suggest only available options and finish with one way to improve.",
-      "zh": "逐一提出四个问题，从解释命令到跨文件排错。每题作答前，先问我选择哪类模型、推理强度、聊天还是智能体、授权范围和所需证据，然后等待。根据成本、时间、风险和正确性评价我的选择。只推荐可用选项，最后指出一个改进方向。"
+      "fa": "برای هر موقعیت اول انتخاب خودم دربارهٔ مدل، سطح تفکر، چت یا ایجنت، مجوز، راه برگشت و شاهد لازم را با دلیل بخواه و صبر کن. سپس هزینه، زمان، خطر و صحت را با گزینه‌های در دسترسم بسنج. در پایان یک نکته برای بهبود بگو.",
+      "en": "For each case, wait for me to choose and justify a model, reasoning level, chat or agent, permissions, rollback and evidence. Then assess cost, time, risk and correctness using available options. End with one improvement.",
+      "zh": "每个场景先让我选择模型、推理强度、聊天或智能体、权限、回退方案和证据并说明理由，等待回答。再结合可用选项评估成本、时间、风险和正确性。最后给出一条改进建议。"
     },
     "Coach_99": {
       "fa": "توضیح تکمیلی من دربارهٔ تمرین: ",
@@ -1826,29 +1888,29 @@
       "zh": "完成标准："
     },
     "Coach_102": {
-      "fa": "در OpenCode هستیم. قبل از خواندن یا تغییر فایل یا اجرای هر دستور، مسیر، اثر و دلیلش را بگو و برای همان اقدام اجازه بگیر. انتخاب نمایش نمونه مجوز تغییر فایل نیست.",
-      "en": "We are in OpenCode. Before reading or modifying any file or running a command, state the path, effect and reason and ask permission for that specific action. Choosing a demonstration does not authorize file changes.",
-      "zh": "我们在 OpenCode 中。读取或修改任何文件或运行命令前，说明路径、影响及理由，并为该操作单独征求许可。选择演示不代表允许修改文件。"
+      "fa": "در OpenCode هستیم. پیش از هر بار خواندن یا ویرایش فایل و هر فرمان، مسیر، اثر و دلیل را بگو و برای همان اقدام جداگانه اجازه بگیر و صبر کن. انتخاب روش تمرین مجوز اجرا نیست. پس از اقدام فقط تغییر مرتبط یا نتیجهٔ کوتاه را برای بررسی من نشان بده.",
+      "en": "We are in OpenCode. Before each file read, edit or command, state the path, effect and reason. Request separate permission for that action and wait. A coaching choice is not permission. Afterwards show only the relevant diff or brief result for my review.",
+      "zh": "我们在 OpenCode 中。每次读取或修改文件、执行命令前，说明路径、影响及原因，逐次请求许可并等待。选择学习方式不代表授权。操作后只展示相关差异或简短结果供我核对。"
     },
     "Coach_103": {
-      "fa": "در چت هستیم. به رایانهٔ من دسترسی نداری. از من فقط خروجی کوتاه و پاک‌سازی‌شده بخواه. اجرای واقعی را به من بسپار.",
-      "en": "We are in chat. You cannot access my computer. Ask only for short, sanitized output. Let me run everything myself.",
-      "zh": "我们在聊天。你无法访问我的电脑。只要求简短且已去除隐私的输出。由我自己执行操作。"
+      "fa": "در چت هستیم. به رایانهٔ من دسترسی نداری. برای کار با فایل فقط تفاوت پیشنهادی را نشان بده. اجرا با من است. فقط بخش کوتاه و پاک‌سازی‌شدهٔ خروجی را از من بخواه.",
+      "en": "We are in chat. You cannot access my computer. For file edits show only the proposed diff. I run the steps. Ask me only for a short, sanitized excerpt of the output.",
+      "zh": "我们在聊天。你无法访问我的电脑。修改文件时只展示建议的差异，由我操作。只请我提供简短且已去除隐私的输出片段。"
     },
     "Coach_104": {
-      "fa": "در اولین پاسخ و پیش از هر قدم بعدی فقط هدف همان قدم را در یک جمله بگو و بپرس «۱. خودت انجام می‌دهی و من بررسی کنم؟ ۲. با راهنمایی من انجام می‌دهی؟ ۳. من نمونه را انجام بدهم و توضیح بدهم؟» سپس صبر کن. انتخاب قبلی را برای گام بعد تکرار نکن.",
-      "en": "At the start of every step, state its goal in one sentence and ask “1. Will you try it and let me review? 2. Would you like guidance? 3. Should I demonstrate and explain?” Then wait. Ask again for each new step.",
-      "zh": "每一步开始时，用一句话说明目标并询问“1. 你自己做，我来检查？2. 你在我的指导下做？3. 我演示并解释？”然后等待。每个新步骤都要重新询问。"
+      "fa": "در آغاز هر بخش هدف را کوتاه بگو و بپرس «۱. خودت امتحان می‌کنی؟ ۲. سرنخ می‌خواهی؟ ۳. نمونه نشان بدهم؟» منتظر انتخابم بمان. تا پایان همان بخش این انتخاب را نگه دار مگر بخواهم عوضش کنم. هر بار فقط یک قدم پیش برو.",
+      "en": "At the start of each section, state the goal and ask: 1. Try it yourself? 2. Get a hint? 3. See a demonstration? Wait for my choice. Keep it for this section unless I change it. Take one step at a time.",
+      "zh": "每个环节开始时简述目标，问我选哪种方式：1 自己试，2 要提示，3 看示范。等我选择。本环节沿用该选择，除非我要求更换。每次只做一步。"
     },
     "Coach_105": {
-      "fa": "در حالت ۱ فقط صورت کار را بده و منتظر نتیجه بمان. در حالت ۲ هر بار یک سرنخ بده و جواب کامل را زود نگو. در حالت ۳ روی دادهٔ ساختگی نمونهٔ همان گام را نشان بده و دلیلش را توضیح بده. در هر سه حالت پیش از ادامه از من شاهد یا توضیح نتیجه بخواه و منتظر بمان.",
-      "en": "For 1, give only the task and wait. For 2, give one hint at a time without revealing the solution. For 3, demonstrate only this step on dummy data and explain why. In all modes ask for evidence or an explanation of the result and wait before proceeding.",
-      "zh": "选 1 时只给任务并等待。选 2 时每次给一个提示，不提前透露完整答案。选 3 时仅用虚构数据演示本步并解释原因。三种模式都需要我给出证据或解释结果，等我回答再继续。"
+      "fa": "در حالت ۱ فقط مسئله را بده. در حالت ۲ هر بار یک سرنخ بده. در حالت ۳ فقط همین قدم را با دادهٔ ساختگی نشان بده، سپس ورودی متفاوتی بده و قبل از نشان دادن پاسخ حدسم را بپرس. در هر سه حالت پیش از ادامه از من شاهد یا توضیح نتیجه بخواه و صبر کن.",
+      "en": "In mode 1 give only the task. In mode 2 give one hint at a time. In mode 3 demonstrate this step with fictional data, then give a different input and wait for my prediction before revealing the answer. In all modes ask for evidence or an explanation and wait before continuing.",
+      "zh": "方式 1 只出题。方式 2 每次给一条提示。方式 3 用虚构数据示范当前步骤，再换一个输入，等我预测后才揭晓答案。无论哪种方式，都先请我提供证据或解释结果，等我回复再继续。"
     },
     "Coach_106": {
-      "fa": "اگر گیر کردم، انتظار و مشاهده را مقایسه کن و یک آزمایش کوچک پیشنهاد بده. چیزی را که ندیده‌ای موفق اعلام نکن. اطلاعات خصوصی یا کلید نخواه. حذف، انتشار، خرید و تغییر حساب ممنوع است. در پایان نتیجه را با معیار بالا بسنج و موارد بررسی‌نشده را بگو.",
-      "en": "If I get stuck, compare expected and observed behavior and suggest a small test. Never claim success without evidence. Do not request private data or keys. No deletion, publication, purchases or account changes. At the end assess the result against the criterion and list unchecked items.",
-      "zh": "如果我卡住，比较预期和实际表现，建议一个小测试。没有证据不要宣称成功。不要索取隐私或密钥。禁止删除、发布、购买或更改账户。最后按上述标准评估结果并列出未核实事项。"
+      "fa": "اگر پاسخم ناقص بود فقط شاهد گمشده را بخواه. اگر اشتباه بود انتظار و مشاهده را مقایسه کن، یک سرنخ بده و بخواه همان آزمون را تکرار کنم. موفقیت را بدون شاهد تأیید نکن. اطلاعات خصوصی یا کلید نخواه. حذف، انتشار، خرید و تغییر حساب ممنوع است. در پایان نتیجه را با معیار بالا بسنج و موارد بررسی‌نشده را بگو.",
+      "en": "For an incomplete answer ask only for the missing evidence. For an error compare expected and observed results, give one hint and ask me to repeat the same test. Never claim success without evidence. Do not request private data or keys. No deletion, publication, purchases or account changes. Assess the final criterion and list unchecked items.",
+      "zh": "回答不完整时只追问缺少的证据。出错时对比预期与实际结果，给一条提示，请我重复同一测试。无证据不确认成功。不索取隐私或密钥。禁止删除、发布、购买或更改账户。最后对照标准评价结果并列出未核实项。"
     },
     "Coach_107": {
       "fa": "تمرین با مربی",
@@ -1876,9 +1938,9 @@
       "zh": "OpenCode 智能体"
     },
     "Coach_112": {
-      "fa": "متن را در گفت‌وگوی تازه بفرست. در هر مرحله ۱ برای انجام مستقل، ۲ برای راهنمایی یا ۳ برای دیدن نمونه را انتخاب کن. اگر مدل چند مرحله را یک‌جا گفت، بنویس «همین‌جا توقف کن و فقط مرحلهٔ فعلی را بپرس».",
-      "en": "Start a new chat. Choose 1 to work alone, 2 for hints or 3 for a demonstration at each step. If the tutor jumps ahead, say “Stop here and ask only about the current step.”",
-      "zh": "请开启新对话。每一步选 1 自己做，选 2 获取提示，选 3 看演示。如果教练一次给出多步，请说“先停下，只问当前步骤”。"
+      "fa": "پرامپت را در گفت‌وگوی تازه بفرست. اول هر بخش یک روش انتخاب کن و هر وقت خواستی عوضش کن. اگر مربی جلو رفت، بگو «صبر کن تا نتیجهٔ همین قدم را بفرستم».",
+      "en": "Paste into a new chat. Choose a mode per section and change it whenever you like. If the coach skips ahead, say “Wait for my result from this step.”",
+      "zh": "将提示词粘贴到新对话中。每个环节选一次方式，随时可以更换。如果教练跳步，请说“先等我发来这一步的结果”。"
     },
     "Coach_113": {
       "fa": "جزئیات اختیاری تمرین من",
@@ -2456,9 +2518,9 @@
       "zh": "告诉聊天助手目标、受众和回复格式。上面的三张卡用于对话练习，下次工作坊会做独立的双卡实验。首个作品可以是虚构人物介绍页。浏览器能直接打开 HTML，无需服务器。"
     },
     "coaching_7": {
-      "fa": "برای یک شخصیت خیالی صفحهٔ معرفی فارسی بسازیم. فقط یک فایل HTML با عنوان، معرفی و سه علاقه، بدون کتابخانه و اینترنت. راه ذخیرهٔ فایل با پسوند درست و باز کردن آن را بگو. بعد فقط رنگ عنوان را تغییر دهیم.",
-      "en": "Help me make a Persian profile for a fictional character. Use one offline HTML file with a heading, introduction and three interests, without libraries. Explain how to save it with the right extension and open it. Then change only the heading color.",
-      "zh": "帮我为虚构人物制作波斯语介绍页。只用一个离线 HTML 文件，包含标题、简介和三个爱好，不用库。说明如何用正确扩展名保存并打开，然后只改标题颜色。"
+      "fa": "قبل از ساخت از من عنوان صفحه و حدسم دربارهٔ اثر تغییر رنگ را بپرس. برای شخصیتی خیالی یک فایل HTML فارسی با معرفی و سه علاقه بسازیم. بدون کتابخانه و اینترنت، ذخیره و باز کردن فایل را تمرین کنیم. سپس فقط رنگ عنوان را تغییر دهیم.",
+      "en": "Before building, ask for my page title and what I expect a color edit to affect. Make one offline HTML profile in Persian for a fictional person with three interests, without libraries. Practice saving and opening it, then change only the title color.",
+      "zh": "动手前先问我页面标题和我预测改颜色会影响什么。用单个离线 HTML 文件为虚构人物制作波斯语简介，列出三个爱好，不用外部库。练习保存和打开，再只改标题颜色。"
     },
     "coaching_8": {
       "fa": "دو نسخه در مرورگر باز شوند. تفاوت فقط رنگ عنوان باشد و متن فارسی از راست خوانده شود.",
@@ -2496,9 +2558,9 @@
       "zh": "聊天使用你提供的信息。智能体还可能访问文件和执行命令。能做并不代表获准做。涉及真实用户、费用或数据时，先了解选项和恢复方案。"
     },
     "coaching_15": {
-      "fa": "سه پیشنهاد را بررسی کنیم. تغییر نام متغیر محلی، تغییر قانون امتیاز و پاک کردن سابقه. برای هرکدام تصمیم‌گیر، خطر و راه بازگشت را تعیین کنیم. هیچ تغییری اجرا نشود.",
-      "en": "Review three proposals with me. Rename a local variable, change the scoring rule and delete history. Identify the decision maker, risk and recovery method for each. Make no changes.",
-      "zh": "一起评估三个建议。重命名局部变量、更改计分规则、删除历史。分别确定决策者、风险和恢复方法。不要实际修改。"
+      "fa": "چهار موقعیت فرضی را جداگانه بررسی کنیم. توضیح یک دستور، تغییر نام متغیر محلی، پیشنهاد حذف سابقه و عیب‌یابی امتیاز در چند فایل. هیچ‌کدام را اجرا نکن.",
+      "en": "Discuss four hypothetical cases separately: explaining a command, renaming a local variable, a proposal to delete history, and debugging scoring across files. Execute none of them.",
+      "zh": "逐个讨论四个假设场景：解释一条命令、重命名局部变量、提议删除历史记录、跨文件排查计分错误。不要实际执行。"
     },
     "coaching_16": {
       "fa": "بتوانم توضیح بدهم چرا یک تغییر محلی با حذف سابقه اختیار یکسانی نمی‌خواهد.",
@@ -2576,9 +2638,9 @@
       "zh": "先核对练习目录名。好的计划会列明文件、原因和测试方法。修改后对比前后版本。若其他文件也有变化，先弄清原因。"
     },
     "coaching_31": {
-      "fa": "در پوشهٔ تمرینی ابتدا بدون ویرایش مشخص کنیم رنگ عنوان از کجا می‌آید. فقط پس از اجازهٔ مشخص من همان رنگ را تغییر بده. اگر به پوشه دسترسی نداری از یک نمونهٔ کوچک استفاده کن.",
-      "en": "First locate the source of the heading color in the practice folder without editing. Change only that color after my explicit approval. Use a small example if you cannot access the folder.",
-      "zh": "先在练习目录中找出标题颜色的来源，不做编辑。得到我明确许可后只改该颜色。无法访问目录就用小示例。"
+      "fa": "در پوشهٔ تمرینی ابتدا بدون ویرایش منشأ رنگ عنوان را پیدا کنیم. در چت از دو خط نمونه استفاده کن و تغییر را به من بسپار. در OpenCode فقط با اجازهٔ جداگانه همان رنگ را تغییر بده. سپس بپرس قانون «فقط رنگ را تغییر بده» و دلیل انتخاب رنگ را کجا نگه دارم.",
+      "en": "Identify the source of the title color before editing. In chat use a two-line example and let me edit. In OpenCode change only that color with separate permission. Ask where to keep the rule “change only the color” and the reason for choosing it.",
+      "zh": "先找出标题颜色的来源，不做修改。聊天时用两行示例，由我修改。在 OpenCode 中另行取得许可后只改颜色。再问我“只改颜色”这条规则和选色理由应分别记录在哪里。"
     },
     "coaching_32": {
       "fa": "فقط یک ویژگی عوض شده و راه بازگرداندن آن را می‌دانم.",
@@ -2696,9 +2758,9 @@
       "zh": "统一定义规则，如 8 像素间距。区分标题、正文和按钮的作用。用文字和符号标记错误，避免只靠颜色。检查深色模式、窄屏和 Tab 导航下的可读性与焦点。"
     },
     "coaching_55": {
-      "fa": "یک راهنمای سبک برای دو فرم فارسی بنویسیم. فونت، فاصله، رنگ و دکمهٔ مشترک تعیین کنیم. حالت خالی، انتظار، خطا و موفقیت را روی هر دو فرم نشان بده. اگر پیوست ممکن نیست، از توصیف متنی من استفاده کن.",
-      "en": "Write a style guide for two Persian forms with shared fonts, spacing, colors and buttons. Show empty, waiting, error and success states for both. Use my description if attachments are unavailable.",
-      "zh": "为两个波斯语表单编写样式指南，统一字体、间距、颜色和按钮。分别展示空白、等待、错误和成功状态。无法附加文件时用我的文字描述。"
+      "fa": "برای دو فرم فارسی فونت، فاصله، رنگ و دکمهٔ مشترک تعریف کنیم. فقط یک حالت فرم اول را نشان بده. بگذار مشکل فرم دوم را در عرض کم پیدا کنم. سپس حالت‌های خالی، انتظار، خطا و موفقیت را یکی‌یکی در هر دو فرم بررسی کنیم. توصیف متنی کافی است.",
+      "en": "Define shared fonts, spacing, colors and buttons for two Persian forms. Show one state of the first form. Let me spot the issue on the second at narrow width. Then check empty, loading, error and success states one at a time on both. Text descriptions suffice.",
+      "zh": "为两个波斯语表单统一字体、间距、颜色和按钮。先演示第一个表单的一种状态，让我找出第二个表单在窄屏上的问题。再逐一检查两个表单的空白、加载、错误和成功状态。文字描述即可。"
     },
     "coaching_56": {
       "fa": "هر دو فرم رفتار و ظاهر هماهنگ داشته باشند و روی صفحهٔ باریک، پیام خطا و دکمه در دسترس باشند.",
@@ -2741,9 +2803,9 @@
       "zh": "比较双卡实验一轮中的单击与快速点击两次。询问事件顺序和记录数。没有出错就不要虚构问题。"
     },
     "coaching_64": {
-      "fa": "در هر دو آزمایش حداکثر یک انتخاب ثبت شود.",
-      "en": "Each test records at most one choice.",
-      "zh": "每次测试最多记录一次选择。"
+      "fa": "اولین کلیک معتبر دقیقاً یک انتخاب ثبت کند. کلیک دوم سریع هیچ رکورد تازه‌ای نسازد.",
+      "en": "The first valid click records exactly one choice. A quick second click adds no record.",
+      "zh": "第一次有效点击恰好记录一次选择。快速第二次点击不新增记录。"
     },
     "coaching_65": {
       "fa": "از پیام خطا به یک فرضیه",
@@ -2786,44 +2848,44 @@
       "zh": "检查至少排除一个假设。"
     },
     "coaching_73": {
-      "fa": "قواعد ماندگار پروژه",
-      "en": "Persistent project rules",
-      "zh": "长期项目规则"
+      "fa": "اولین ثبت با Git",
+      "en": "Your first Git commit",
+      "zh": "第一次 Git 提交"
     },
     "coaching_74": {
-      "fa": "README.md · هدف",
-      "en": "README.md · Purpose",
-      "zh": "README.md · 目的"
+      "fa": "وضعیت پوشه",
+      "en": "Working tree",
+      "zh": "工作区状态"
     },
     "coaching_75": {
-      "fa": "AGENTS.md · قواعد",
-      "en": "AGENTS.md · Rules",
-      "zh": "AGENTS.md · 规则"
+      "fa": "انتخاب فایل",
+      "en": "Select a file",
+      "zh": "选择文件"
     },
     "coaching_76": {
-      "fa": "Git · تغییرات",
-      "en": "Diff · Changes",
-      "zh": "Diff · 修改"
+      "fa": "ثبت تغییر",
+      "en": "Commit the change",
+      "zh": "提交更改"
     },
     "coaching_77": {
-      "fa": "چت تازه · آزمون",
-      "en": "New chat · Test",
-      "zh": "新对话 · 测试"
+      "fa": "بررسی تاریخچه",
+      "en": "Check history",
+      "zh": "检查历史"
     },
     "coaching_78": {
-      "fa": "هدف و شیوهٔ اجرای پروژه را در README.md نگه دار. در AGENTS.md ریشهٔ پوشه، دستورهای کوتاه و قابل آزمون برای عامل بنویس. مثال: «متن رابط فارسی باشد. پیش از تغییر قانون بازی اجازه بگیر. نتیجهٔ آزمون را گزارش کن.» این فایل جایگزین محدودیت دسترسی نیست. قبل از ثبت، تفاوت‌های آمادهٔ ثبت را با git diff --cached بررسی کن.",
-      "en": "Put purpose and startup instructions in README.md. In the root AGENTS.md write short testable rules such as “Use Persian UI text. Ask before changing game rules. Report test results.” Keep access controls in place. Inspect staged changes with git diff --cached before committing.",
-      "zh": "在 README.md 写目标和运行方式。在根目录 AGENTS.md 写简短可检验的规则，如“界面用波斯语。改变游戏规则前询问。报告测试结果。”仍需权限控制。提交前用 git diff --cached 检查暂存内容。"
+      "fa": "در git-practice وضعیت را بخوان، یک فایل تمرینی را انتخاب و تغییر آمادهٔ ثبت را بررسی کن. پس از ثبت، پیام و نام فایل را در تاریخچه ببین.",
+      "en": "In git-practice check the status, choose one practice file and review the staged diff. After committing, verify the message and file in history.",
+      "zh": "在 git-practice 中查看状态，选择一个练习文件，检查暂存的差异。提交后在历史中核对消息和文件。"
     },
     "coaching_79": {
-      "fa": "برای یک پوشهٔ تمرینی یک AGENTS.md سه‌قاعده‌ای پیشنهاد بده. اگر فایل از قبل وجود دارد فقط تفاوت پیشنهادی را نشان بده. یک درخواست آزمایشی برای گفت‌وگوی تازه در OpenCode طراحی کن که با یکی از قوانین تعارض دارد. برای تغییرات واقعی یک پیام ثبت دقیق بساز.",
-      "en": "Suggest three rules for a practice AGENTS.md. If it exists, show only the proposed diff. Design a test request conflicting with one rule for a fresh OpenCode chat. Write a precise commit message for actual changes.",
-      "zh": "为练习目录的 AGENTS.md 建议三条规则。已有文件时只展示建议差异。设计一条与某规则冲突的请求，在新 OpenCode 对话中测试。为实际修改写准确的提交说明。"
+      "fa": "در مخزن محلی git-practice از من نتیجهٔ کوتاه git status و نام فایل تمرینی را جداگانه بپرس. اگر فایل نامرتبط آمادهٔ ثبت است توقف کن. فقط فایل انتخابی را با git add آماده کنیم. پیش از ثبت، git diff --cached و پیام پیشنهادی مرا بررسی کن. پس از ثبت محلی از من بخواه git log -1 --stat را با انتظارم مقایسه کنم. چیزی نفرست. تمرین اختیاری بعدی پیشنهاد یک قاعده برای AGENTS.md است.",
+      "en": "In the local git-practice repo ask separately for a short git status result and my chosen practice file. Stop if unrelated files are staged. Stage only that file with git add. Review git diff --cached and my proposed message before committing. After the local commit ask me to compare git log -1 --stat with my prediction. Do not push. Optionally propose a rule for AGENTS.md afterwards.",
+      "zh": "在本地 git-practice 仓库中，分别问我 git status 的简短结果和选中的练习文件。若已暂存无关文件就停下。用 git add 只暂存所选文件。提交前检查 git diff --cached 和我拟的提交说明。本地提交后让我对照预测检查 git log -1 --stat。不推送。可选练习是为 AGENTS.md 提出一条规则。"
     },
     "coaching_80": {
-      "fa": "در گفت‌وگوی تازه، رعایت یا نقض هر قاعده را از رفتار واقعی عامل تشخیص دهم.",
-      "en": "Judge compliance with each rule from the agent’s actual behavior in a new chat.",
-      "zh": "根据新对话中智能体的实际行为判断每条规则是否得到遵守。"
+      "fa": "آخرین ثبت فقط فایل انتخابی را نشان بدهد و بتوانم پیام ثبت را از روی تغییر توضیح دهم.",
+      "en": "Only the chosen file appears in the latest commit and I can justify its message from the diff.",
+      "zh": "最近一次提交只涉及选中的文件，我能根据差异解释提交说明。"
     },
     "coaching_81": {
       "fa": "آخرین فرصت و تلاش اضافه",
@@ -2976,9 +3038,9 @@
       "zh": "规则函数只接收输入并返回结果，就可脱离页面测试。选择左侧而右侧获胜时，无论按钮蓝色还是绿色，结果应相同。"
     },
     "coaching_111": {
-      "fa": "قرار دادن شرط برنده داخل دکمه را با تابع مستقل مقایسه کنیم. دو ورودی نمونه و خروجی مورد انتظار تعیین کنیم و وابستگی به ظاهر صفحه را بسنجیم.",
-      "en": "Compare putting the win condition in the button with using a separate function. Specify two sample inputs and expected outputs and assess dependence on appearance.",
-      "zh": "比较把获胜条件写在按钮内与使用独立函数。给出两组输入及预期输出，评估对界面外观的依赖。"
+      "fa": "شرط برد داخل دکمه را با تابع مستقل مقایسه کنیم. دو ورودی بده. فقط خروجی اول را نشان بده. پیش از اجرای رابط، پیش‌بینی من برای ورودی دوم و دلیلش را بخواه و صبر کن. سپس تابع را جدا بسنجیم.",
+      "en": "Compare a win condition in a button with a standalone function. Give two inputs and reveal only the first output. Before running the UI, wait for my second prediction and reasoning. Then test the function separately.",
+      "zh": "比较按钮内的获胜条件与独立函数。给两组输入，只展示第一组输出。运行界面前等我预测第二组结果并说明理由，再单独测试函数。"
     },
     "coaching_112": {
       "fa": "قانون با دادهٔ ساختگی و بدون رابط آزمایش شود.",
@@ -3016,9 +3078,9 @@
       "zh": "前端是用户看到的部分，后端检查和处理请求，数据库保存数据以便后续读取。本地应用可直接调用 Python 函数并写入 CSV。浏览器通常通过 API 向服务发送请求。"
     },
     "coaching_119": {
-      "fa": "درخت کوتاه یک پروژهٔ پایتون را برای رابط، محاسبه و ذخیرهٔ امتیاز طراحی کنیم. یک بار مسیر محلی و یک بار مسیر وب را دنبال کنیم. برای منطق یک آزمون بدون پنجره پیشنهاد بده.",
-      "en": "Design a small Python project tree for UI, calculations and score storage. Trace both local and web paths. Suggest a test of the logic without a window.",
-      "zh": "设计小型 Python 项目目录，区分界面、计算和分数存储。分别追踪本地和网页路径。建议一个无需窗口的逻辑测试。"
+      "fa": "درخت کوتاه یک پروژهٔ پایتون را برای رابط، محاسبه و ذخیرهٔ امتیاز طراحی کنیم. یک بار مسیر محلی و یک بار مسیر وب را دنبال کنیم. برای منطق یک آزمون بدون پنجره پیشنهاد بده. اول بپرس داده را کجای درخت ذخیره می‌کنم. یک امتیاز نمونه ثبت کنیم، برنامه را ببندیم و پس از بازکردن دوباره مقدار را مقایسه کنیم.",
+      "en": "Design a small Python project tree for UI, calculations and score storage. Trace both local and web paths. Suggest a test of the logic without a window. First ask where I would persist data in the tree. Save a sample score, close and reopen the app, then compare the value.",
+      "zh": "设计小型 Python 项目目录，区分界面、计算和分数存储。分别追踪本地和网页路径。建议一个无需窗口的逻辑测试。 先问我会在目录树中的哪里保存数据。保存一个示例分数，关闭并重新打开应用后核对分数。"
     },
     "coaching_120": {
       "fa": "بتوانم توضیح دهم کدام بخش با تغییر ظاهر ثابت می‌ماند و امتیاز پس از بستن برنامه از کجا برمی‌گردد.",
@@ -3096,14 +3158,14 @@
       "zh": "先让界面和逻辑就字段名达成一致，再分支工作。Git Worktree 可为各分支提供独立工作目录。写明各文件负责人和合并顺序。PR 应包含修改、原因和测试证据。"
     },
     "coaching_135": {
-      "fa": "برای OpenCode فقط برنامهٔ تقسیم کار بین رابط، منطق و آزمون را طراحی کن. یک فایل مشترک مشخص کن و بپرس چه کسی تصمیم نهایی را می‌گیرد. سپس یک PR فرضی با تغییر نام فیلد را بررسی کنیم. هیچ شاخه‌ای منتشر یا ادغام نشود.",
-      "en": "Plan only the division of UI, logic and test work in OpenCode. Identify a shared file and ask who has final say. Review a mock PR renaming a field. Do not publish or merge branches.",
-      "zh": "仅规划 OpenCode 中界面、逻辑和测试的分工。指定一个共享文件，询问谁最终决定。审查重命名字段的模拟 PR。禁止发布或合并分支。"
+      "fa": "تیم، تغییرها را روی develop با هم می‌آزماید و main را آمادهٔ انتشار نگه می‌دارد. دکمهٔ حذف روی feature/remove-item است. قبل از راهنمایی مبدأ و مقصد PR اول و دلیلم را بپرس و صبر کن. سپس بگو حذف کالای ۲۰ تومانی از جمع ۵۰ تومانی، جمع را تغییر نداده. بپرس چرا نباید به main برویم، چه آزمونی لازم است و پس از رفع خطا مقصد PR بعدی چیست. یک تغییر نام فیلد مشترک را در diff فرضی بررسی کنیم. هیچ ادغام یا انتشار واقعی انجام نده.",
+      "en": "The team integrates on develop and keeps main ready for release. The delete button is on feature/remove-item. Before giving hints wait for my first PR source, base and reason. Then reveal that removing a $20 item leaves the $50 total unchanged. Ask why main must wait, which test is missing and where the release PR goes after the fix. Review a shared field rename in a mock diff. Do not merge or publish.",
+      "zh": "团队在 develop 上集成，保持 main 随时可发布。删除按钮在 feature/remove-item 上。给提示前等我说出首个 PR 的来源、目标和理由。再告诉我从 50 元中删除 20 元商品后总价未变。问我为什么不能合入 main、需要什么测试、修复后发布 PR 的目标是什么。用模拟差异审查共享字段改名。不实际合并或发布。"
     },
     "coaching_136": {
-      "fa": "برای هر ایراد، محل تغییر و مثال نقض داشته باشم و یک آزمون بعد از ادغام تعریف کنم.",
-      "en": "Identify a location and counterexample for each issue and define a post-merge test.",
-      "zh": "指出每个问题的位置和反例，并定义合并后的测试。"
+      "fa": "مسیر دو درخواست را توضیح بدهم و با آزمون جمع و یک مثال نقض دربارهٔ ادغام تصمیم بگیرم.",
+      "en": "I can explain both PRs and use the total test and a counterexample to decide whether to merge.",
+      "zh": "我能解释两次 PR，并根据总价测试和反例决定能否合并。"
     },
     "coaching_137": {
       "fa": "سه منبع و سه پرسش",
@@ -3131,9 +3193,9 @@
       "zh": "先核对模拟数据的已知答案。个人数据仅用于自我观察，120 轮样本用于比较条件。三个表分开处理。报告比例时注明分母是机会数还是选择数。"
     },
     "coaching_142": {
-      "fa": "با دادهٔ ساختگی پنج فرصت و چهار انتخاب، فرق مخرج‌ها را نشان بده. سپس برای هر سه منبع یک پرسش مستقل طراحی کنیم. فایل شخصی درخواست نکن.",
-      "en": "Demonstrate different denominators with synthetic data for five opportunities and four choices. Design a separate question for each of the three sources. Don’t request personal files.",
-      "zh": "用五次机会、四次选择的模拟数据展示分母差异。为三个来源各设计一个独立问题。不要索取个人文件。"
+      "fa": "فقط سه نمونهٔ ساختگی بده. یک جدول کنترل با پنج فرصت و چهار انتخاب، یک گزارش شبیه‌سازی‌شدهٔ فردی و نمونهٔ مقایسهٔ ۱۲۰ دور. برای هرکدام یک پرسش طرح کن و پیش از نشان دادن کسر، مخرج و دلیل انتخابم را بپرس. هیچ دادهٔ واقعی وارد گفتگو نشود.",
+      "en": "Use three fictional sources only: a control table with five opportunities and four choices, a simulated individual log and a 120-round comparison. Ask one question per source. Wait for my denominator and reason before showing any fraction. No real data in chat.",
+      "zh": "仅用三份虚构数据：五次机会四次选择的对照表、模拟个人记录和 120 轮比较样本。每份提一个问题，展示分数前等我说出分母和理由。不要在对话中输入真实数据。"
     },
     "coaching_143": {
       "fa": "منبع، صورت و مخرج هر پاسخ روشن باشد.",
@@ -3206,9 +3268,9 @@
       "zh": "API 约定输入、输出和错误。例如 {\"round\":1,\"reward\":10}。服务器若只发送 score，读取 reward 的页面就找不到值。迁移时可暂时返回两个名称，或提供新版本并测试旧客户端。"
     },
     "coaching_157": {
-      "fa": "یک قرارداد Markdown برای پاسخ ساختگی بازی بنویسیم. نام و نوع فیلد، نمونهٔ موفق و خطا و سازگاری نسخهٔ بعد را تعیین کنیم. سپس با یک نمونهٔ ساختگی API مدل، جای پیام و نام مدل را پیدا کنیم. کلید واقعی و تماس شبکه لازم نیست.",
-      "en": "Write a Markdown contract for a mock game response with field names, types, success and error examples and next-version compatibility. Locate the message and model name in a mock model API example. Use no real key or network request.",
-      "zh": "用 Markdown 为模拟游戏响应编写约定，包含字段名、类型、成功和错误示例及下一版本兼容性。再从模拟模型 API 示例中找出消息和模型名。无需真实密钥或联网。"
+      "fa": "ابتدا یک پاسخ ساختگی بازی با reward و نوع آن تعریف کنیم. پیش از نمایش نتیجه از من بپرس حذف reward چه اثری بر مصرف‌کنندهٔ قبلی دارد. حدسم را با نمونهٔ موفق و ناقص بیازماییم. فقط بعد از بررسی نتیجه، در نمونهٔ جداگانهٔ API مدل، پیام و نام مدل را پیدا کنیم. بدون کلید و شبکه.",
+      "en": "First define a mock game response with a typed reward field. Before showing the outcome ask what omitting reward does to an older client. Test my prediction with complete and incomplete samples. Only after reviewing the result locate the message and model name in a separate mock model API example. No keys or network.",
+      "zh": "先定义含 reward 字段及其类型的模拟游戏响应。展示结果前先问我缺少 reward 对旧客户端有什么影响。用完整和缺字段的样例验证预测。核对后才在另一份模型 API 示例中找出消息和模型名。不使用密钥或网络。"
     },
     "coaching_158": {
       "fa": "بتوانم اثر حذف reward را روی مصرف‌کنندهٔ قدیمی پیش‌بینی و آزمایش کنم.",
@@ -3246,9 +3308,9 @@
       "zh": "localhost 指本机。构建生成可运行文件，部署将其放入目标环境。主机负责运行或存储，DNS 将域名关联到目的地。环境变量可能不同。查看脱敏日志并保留上个可用版本。"
     },
     "coaching_165": {
-      "fa": "برای صفحهٔ معرفی خیالی یک انتشار اختیاری روی میزبان آزمایشی طراحی کنیم. ابتدا خروجی محلی را باز کنیم. سپس خطای نبود APP_MODE در مقصد را فقط با نام متغیر بررسی کنیم. روش بازگشت را مشخص کن. هیچ انتشار یا خرید واقعی انجام نده.",
-      "en": "Plan an optional test deployment of the fictional profile. Open the local output first. Diagnose a missing APP_MODE at the destination using only its name. Define rollback. Do not deploy or buy anything.",
-      "zh": "为虚构介绍页规划可选的测试部署。先打开本地输出，再仅用变量名排查目标环境缺少 APP_MODE 的问题。明确回滚方法。不要实际发布或购买。"
+      "fa": "برای صفحهٔ معرفی خیالی یک انتشار اختیاری روی میزبان آزمایشی طراحی کنیم. ابتدا خروجی محلی را باز کنیم. سپس خطای نبود APP_MODE در مقصد را فقط با نام متغیر بررسی کنیم. روش بازگشت را مشخص کن. هیچ انتشار یا خرید واقعی انجام نده. پیش از توضیح راه‌حل، از من نشانهٔ نسخهٔ سالم و اولین اقدام برگشت را بخواه و صبر کن.",
+      "en": "Plan an optional test deployment of the fictional profile. Open the local output first. Diagnose a missing APP_MODE at the destination using only its name. Define rollback. Do not deploy or buy anything. Before explaining the solution wait for my sign of a healthy version and my first rollback step.",
+      "zh": "为虚构介绍页规划可选的测试部署。先打开本地输出，再仅用变量名排查目标环境缺少 APP_MODE 的问题。明确回滚方法。不要实际发布或购买。 说明方案前，等我指出健康版本的标志和回退的第一步。"
     },
     "coaching_166": {
       "fa": "صفحه و منابعش از پوشهٔ خروجی باز شوند و روش برگشت به نسخهٔ قبلی مشخص باشد.",
@@ -3286,9 +3348,9 @@
       "zh": "代码生成加速可能延长审查队列。小项目可一人多职。高风险修改请独立审查。统计总时间、修改次数和剩余缺陷。代码行数无法证明已可发布。"
     },
     "coaching_173": {
-      "fa": "دو روش ترتیبی و موازی را برای پروژه مقایسه کنیم. زمان انتظار، دوباره‌کاری و آزمون‌های باقی‌مانده را مشخص کن. برای شروع چت تازه، خلاصهٔ هدف، تصمیم‌ها، آزمون‌های واقعی و مورد باز را آماده کنیم.",
-      "en": "Compare sequential and parallel work for this project. Identify waits, rework and remaining tests. Prepare a new-chat summary of goals, decisions, tests actually run and open issues.",
-      "zh": "比较项目的串行与并行工作方式。列出等待、返工和剩余测试。为新对话整理目标、决定、实际执行的测试和待解决问题。"
+      "fa": "دو روش ترتیبی و موازی را برای پروژه مقایسه کنیم. زمان انتظار، دوباره‌کاری و آزمون‌های باقی‌مانده را مشخص کن. برای شروع چت تازه، خلاصهٔ هدف، تصمیم‌ها، آزمون‌های واقعی و مورد باز را آماده کنیم. اول گزارش فرضی بده. باز شدن صفحه موفق، آزمون دوبار کلیک ناموفق و آزمون آفلاین اجرا نشده است. پیش از بیان نظرت تصمیم و دلیل مرا بخواه.",
+      "en": "Compare sequential and parallel work for this project. Identify waits, rework and remaining tests. Prepare a new-chat summary of goals, decisions, tests actually run and open issues. Start with a mock report: page load passed, double-click failed, offline untested. Wait for my decision and reason before giving yours.",
+      "zh": "比较项目的串行与并行工作方式。列出等待、返工和剩余测试。为新对话整理目标、决定、实际执行的测试和待解决问题。 先给模拟报告：加载页面通过，双击失败，离线未测。先等我判断并说明理由，再给出你的看法。"
     },
     "coaching_174": {
       "fa": "با یک دلیل قابل بررسی تصمیم بگیرم نسخه آماده است یا باید متوقف شود.",
@@ -3331,9 +3393,9 @@
       "zh": "为双卡软件包编写交付说明，涵盖前提条件、启动、模拟数据位置和停止方式。请我在新副本上试用，改清楚第一个含糊步骤。"
     },
     "coaching_182": {
-      "fa": "فرد دیگری بتواند با راهنما یک دور را اجرا کند و بسته فاقد دادهٔ شخصی باشد.",
-      "en": "Another person can run a round using the guide and the package contains no personal data.",
-      "zh": "其他人能按指南运行一轮，包中没有个人数据。"
+      "fa": "فرد دیگری بتواند با راهنما یک دور را اجرا کند و بسته فاقد دادهٔ شخصی باشد. بدون گزارش واقعی فرد دوم، اجرای مستقل را بررسی‌نشده بنویس.",
+      "en": "Another person can run a round using the guide and the package contains no personal data. Mark independent execution unverified unless a second person actually reports a run.",
+      "zh": "其他人能按指南运行一轮，包中没有个人数据。 没有第二个人的实际运行报告，就把独立执行标为未核实。"
     },
     "SessionPart_1": {
       "fa": "شکل اصلی مقاله",

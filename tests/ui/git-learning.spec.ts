@@ -78,3 +78,19 @@ for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) for (
     await page.screenshot({ path: `output/git-learning/${language}-${mode}-${width}.png` });
   });
 }
+
+for (const language of ['fa', 'en', 'zh']) {
+  test(`Git integration example distinguishes source and target branches (${language})`, async ({ page }) => {
+    await mockNative(page, 'ready', language);
+    await page.goto('/learning/git-agent-github');
+    const article = page.locator('article');
+    await expect(article).toContainText('feature/remove-item -> develop -> main');
+    const question = article.locator('section').filter({
+      has: page.getByRole('button', { name: 'feature/remove-item', exact: true }),
+    }).last();
+    await question.getByRole('button', { name: 'main', exact: true }).click();
+    await expect(question.getByRole('status')).toContainText('✗ develop');
+    await question.getByRole('button', { name: 'develop', exact: true }).click();
+    await expect(question.getByRole('status')).toContainText('✓ develop');
+  });
+}
