@@ -54,7 +54,7 @@ test('all Persian articles render with local figures',async({page})=>{
     const body=page.locator('.book-reader');
     await expect(body,id).toBeVisible();
     const count=(readFileSync('content/learning/book/fa/'+id+'.md','utf8').match(/^\s*(?:!\[|::figure|::image)/gm)??[]).length;
-    const images=body.locator('img');
+    const images=body.locator('img:not(dialog img)');
     await expect(images,id).toHaveCount(count);
     for(const img of await images.all()){
       await img.locator('..').scrollIntoViewIfNeeded();
