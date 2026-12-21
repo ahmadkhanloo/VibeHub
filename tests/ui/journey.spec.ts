@@ -36,7 +36,9 @@ test('legacy guides open the current reader and learning search has an empty sta
   await expect(page).toHaveURL(/learning\/qoder$/);
   await expect(page.getByRole('heading', { name: 'Qoder', exact: true })).toBeVisible();
   await expect(page.getByText('Original source', { exact: true })).toBeVisible();
-  await page.goto('/learning');
+  await page.goto('/settings?section=appearance');
+  await page.getByRole('switch', { name: 'Show learning path' }).click();
+  await page.getByRole('link', { name: 'Learning path', exact: true }).click();
   await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   await page.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
   await page.getByRole('searchbox', { name: 'Search everything…', exact: true }).fill('unfindable-journey-fixture');
