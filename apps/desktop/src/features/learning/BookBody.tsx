@@ -91,6 +91,9 @@ export function BookBody({edition,body,onError}:{edition:Edition;body:string;onE
     if(type==='flow')return <BudgetFlow key={i} labels={JSON.parse(data)} lang={edition.lang}/>;
     if(type==='file'||type==='survey')return <button key={i} className="vh-button vh-button-secondary" onClick={()=>type==='survey'?save('survey.html',survey):save(arg,data)}>{type==='survey'?arg:rest[0]} ↓</button>;
     if(type==='path')return <ol key={i} className="book-path">{[arg,...rest].map((s,j)=><li key={j}><b>{(j+1).toLocaleString(edition.lang)}</b>{s}</li>)}</ol>;
-    return <figure key={i}><img loading="lazy" src={type==='figure'?import.meta.env.BASE_URL+'project/fig'+arg+'.png':data} alt={rest[0]}/><figcaption>{rest[0]}</figcaption></figure>
+    return <figure key={i} className="vh-lesson-figure">
+      <img className="vh-lesson-image" loading="lazy" decoding="async" src={type==='figure'?import.meta.env.BASE_URL+'project/fig'+arg+'.png':data} alt={rest[0]}/>
+      <figcaption>{rest[0]}</figcaption>
+    </figure>
   })}</div>
 }

@@ -1,6 +1,6 @@
 {
   "engine": 1,
-  "version": 16,
+  "version": 17,
   "locales": {
     "fa": {
       "updated": "به‌روزرسانی شده",
@@ -42,17 +42,17 @@
           ]
         },
         {
-          "title": "پیشرفته · اتصال و استقرار",
+          "title": "پیشرفته · اسکیل‌ها و مصورسازی",
           "ids": [
-            "config-deploy",
+            "skill-basics",
+            "scientific-visualization",
             "cards-session-5"
           ]
         },
         {
-          "title": "پیشرفته · مصورسازی و انتشار",
+          "title": "پیشرفته · استقرار و انتشار",
           "ids": [
-            "skill-basics",
-            "scientific-visualization",
+            "config-deploy",
             "release-basics",
             "cards-session-6"
           ]

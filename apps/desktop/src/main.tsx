@@ -41,6 +41,7 @@ const SettingsPage = lazy(async () => ({
 }));
 
 const LearningPage = lazy(async () => ({default: (await import('@/features/learning/Learning')).LearningPage}));
+const PromptsPage = lazy(async () => ({ default: (await import('@/features/prompts/Prompts')).PromptsPage }));
 const WorkshopPage = lazy(async () => ({default: (await import('@/features/workshop/Workshop')).WorkshopPage}));
 const Onboarding = lazy(async () => ({default: (await import('@/features/onboarding/Onboarding')).Onboarding}));
 const AccountsHubPage = lazy(async () => ({default: (await import('@/features/accounts/AccountsHub')).AccountsHubPage}));
@@ -106,6 +107,7 @@ function Gate() {
         <Route path="/guides/:appId" element={<LegacyGuide />} />
         <Route path="/learning" element={<LearningPage />} />
         <Route path="/learning/:articleId" element={<LearningPage />} />
+        <Route path="/prompts" element={<PromptsPage />} />
         <Route path="/workshop" element={<WorkshopPage />} />
         <Route path="/models" element={<LegacyModels />} />
         <Route path="/doctor" element={<Navigate to="/settings?section=support" replace />} />

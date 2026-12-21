@@ -14,6 +14,22 @@ import { loadCatalog, type Catalog } from '@catalog';
 import { assertNoExecutablePayload, parseLearningFeed, parseNewsFeed } from '@core';
 import { applyRemoteCatalog, validateRemoteGuides } from '@/lib/catalog';
 
+export interface PromptDraft {
+  id: string;
+  title: string;
+  description: string;
+  body: string;
+}
+
+export interface PersonalPrompt extends PromptDraft {
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PromptChange =
+  | { type: 'create' | 'update'; prompt: PromptDraft }
+  | { type: 'delete'; id: string };
+
 export interface LaunchOutcome {
   ok: boolean;
   rtl: boolean;
@@ -206,6 +222,8 @@ export const ipc = {
   providerCredentialsInventory: () => invoke<ProviderCredentialInventory>('provider_credentials_inventory'),
   providerCredentialsClear: (connectionIds: string[], legacyProviderIds: string[]) =>
     invoke<CredentialClearResult>('provider_credentials_clear', { connectionIds, legacyProviderIds }),
+  personalPrompts: () => invoke<PersonalPrompt[]>('personal_prompts'),
+  changePersonalPrompt: (change: PromptChange) => invoke<PersonalPrompt[]>('personal_prompt_change', { change }),
   providerNotes: () => invoke<Record<string, string>>('provider_notes'),
   providerNoteSave: (target: string, note: string) => invoke<Record<string, string>>('provider_note_save', { target, note }),
   providerConnectionPreviewTest: (connection: ProviderConnection, key?: string) => invoke<ApiTestReport>('provider_connection_preview_test', { connection, key }),

@@ -1,0 +1,80 @@
+.vh-main .vh-article-reader {
+  padding-block: clamp(1rem, 2.5vw, 2rem);
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+.vh-lesson-table {
+  max-inline-size: 100%;
+  margin-block: 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.vh-lesson-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: .9375rem;
+  line-height: 1.75;
+}
+
+.vh-lesson-table :is(th, td) {
+  padding: .6rem .85rem;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.vh-lesson-table th {
+  background: var(--surface-alt);
+  font-weight: 650;
+}
+
+.vh-lesson-table tbody td {
+  border-block-start: 1px solid var(--border);
+}
+
+.vh-lesson-table :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid var(--border);
+}
+
+.vh-lesson-table :is(th, td) code {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.vh-lesson-table:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.vh-lesson-figure {
+  margin: 1.5rem auto;
+  min-inline-size: 0;
+  inline-size: fit-content;
+  max-inline-size: min(100%, 52rem);
+  text-align: center;
+}
+
+.vh-lesson-image-button {
+  display: block;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+
+.vh-lesson-figure .vh-lesson-image {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+
+.vh-lesson-figure figcaption {
+  max-inline-size: 68ch;
+  margin: .65rem auto 0;
+  padding-inline: .35rem;
+  line-height: 1.75;
+  text-align: center;
+}

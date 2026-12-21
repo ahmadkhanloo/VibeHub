@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useSettings } from '@/app/settings';
 import { Select } from '@/components/ui';
 
 export type SearchScopeValue = 'all' | 'learning' | 'reference';
@@ -7,9 +8,10 @@ export function SearchScope({ value, onChange }: {
   onChange: (scope: SearchScopeValue) => void;
 }) {
   const { t } = useTranslation(['ux', 'nav']);
-  return <Select aria-label={t('searchScope')} value={value} onChange={onChange} options={[
+  const { settings } = useSettings();
+  return <Select aria-label={t('searchScope')} value={!settings.showLearningPath && value === 'learning' ? 'all' : value} onChange={onChange} options={[
     { value: 'all', label: t('searchScopeAll') },
-    { value: 'learning', label: t('searchLessons') },
+    ...(settings.showLearningPath ? [{ value: 'learning' as const, label: t('searchLessons') }] : []),
     { value: 'reference', label: t('searchGuides') },
   ]} />;
 }

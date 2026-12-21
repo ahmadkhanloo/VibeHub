@@ -7,6 +7,7 @@ import { normalizeSearch } from '@core';
 import { articleBody, useCatalog } from '@/lib/catalog';
 import { Input, PageHeader } from '@/components/ui';
 import { SearchScope, type SearchScopeValue } from './SearchScope';
+import { useSettings } from '@/app/settings';
 import { isReference } from '@/features/learning/sections';
 import { contentLanguage, contentText } from '@/lib/content-language';
 
@@ -46,7 +47,9 @@ function loadBodies(articles: Articles) {
 }
 
 export function SearchResults({ query, scope = 'all', onSelect }: { query: string; scope?: SearchScopeValue; onSelect?: () => void }) {
-  const { t, i18n } = useTranslation(['ux', 'nav', 'learning', 'common', 'workshop']);
+  const { t, i18n } = useTranslation(['ux', 'nav', 'learning', 'common', 'workshop', 'prompts']);
+  const { settings: { showLearningPath } } = useSettings();
+  if (!showLearningPath && scope === 'learning') scope = 'all';
   const catalog = useCatalog();
   const lang = contentLanguage(i18n.language);
   const [loaded, setLoaded] = useState<BodyIndex & { articles: Articles }>();
@@ -70,7 +73,7 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
   }, [catalog.articles, querying]);
   const indexed = useMemo(() => {
     const entries: Entry[] = [
-      ...catalog.articles.filter(item=>!book?.index.aliases[item.id]&&!book?.pages.has(item.id)).filter(item => scope === 'all' || isReference(item) === (scope === 'reference')).map(item => ({
+      ...catalog.articles.filter(item=>!book?.index.aliases[item.id]&&!book?.pages.has(item.id)).filter(item => (showLearningPath || isReference(item)) && (scope === 'all' || isReference(item) === (scope === 'reference'))).map(item => ({
         group: isReference(item) ? 'learning:referenceView' : 'searchLessons',
         id: item.id, title: item.title, summary: item.summary, category: catalog.categories.find(category => category.id === item.category)?.title,
         to: '/learning/' + encodeURIComponent(item.id),
@@ -82,7 +85,7 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
         [tool.name, tool.task, tool.input, tool.output].map(field => field[language])).join(' ');
       guide.body = {fa:toolsFor('fa'), en:toolsFor('en'), zh:toolsFor('zh')};
     }
-    if (scope !== 'reference') {
+    if (showLearningPath && scope !== 'reference') {
       const byId = new Map(entries.filter(e => e.to.startsWith('/learning/')).map(e => [e.id,e]));
       const intro = course.levels.flatMap(level=>level.lessons).find(item=>item.id==='llm-zero');
       for (const chapter of course.levels) {
@@ -105,12 +108,12 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
         ...catalog.apps.map(app => ({ group: 'searchApps', id: app.id, title: both(app.name), summary: app.summary, to: '/app/' + app.id })),
         ...catalog.providers.map(provider => ({ group: 'services', id: provider.id, title: both(provider.name), summary: provider.notes, to: '/connections/api?provider=' + provider.id })),
         ...([
-          ['workspace', 'ux:workspace', '/'], ['learning', 'nav:learning', '/learning'],
+          ['workspace', 'ux:workspace', '/'], ['learning', 'nav:learning', '/learning'], ['prompts', 'prompts:title', '/prompts'],
           ['accounts', 'nav:accounts', '/accounts'], ['proxy', 'nav:proxy', '/connections/proxy'],
           ['models', 'ux:apiNotebook', '/connections/api'], ['terminal', 'nav:terminal', '/terminal'],
           ['settings', 'nav:settings', '/settings'], ['updates', 'ux:updatesTab', '/settings?section=updates'],
           ['support', 'ux:supportTab', '/settings?section=support'], ['workshop', 'workshop:title', '/workshop'],
-        ] as const).map(([id, key, to]) => ({
+        ] as const).filter(([id]) => showLearningPath || id !== 'learning').map(([id, key, to]) => ({
           group: 'searchPages', id,
           summary: id === 'updates' ? {fa:'دانلود آخرین نسخه پایدار وایب‌هاب',en:'Download latest stable VibeHub release',zh:'下载最新稳定版本'} : undefined,
           title: { fa: t(key, { lng: 'fa' }), en: t(key, { lng: 'en' }), zh: t(key, { lng: 'zh' }) }, to,
@@ -118,12 +121,12 @@ export function SearchResults({ query, scope = 'all', onSelect }: { query: strin
       );
     }
     return entries.map(entry => ({ ...entry, name: words(entry.id) + ' ' + flatten(entry.title), summaryText: flatten(entry.summary) + ' ' + flatten(entry.category), bodyText: flatten(entry.body) }));
-  }, [catalog, course, scope, t,book]);
+  }, [catalog, course, scope, t, book, showLearningPath]);
   const articleBodies = loaded?.articles === catalog.articles ? loaded.values : undefined;
   if (!needle) return <>
     <p className="text-sm text-muted">{t('searchHint')}</p>
     {scope === 'all' && <nav className="flex flex-wrap gap-2" aria-label={t('searchPages')}>
-      {indexed.filter(e=>e.group==='searchPages' && ['learning','accounts','models','updates'].includes(e.id)).map(e=>
+      {indexed.filter(e=>e.group==='searchPages' && ['learning','prompts','accounts','models','updates'].includes(e.id)).map(e=>
         <Link key={e.id} to={e.to} onClick={onSelect} className="vh-button vh-button-secondary">{contentText(e.title,lang)}</Link>)}
     </nav>}
   </>;

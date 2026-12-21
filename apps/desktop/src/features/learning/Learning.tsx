@@ -55,7 +55,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     if (embeddedArticleId || !requested) return;
     readerRef.current?.closest('.vh-main')?.scrollTo({ top: 0, behavior: 'instant' });
   }, [requested, embeddedArticleId]);
-  const { t, i18n } = useTranslation(['learning', 'common']);
+  const { t, i18n } = useTranslation(['learning', 'common', 'prompts']);
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en';
   const contentLang = contentLanguage(i18n.resolvedLanguage);
   const text = (value: { fa: string; en: string }) => contentText(value, contentLang);
@@ -147,6 +147,8 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   const article = articles.find(item => item.id === articleId);
   const helperCommand = article ? helperCommands[article.id] : undefined;
   const view = learningView(params, article);
+  const pathHidden = !settings.showLearningPath && !embeddedArticleId &&
+    (requested ? !article || !isReference(article) || !!lesson : view !== 'reference');
   const selected=params.get('track');
   const track=view==='guides' && (selected==='cards'||selected==='modeling') ? selected : null;
   const modeling=track==='modeling';
@@ -163,6 +165,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
   // bodies arrive inline. One load per article + language.
   const [body, setBody] = useState<string | null>(null);
   useEffect(() => {
+    if (pathHidden) return;
     if (lesson?.workshop && (contentLang!=='en'||lesson.id==='vibe-intro')) { setBody(lesson.workshop[contentLang]); return; }
     if (lesson?.body) { setBody(lesson.body[contentLang]); return; }
     if (!article) { setBody(null); return; }
@@ -174,7 +177,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     return () => { live = false; };
     // The article object identity changes on every catalog revision; the id is the stable key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [article?.id, contentLang, lesson]);
+  }, [article?.id, contentLang, lesson, pathHidden]);
   const listed = useMemo(() => articles.filter(item => !book?.index.aliases[item.id] && !owners.has(item.id) &&
     isReference(item) === (view === 'reference') &&
     !(view === 'reference' && item.id === 'skill-creator')), [articles, view, owners,book]);
@@ -230,6 +233,11 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
     });
   }
 
+  if (pathHidden) return <div className="space-y-5">
+    <PageHeader title={t('guidesView')} />
+    <EmptyState title={t('prompts:learningHidden')} sub={t('prompts:learningHiddenHint')}
+      action={<Link className="vh-button vh-button-primary" to="/settings?section=appearance">{t('prompts:openSettings')}</Link>} />
+  </div>;
   if (!book && requested==='llm-zero') return <Navigate replace to="/learning/agent-model-basics"/>;
   if (article) {
     return <CourseContext.Provider value={localized}><div ref={readerRef} className={embeddedArticleId ? 'space-y-4' : 'min-w-0 space-y-5'}>
@@ -266,7 +274,7 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
         })}
       </section>}
       {error != null && <ErrorNotice error={error} />}
-      <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface p-5 sm:p-7">
+      <article lang={contentLang === 'fa' ? 'fa-IR' : contentLang === 'zh' ? 'zh-CN' : 'en-US'} dir={lang === 'fa' ? 'rtl' : 'ltr'} className="vh-article-reader rounded-xl border border-border bg-surface">
         {book && page ? <BookBody key={article.id+contentLang+book.index.version} edition={book} body={page.body} onError={setError}/> : <>
         {!workshop && article.id !== 'workshop-tool-guide' && body && lang === 'fa' && <LessonExample key={'LessonExample-'+article.id} id={article.id} />}
         {merged.has(article.id) && history[article.id] && !done[article.id] &&

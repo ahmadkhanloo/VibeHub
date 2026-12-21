@@ -69,9 +69,11 @@ Automatic account switching for Codex is **off by default**, requires explicit c
 
 ## Two-day beginner workshop
 
-Open Learning for 24 lessons in Persian, English and Simplified Chinese. Use Ctrl+K to search lessons or open Updates. Progress stays on this device.
+Enable **Show learning path** in **Settings → Appearance** to show the course in the sidebar and its lessons in Ctrl+K search. Progress stays on this device.
 
-VibeHub 0.5.5 includes a Persian course with 19 lessons and six two-card project sessions. After the first installation, [course updates](content/learning/book/README.md) deliver edited lessons and files separately from the installer. Completed lessons keep their progress and carry an update marker when revised. New interactive components require an app update.
+**Prompt notebook** includes copyable templates and a local personal collection. The HTML teaching slides template includes a sample image that opens at a larger size. You can create your own prompt or save a copy of a template and edit it.
+
+The Persian course includes an introduction, 15 numbered lessons, and six two-card project sessions. After the first installation, [course updates](content/learning/book/README.md) deliver edited lessons and files separately from the installer. Completed lessons keep their progress and carry an update marker when revised. New interactive components require an app update.
 
 <p align="center"><img src="docs/screenshots/workshop-fa-dark.png" alt="The workshop path in Persian: eight guided steps with progress markers and links to each lesson" width="100%"></p>
 

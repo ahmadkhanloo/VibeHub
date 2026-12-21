@@ -34,6 +34,7 @@ export interface AppSettings {
   density: "comfortable" | "compact";
   textSize: "sm" | "md" | "lg";
   onboardingDone: boolean;
+  showLearningPath: boolean;
   nativeNotifications: boolean;
   quietHours: { enabled: boolean; from: string; to: string };
   autoUpdateCheck: boolean;
@@ -56,6 +57,7 @@ const DEFAULTS: AppSettings = {
   density: "compact",
   textSize: "md",
   onboardingDone: false,
+  showLearningPath: false,
   nativeNotifications: false,
   quietHours: { enabled: false, from: "22:00", to: "08:00" },
   autoUpdateCheck: true,
@@ -85,6 +87,7 @@ function load(): AppSettings {
     return {
       ...DEFAULTS,
       ...parsed,
+      showLearningPath: parsed.showLearningPath === true,
       launchModeByApp,
       rtlSetupByApp: Object.fromEntries(Object.entries(parsed.rtlSetupByApp ?? {}).filter(([id, value]) => /^[a-z0-9-]+$/.test(id) && value === true)),
       themeFamily: THEME_FAMILIES.includes(themeFamily) ? themeFamily : DEFAULTS.themeFamily,

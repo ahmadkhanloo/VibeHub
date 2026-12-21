@@ -4,9 +4,7 @@
 .book-reader .guide h2{margin-block:1.75em .4em;font-size:1.19rem;line-height:1.75}
 .book-reader .guide pre{white-space:pre-wrap;unicode-bidi:isolate}
 .book-reader .vh-lesson-prompt{white-space:pre-wrap;line-height:2}
-.book-reader figure{margin-block:1.5rem}
-.book-reader figure img{max-width:100%;margin:auto}
-.book-reader figcaption{font-size:.875rem;line-height:1.8;text-align:center;margin-top:.5rem}
+.book-reader figcaption{font-size:.875rem;color:var(--muted)}
 .book-path,.flow-controls,.flow-node{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
 .book-path{margin:1.4rem 0;padding:0;list-style:none}
 .book-path li{flex:1 1 8rem;align-self:stretch;border-block-start:2px solid var(--color-primary);padding:.5rem;font-size:.9rem}

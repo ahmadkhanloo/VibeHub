@@ -3,6 +3,8 @@ import {SessionPart} from '../features/learning/SessionPart';
 import { createContext, useContext, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import './MarkdownContent.css';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import screenshots from '../lib/tutorial-screenshots.json';
@@ -30,10 +32,10 @@ function TutorialImage({ asset, alt, onError, credits }: { credits:boolean; asse
   const src = `${import.meta.env.BASE_URL}tutorials/${asset}`;
   const diagram = metadata.kind === 'diagram';
   const label = zh ? '放大：' + alt : fa ? `بزرگ‌نمایی: ${alt}` : `Enlarge: ${alt}`;
-  return <figure className="my-6 min-w-0 space-y-2">
+  return <figure className="vh-lesson-figure">
     {failed ? <p role="status" className="text-sm text-muted">{fa ? 'تصویر در دسترس نیست؛ توضیح و منبع را در زیر ببینید.' : 'Image unavailable; see the description and source below.'}</p> :
-      <button type="button" className="block w-full cursor-zoom-in rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={label} onClick={() => dialog.current?.showModal()}>
-        <img src={src} alt={alt} width={metadata.width} height={metadata.height} loading="lazy" decoding="async" onError={() => setFailed(true)} className="mx-auto h-auto max-w-full rounded-lg border border-border" />
+      <button type="button" className="vh-lesson-image-button cursor-zoom-in rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={label} onClick={() => dialog.current?.showModal()}>
+        <img src={src} alt={alt} width={metadata.width} height={metadata.height} loading="lazy" decoding="async" onError={() => setFailed(true)} className="vh-lesson-image" />
       </button>}
     <figcaption className="space-y-1 text-sm leading-6 text-muted">
       <span className="block">{alt}</span>
@@ -69,7 +71,8 @@ export function MarkdownContent({ source, onError, sectionPrefix = 'lesson', sho
         }}>{heading[1]}</a>
       </li>)}</ol>
     </details>}
-    <Markdown skipHtml components={{
+    <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
+      table: ({ children }) => <div className="vh-lesson-table" tabIndex={0}><table>{children}</table></div>,
       p: ({ children, node }) => node?.children.some(child => child.type === 'element' && child.tagName === 'img') ? <div>{children}</div> : <p>{children}</p>,
       h2: ({ children, node }) => <h2 id={sectionPrefix + '-' + node?.position?.start.offset} tabIndex={-1} className="mb-3 mt-8 scroll-mt-4 text-lg font-bold">{children}</h2>,
       h3: ({ children }) => <h3 className="mb-2 mt-6 text-base font-semibold">{children}</h3>,

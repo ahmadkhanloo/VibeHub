@@ -1,0 +1,132 @@
+.vh-prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 23rem));
+  gap: 1rem;
+  max-inline-size: 70rem;
+}
+
+.vh-prompt-card {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: .85rem;
+  align-items: stretch;
+  min-inline-size: 0;
+}
+
+.vh-prompt-card h3 {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.vh-prompt-card-heading,
+.vh-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.vh-prompt-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  color: var(--primary);
+}
+
+.vh-prompt-actions {
+  flex-wrap: wrap;
+  margin-block-start: auto;
+}
+
+.vh-prompt-io {
+  display: grid;
+  gap: .5rem;
+  padding-block: .5rem;
+  border-block: 1px solid var(--border);
+}
+
+.vh-prompt-io > div {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: .5rem;
+}
+
+.vh-prompt-io dt {
+  font-weight: 600;
+}
+
+.vh-prompt-body {
+  max-block-size: 55vh;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+
+.vh-prompt-field {
+  display: grid;
+  gap: .35rem;
+  font-size: .875rem;
+}
+
+.vh-prompt-editor {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.vh-prompt-status {
+  margin-block: .35rem;
+}
+
+.vh-prompt-summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.vh-prompt-summary p {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.vh-prompt-thumbnail {
+  position: relative;
+  flex: 0 0 min(36%, 8rem);
+  cursor: zoom-in;
+  border-radius: .6rem;
+}
+
+.vh-prompt-thumbnail span {
+  position: absolute;
+  inset-block-end: .25rem;
+  inset-inline-end: .25rem;
+  padding: .2rem;
+  border-radius: .25rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.vh-prompt-thumbnail img,
+.vh-prompt-preview-image {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+}
+
+.vh-dialog:has(.vh-prompt-preview-image) {
+  max-width: 1080px;
+}
+
+.vh-prompt-preview-image {
+  max-block-size: 75vh;
+  object-fit: contain;
+}

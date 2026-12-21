@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import {
   House,
   BookOpen,
+  NotebookPen,
   GraduationCap,
   Network,
   PanelLeftClose,
@@ -72,7 +73,7 @@ function RouteView({ main }: { main: RefObject<HTMLElement | null> }) {
 }
 
 export function AppShell() {
-  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools', 'settings']);
+  const { t } = useTranslation(['ux', 'nav', 'common', 'workshop', 'learning', 'tools', 'settings', 'prompts']);
   const { settings, update } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
@@ -139,6 +140,7 @@ export function AppShell() {
             { to: '/', icon: House, label: t('ux:workspace'), hint: t('ux:workspace') },
             { to: '/tools', icon: Terminal, label: t('nav:helpers'), hint: t('nav:helpersHint') },
             { to: '/helpers', icon: Wrench, label: t('tools:inventory.helpers') },
+            { to: '/prompts', icon: NotebookPen, label: t('prompts:title') },
           ],
         },
         {
@@ -154,7 +156,7 @@ export function AppShell() {
           id: 'learn',
           caption: t('nav:groups.learn'),
           items: [
-            { to: '/learning', icon: GraduationCap, label: t('learning:guidesView') },
+            ...(settings.showLearningPath ? [{ to: '/learning', icon: GraduationCap, label: t('learning:guidesView') }] : []),
             { to: '/learning?view=reference', icon: BookOpen, label: t('learning:referenceView') },
           ],
         },
