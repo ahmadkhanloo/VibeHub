@@ -80,11 +80,13 @@ export function Toggle({
   checked,
   onChange,
   label,
+  labelledBy,
   disabled,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label?: string;
+  labelledBy?: string;
   disabled?: boolean;
 }) {
   const id = useId();
@@ -96,6 +98,7 @@ export function Toggle({
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        aria-labelledby={labelledBy}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={"vh-switch " + (checked ? "is-checked" : "")}

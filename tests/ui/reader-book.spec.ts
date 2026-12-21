@@ -20,6 +20,46 @@ test('Persian path and migrated progress',async ({page})=>{
   await expect(page.locator('.book-reader')).not.toContainText('شروع با VibeHub');
 });
 
+test('the final workshop follows skills and visualization, with deployment before release', async ({page}) => {
+  await page.route('**/feed/learning/book/**', route => route.abort());
+  await page.goto('/learning');
+  const rows = page.getByTestId('learning-row');
+  await expect(rows.first()).toBeVisible({timeout: 30_000});
+  const ids = await rows.evaluateAll(items => items.map(item => item.getAttribute('data-article')));
+  const workshop = ids.indexOf('cards-session-5');
+  expect(ids.slice(workshop - 2, workshop + 3)).toEqual([
+    'skill-basics', 'scientific-visualization', 'cards-session-5', 'config-deploy', 'release-basics',
+  ]);
+  await page.goto('/learning/config-deploy');
+  await expect(page.locator('.vh-learning-step-nav a').first()).toHaveAttribute('href', '/learning/cards-session-5');
+  await expect(page.locator('.vh-learning-step-nav a').last()).toHaveAttribute('href', '/learning/release-basics');
+});
+
+test('RTL Markdown tables and figures fit inside the lesson at a narrow width', async ({page}) => {
+  await page.setViewportSize({width: 620, height: 800});
+  await page.goto('/learning/programming-basics');
+  const table = page.locator('.book-reader table').first();
+  await expect(table.getByRole('columnheader').first()).toHaveText('ساختار');
+  expect(await table.evaluate(el => getComputedStyle(el).direction)).toBe('rtl');
+  const figure = page.locator('.book-reader .vh-lesson-figure').first();
+  await figure.scrollIntoViewIfNeeded();
+  await expect.poll(() => figure.locator('img').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  const layout = await page.locator('.vh-article-reader').evaluate(article => {
+    const gutter = parseFloat(getComputedStyle(article).paddingInlineStart);
+    const rect = article.getBoundingClientRect();
+    const content = [...article.querySelectorAll('.vh-lesson-table, .vh-lesson-figure')];
+    return {
+      gutter,
+      fits: content.every(el => {
+        const box = el.getBoundingClientRect();
+        return box.left >= rect.left + gutter && box.right <= rect.right - gutter;
+      }),
+    };
+  });
+  expect(layout.gutter).toBeGreaterThanOrEqual(16);
+  expect(layout.fits).toBe(true);
+});
+
 // Check reader compatibility with older packs without putting exercises back into lessons.
 async function previousComponents(page:import('@playwright/test').Page){
   const files:Record<string,string>={

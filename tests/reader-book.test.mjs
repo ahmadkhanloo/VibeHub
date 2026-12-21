@@ -15,12 +15,13 @@ test('six project sessions close chapters in the current lesson order',()=>{
   assert.deepEqual(fa.chapters.flatMap(c=>c.ids).filter(id=>!id.startsWith('cards-session-')),[
     'ai-introduction','programming-basics','first-project','cli-basics','desktop-agent-basics','files-and-data',
     'python-project-layout','design-basics','testing-basics','clean-code',
-    'git-first-commit','git-agent-github','config-deploy','skill-basics','scientific-visualization','release-basics'
+    'git-first-commit','git-agent-github','skill-basics','scientific-visualization','config-deploy','release-basics'
   ]);
   fa.chapters.forEach((c,i)=>assert.equal(c.ids.at(-1),'cards-session-'+(i+1)));
   const sequence=fa.chapters.flatMap(c=>c.ids);
-  assert.deepEqual(sequence.slice(sequence.indexOf('cards-session-5')+1).slice(0,2),
-    ['skill-basics','scientific-visualization']);
+  const workshop = sequence.indexOf('cards-session-5');
+  assert.deepEqual(sequence.slice(workshop-2,workshop+3),
+    ['skill-basics','scientific-visualization','cards-session-5','config-deploy','release-basics']);
   assert.doesNotMatch(files['fa/desktop-agent-basics.md'],/شروع با VibeHub/);
   assert.equal(index.aliases['files-and-projects'],'desktop-agent-basics');
 });

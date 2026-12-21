@@ -1,0 +1,28 @@
+[
+  {
+    "id": "html-teaching-slides",
+    "version": 1,
+    "body": "html-teaching-slides.md",
+    "title": {
+      "fa": "ساخت اسلاید آموزشی HTML",
+      "en": "Create HTML teaching slides",
+      "zh": "制作 HTML 教学幻灯片"
+    },
+    "summary": {
+      "fa": "اسلاید فارسی راست‌به‌چپ با پنجرهٔ مدرس، متن گفتار و آزمون تعاملی",
+      "en": "Persian right-to-left slides with a presenter window, speaker scripts, and interactive quizzes",
+      "zh": "带演讲者窗口、讲稿和互动测验的波斯语从右到左幻灯片"
+    },
+    "input": {
+      "fa": "محتوای درس، ترتیب درس‌ها و مخاطب",
+      "en": "Course material, lesson order, and audience",
+      "zh": "课程材料、课程顺序和听众"
+    },
+    "output": {
+      "fa": "فایل HTML آفلاین ۱۶:۹ برای هر درس و فایل ZIP مجموعه",
+      "en": "Offline 16:9 HTML for each lesson and a ZIP for the set",
+      "zh": "每课一个可离线使用的 16:9 HTML 文件，另附整套 ZIP 压缩包"
+    },
+    "preview": "html-teaching-slides.png"
+  }
+]

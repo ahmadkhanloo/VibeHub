@@ -1,4 +1,4 @@
-export function installMockNative({ scenario, language, onboardingDone, version }: { scenario: string; language: string; onboardingDone: boolean; version: string }) {
+export function installMockNative({ scenario, language, onboardingDone, version, showLearningPath }: { scenario: string; language: string; onboardingDone: boolean; version: string; showLearningPath?: boolean }) {
       if (!sessionStorage.getItem("vibehub.fixture.seeded") && !localStorage.getItem("vibehub.settings.v1"))
         localStorage.setItem(
           "vibehub.settings.v1",
@@ -8,6 +8,7 @@ export function installMockNative({ scenario, language, onboardingDone, version 
             themeMode: "light",
             accent: "auto",
             onboardingDone,
+            showLearningPath,
             launchModeByApp: {},
           }),
         );
@@ -271,6 +272,23 @@ export function installMockNative({ scenario, language, onboardingDone, version 
                 (p: any) => p.id !== args.id,
               );
               return structuredClone(state.profiles);
+            case "personal_prompts":
+              return JSON.parse(localStorage.getItem('vibehub.fixture.prompts') || '[]');
+            case "personal_prompt_change": {
+              const key = 'vibehub.fixture.prompts';
+              const prompts = JSON.parse(localStorage.getItem(key) || '[]');
+              const change = args.change;
+              const now = new Date().toISOString();
+              const index = prompts.findIndex((item: { id: string }) => item.id === (change.prompt?.id ?? change.id));
+              if (change.type === 'create') {
+                if (index === -1) prompts.unshift({ ...change.prompt, createdAt: now, updatedAt: now });
+              } else if (change.type === 'update') {
+                if (index === -1) throw new Error('Prompt was removed');
+                prompts[index] = { ...prompts[index], ...change.prompt, updatedAt: now };
+              } else if (index !== -1) prompts.splice(index, 1);
+              localStorage.setItem(key, JSON.stringify(prompts));
+              return prompts;
+            }
             case "provider_notes":
               return JSON.parse(sessionStorage.getItem('vibehub.fixture.notes') || '{}');
             case "provider_note_save": {

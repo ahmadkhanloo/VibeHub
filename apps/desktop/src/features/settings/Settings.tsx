@@ -2,7 +2,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { Disclosure } from '@/components/Disclosure';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Database, Download, LifeBuoy, Moon, Palette, RefreshCw, Sun } from 'lucide-react';
+import { Check, Database, Download, GraduationCap, LifeBuoy, Moon, Palette, RefreshCw, Sun } from 'lucide-react';
 import { Badge, Button, ErrorNotice, Input, Modal, PageHeader, Toggle, Tabs } from '@/components/ui';
 import { THEME_FAMILIES, useSettings, type Accent } from '@/app/settings';
 import { ipc, type CredentialClearResult, type ProviderCredentialInventory } from '@/services/ipc';
@@ -51,7 +51,7 @@ function ThemeGallery() {
 }
 
 export function SettingsPage() {
-  const { t } = useTranslation(['settingsUx', 'settings', 'common', 'ux']);
+  const { t } = useTranslation(['settingsUx', 'settings', 'common', 'ux', 'prompts']);
   const { settings, update, resolvedMode } = useSettings();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -128,6 +128,16 @@ export function SettingsPage() {
     {feedbackPanel === selectedPanel && message && <p className="rounded-lg border border-success/40 bg-success/10 p-4 text-sm" role="status">{message}</p>}
 
     <section hidden={selectedPanel !== 'appearance'} className="vh-settings-panel vh-card space-y-4">
+      <section className="flex items-center gap-2.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2" aria-labelledby="learning-visibility-title">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <GraduationCap size={19} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="learning-visibility-title" className="text-sm font-semibold">{t('prompts:showLearningPath')}</h2>
+          <p className="text-xs text-muted">{t('prompts:learningVisibilityHint')}</p>
+        </div>
+        <Toggle checked={settings.showLearningPath} onChange={showLearningPath => update({ showLearningPath })} labelledBy="learning-visibility-title" />
+      </section>
       <div className="vh-settings-appearance">
         <div className="vh-settings-preferences">
           <div className="space-y-2 text-sm">

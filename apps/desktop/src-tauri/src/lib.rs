@@ -5,6 +5,7 @@ mod claude_accounts;
 mod domain;
 mod embedded_terminal;
 mod network;
+mod prompts;
 mod quota;
 mod storage;
 mod system;
@@ -372,6 +373,19 @@ async fn provider_connection_preview_models(
         network::client(profile.as_ref())
     }).await?;
     network::connection_models(&provider_id, &base_url, http, key.as_deref()).await
+}
+
+#[tauri::command]
+async fn personal_prompts(app: tauri::AppHandle) -> Result<Vec<prompts::PersonalPrompt>> {
+    system::blocking(move || prompts::list(&app)).await
+}
+
+#[tauri::command]
+async fn personal_prompt_change(
+    app: tauri::AppHandle,
+    change: prompts::Change,
+) -> Result<Vec<prompts::PersonalPrompt>> {
+    system::blocking(move || prompts::change(&app, change)).await
 }
 
 #[tauri::command]
@@ -951,6 +965,8 @@ pub fn run() {
             provider_connection_models,
             provider_connection_cached_models,
             provider_notes,
+            personal_prompts,
+            personal_prompt_change,
             provider_note_save,
             provider_connection_preview_test,
             provider_connection_preview_models,
