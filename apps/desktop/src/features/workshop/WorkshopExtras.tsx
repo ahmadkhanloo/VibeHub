@@ -56,7 +56,7 @@ export function WorkshopExtras({ fa }: { fa: boolean }) {
             titleFa: 'ابزار محلی', titleEn: 'Local tool',
             descFa: 'راهنمای ابزارهای محلی با نمونهٔ ورودی و خروجی برای هر ابزار.',
             descEn: 'A guide to local tools with a sample input and output for each.',
-            href: '/learning?view=reference',
+            href: '/helpers',
           },
           {
             key: 'game',
@@ -112,7 +112,7 @@ export function WorkshopExtras({ fa }: { fa: boolean }) {
         {tracks.map(({ id, icon: Icon, fa: titleFa, en: titleEn, projectFa, projectEn, nextFa, nextEn, next }) => <li key={id} className="rounded-lg border border-border p-3">
           <p className="flex items-center gap-2 font-semibold"><Icon size={17} aria-hidden="true" />{fa ? titleFa : titleEn}</p>
           <p className="mt-1 text-sm">{fa ? 'شروع: ' : 'Start: '}{fa ? projectFa : projectEn}</p>
-          <Link className="vh-link text-sm" to={'/learning/' + next}>{fa ? nextFa : nextEn}</Link>
+          <span className="text-sm text-muted">{fa ? nextFa : nextEn}</span>
         </li>)}
       </ul>
     </section>

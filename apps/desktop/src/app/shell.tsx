@@ -6,9 +6,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   House,
-  BookOpen,
   NotebookPen,
-  GraduationCap,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,8 +18,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useSettings } from './settings';
-import { useCatalog } from '@/lib/catalog';
-import { learningView } from '@/features/learning/sections';
 import { Button, Spinner } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { WindowControls, useNativeWindow } from './WindowTitlebar';
@@ -129,10 +125,6 @@ export function AppShell() {
     return () => observer.disconnect();
   }, [location.pathname, location.search, location.hash]);
 
-  const { articles } = useCatalog();
-  const article = articles.find(article => location.pathname === `/learning/${article.id}`);
-  const currentLearningView = learningView(new URLSearchParams(location.search), article);
-
   const groups: NavGroup[] = [
         {
           id: 'workspace',
@@ -152,23 +144,11 @@ export function AppShell() {
             { to: '/connections/proxy', icon: Shield, label: t('nav:proxy') },
           ],
         },
-        {
-          id: 'learn',
-          caption: t('nav:groups.learn'),
-          items: [
-            ...(settings.showLearningPath ? [{ to: '/learning', icon: GraduationCap, label: t('learning:guidesView') }] : []),
-            { to: '/learning?view=reference', icon: BookOpen, label: t('learning:referenceView') },
-          ],
-        },
       ];
 
   const link = (item: NavItem) => {
-    const learningTarget = item.to === '/learning' ? 'guides'
-      : item.to === '/learning?view=reference' ? 'reference' : null;
-    const currentView = learningTarget !== null && currentLearningView === learningTarget;
-    const exact = learningTarget ? location.pathname === '/learning' && currentView : location.pathname === item.to;
-    const section = (item.to === '/' && location.pathname.startsWith('/app/')) ||
-      (currentView && location.pathname.startsWith('/learning/'));
+    const exact = location.pathname === item.to;
+    const section = item.to === '/' && location.pathname.startsWith('/app/');
     const content = (
       <Link
         key={item.to}

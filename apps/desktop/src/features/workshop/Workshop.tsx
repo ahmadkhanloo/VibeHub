@@ -68,7 +68,7 @@ export function WorkshopPage() {
     if (step.action.kind === 'settings') {
       return <Link to="/settings" className="vh-learning-filter">{t('install.action')}</Link>;
     }
-    return <Link to={step.action.to} className="vh-learning-filter">{t('openLesson')}</Link>;
+    return null;
   };
 
   if (instructor) return <div className="mx-auto max-w-4xl"><InstructorView onExit={() => setInstructor(false)} /></div>;
@@ -101,7 +101,8 @@ export function WorkshopPage() {
               </label>
               {id === 'browser'
                 ? <a className="vh-link" href={target} download="index.html">{t('readiness.download')}</a>
-                : <Link className="vh-link" to={target}>{t('readiness.help')}</Link>}
+                : target.startsWith('/learning') ? null
+                  : <Link className="vh-link" to={target}>{t('readiness.help')}</Link>}
             </li>;
           })}
         </ul>
@@ -144,7 +145,7 @@ export function WorkshopPage() {
           {sessionBlocks.map(([time, key, lesson]) => (
             <li key={key} className="flex flex-wrap gap-x-3">
               <bdi dir="ltr" className="text-sm text-muted">{time}</bdi>
-              <Link className="vh-link" to={'/learning/' + lesson}>{t('schedule.' + key)}</Link>
+              <span>{t('schedule.' + key)}</span>
             </li>
           ))}
         </ol>

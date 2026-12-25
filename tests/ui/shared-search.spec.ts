@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockNative } from './mock';
 
-test('global search groups exact app, lesson and navigation matches and returns focus', async ({ page }) => {
+test('global search groups exact app and navigation matches and returns focus', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
@@ -17,7 +17,7 @@ test('global search groups exact app, lesson and navigation matches and returns 
   await search.fill('QODER');
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('a[href="/app/qoder"]')).toBeVisible();
-  await expect(dialog.locator('a[href="/learning/qoder"]')).toBeVisible();
+  await expect(dialog.locator('a[href^="/learning"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -39,32 +39,14 @@ test('a shared search URL stays editable and reflects the current query', async 
   await expect(search).toBeFocused();
 });
 
-test('learning finds Persian text in a lesson outside the selected category', async ({ page }) => {
-  await mockNative(page, 'ready', 'fa');
-  await page.goto('/learning?category=applications');
-  await expect(page.locator('.vh-page-title-row button[aria-haspopup="dialog"]')).toHaveCount(0);
-  await page.locator('.vh-search-trigger').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox').selectOption('reference');
-  const search = dialog.getByRole('searchbox');
-  await search.fill('كتابخانه استاندارد');
-  const result = page.getByRole('dialog').locator('a[href="/learning/ponytail"]');
-  await expect(result).toBeVisible();
-  await expect(result).toContainText('کتابخانهٔ استاندارد');
-  await search.clear();
-  await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/category=applications$/);
-});
-
 test('warm search responds within the budget and opens an app without surfacing offers', async ({ page }) => {
   await mockNative(page);
-  await page.goto('/learning');
+  await page.goto('/');
   await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
+  await expect(dialog.getByRole('combobox', { name: 'Search scope' })).toHaveCount(0);
   await dialog.getByRole('searchbox').fill('Playwright');
-  await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
-  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await expect(dialog.locator('a[href^="/learning"]')).toHaveCount(0);
   const responseMs = await dialog.getByRole('searchbox').evaluate(input => new Promise<number>((resolve, reject) => {
     const start = performance.now();
     const target = 'a[href="/app/qoder"]';
@@ -86,7 +68,7 @@ test('warm search responds within the budget and opens an app without surfacing 
   await expect(page).toHaveURL(/\/app\/qoder$/);
 });
 
-test('terminal search opens the terminal and learning and guides have separate results', async ({ page }) => {
+test('terminal search opens the terminal and no learning results are indexed', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
@@ -96,27 +78,18 @@ test('terminal search opens the terminal and learning and guides have separate r
   await dialog.getByRole('link', { name: 'Terminal', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Built-in PowerShell terminal' })).toBeVisible();
   await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
-  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
   await search.fill('Playwright');
-  await expect(dialog.locator('a[href="/learning/playwright"]')).toHaveCount(0);
-  await dialog.getByRole('combobox', { name: 'Search scope' }).selectOption('reference');
-  await expect(dialog.locator('a[href="/learning/playwright"]')).toBeVisible();
-  await expect(dialog.locator('a[href^="/learning?view=offers"]')).toHaveCount(0);
+  await expect(dialog.locator('a[href^="/learning"]')).toHaveCount(0);
 });
 
-test('offline course and update shortcuts are searchable',async({page})=>{
+test('update shortcuts are searchable', async ({ page }) => {
   await mockNative(page);
-  await page.route('**/learning/course.json',route=>route.abort());
   await page.goto('/');
   await page.locator('.vh-search-trigger').click();
-  const dialog=page.getByRole('dialog');
+  const dialog = page.getByRole('dialog');
   await expect(dialog.locator('a[href*="section=updates"]')).toBeVisible();
-  const input=dialog.getByRole('searchbox');
-  await input.fill('Show filename extensions and make a practice copy');
-  await expect(dialog.locator('a[href="/learning/workshop-tool-guide"]')).toBeVisible();
-  await input.fill('cards-session-5');
-  await expect(dialog.locator('a[href="/learning/cards-session-5"]')).toBeVisible();
+  const input = dialog.getByRole('searchbox');
   await input.fill('download latest stable');
   await dialog.locator('a[href*="section=updates"]').click();
-  await expect(page.getByRole('button',{name:'Download latest stable Windows installer'})).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download latest stable Windows installer' })).toBeVisible();
 });

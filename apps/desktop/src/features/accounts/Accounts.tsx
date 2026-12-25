@@ -217,7 +217,7 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
     {toast && <div className="vh-account-toast" role="status">{t(`notices.${toast}`)}</div>}
     {error && !adding && dialog?.kind !== 'subscription' && <ErrorNotice error={error} message={error} />}
     {!data ? <p role="status">{t('loading')}</p> : data.nativePreview ? <Card className="space-y-3"><h2 className="font-bold">{t('browserAccountsTitle')}</h2><p role="status" className="text-sm leading-7">{t('browserAccountsHint')}</p><code dir="ltr" className="block">pnpm dev:desktop</code></Card> : <>
-      {!data.cliReady && <Card className="space-y-3"><p role="status">{cliState}</p><Link className="vh-link" to="/guides/chatgpt">{t('setup')}</Link></Card>}
+      {!data.cliReady && <Card className="space-y-3"><p role="status">{cliState}</p><Link className="vh-link" to="/app/chatgpt?tab=guide">{t('setup')}</Link></Card>}
       {((notice && !transientNotice && !pending) || (!adding && data.loginPending)) && <div className="space-y-2">
         {notice && !transientNotice && !pending && <>
           <p role="status" className="text-sm leading-7">{t(`notices.${data.notice}`, { defaultValue: t(`errors.${data.notice}`, { defaultValue: t('errors.requestFailed') }) })}</p>

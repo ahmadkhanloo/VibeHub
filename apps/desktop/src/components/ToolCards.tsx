@@ -132,7 +132,6 @@ function ToolRow({ tool, status }: { tool: HelperTool; status: ToolchainStatus |
     </details>
     <div className="vh-tool-inline-actions">
       {install?.command && <RunTerminalButton command={install.command} projectTitle={install.project ? t(`${tool.key}Name`) : undefined} />}
-      <Link to={'/learning/' + tool.id} aria-label={t(`${tool.key}Name`)}>{t('helperSetup')}</Link>
     </div>
   </article>;
 }
@@ -142,11 +141,11 @@ const knownIds = new Set<string>(allHelpers.map(tool => tool.id));
 const catalogHelpers = (extensions as LearningTutorial[]).filter(tool =>
   (tool.kind === 'skill' || tool.kind === 'plugin') && !knownIds.has(tool.id));
 
-function CatalogHelperCard({ tool, hasGuide, status }: { tool: LearningTutorial; hasGuide: boolean; status: ToolchainStatus | null }) {
+function CatalogHelperCard({ tool, status }: { tool: LearningTutorial; status: ToolchainStatus | null }) {
   const { t, i18n } = useTranslation('tools');
   const [error, setError] = useState<unknown>(null);
   const language = contentLanguage(i18n.language);
-  const guidePath = hasGuide ? '/learning/' + tool.id : `/helpers?category=${catalogGroup(tool)}&tool=${encodeURIComponent(tool.id)}`;
+  const guidePath = `/helpers?category=${catalogGroup(tool)}&tool=${encodeURIComponent(tool.id)}`;
   const command = helperInstall[tool.id]?.command;
   const hosts = status?.personalSkills?.[tool.id] ?? [];
   const emilHosts = status?.emilHosts ?? [];
@@ -171,7 +170,7 @@ function CatalogHelperCard({ tool, hasGuide, status }: { tool: LearningTutorial;
         <p>{contentText(tool.use, language)}</p>
         {tool.id === 'emil-skills' && <Button size="sm" onClick={() => void openUrl('https://aiforui.dev/skills').catch(setError)}>aiforui.dev/skills</Button>}
         <p>{contentText(tool.troubleshoot, language)}</p>
-        {hasGuide && <Link to={guidePath}>{t('helperSetup')}</Link>}
+        <Link to={guidePath}>{t('helperSetup')}</Link>
       </div>
     </details>
     <div className="vh-tool-inline-actions">
@@ -205,12 +204,9 @@ export function HelperCatalogGuide({ id }: { id: string }) {
 }
 
 export function ToolCards({ status, category }: { status: ToolchainStatus | null; category: HelperCategory }) {
-  const { t } = useTranslation('tools');
-  const { articles } = useCatalog();
-  const guides = new Set(articles.map(article => article.id));
   const selected = allHelpers.filter(tool => helperGroups[tool.id] === category);
   return <div className="vh-tool-tiles vh-helper-list">
     {selected.map(tool => <ToolRow key={tool.id} tool={tool} status={status} />)}
-    {catalogHelpers.filter(tool => catalogGroup(tool) === category).map(tool => <CatalogHelperCard key={tool.id} tool={tool} hasGuide={guides.has(tool.id)} status={status} />)}
+    {catalogHelpers.filter(tool => catalogGroup(tool) === category).map(tool => <CatalogHelperCard key={tool.id} tool={tool} status={status} />)}
   </div>;
 }

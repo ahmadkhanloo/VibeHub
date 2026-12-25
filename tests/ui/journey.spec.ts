@@ -30,21 +30,16 @@ test('first run opens apps and automatically scans without an onboarding wizard'
   await expect(page.getByRole('heading', { name: 'ZCode', exact: true })).toBeVisible();
 });
 
-test('legacy guides open the current reader and learning search has an empty state', async ({ page }) => {
+test('legacy guides open the app guide tab and learning pages are removed', async ({ page }) => {
   await fixture(page, 'ready');
   await page.goto('/guides/qoder');
-  await expect(page).toHaveURL(/learning\/qoder$/);
-  await expect(page.getByRole('heading', { name: 'Qoder', exact: true })).toBeVisible();
-  await expect(page.getByText('Original source', { exact: true })).toBeVisible();
-  await page.goto('/settings?section=appearance');
-  await page.getByRole('switch', { name: 'Show learning path' }).click();
-  await page.getByRole('link', { name: 'Learning path', exact: true }).click();
-  await page.getByRole('button', { name: 'Search everything…', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('learning');
-  await page.getByRole('searchbox', { name: 'Search everything…', exact: true }).fill('unfindable-journey-fixture');
-  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No results found');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/qoder\?tab=guide$/);
+  await expect(page.getByRole('heading', { name: 'Qoder', exact: true, level: 1 })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(nav.getByRole('link', { name: /Learning path|Tool guides/i })).toHaveCount(0);
+  await page.goto('/learning');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible();
 });
 
 test('legacy diagnostics opens support and reports a prerequisite failure', async ({ page }) => {

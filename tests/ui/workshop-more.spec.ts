@@ -9,7 +9,7 @@ test('workshop destination gallery opens the sample page, local tools and the me
   await expect(gallery).toContainText('A guide to local tools with a sample input and output');
   await expect(gallery).toContainText('A memory game to practice matching cards');
   await expect(gallery.getByRole('link', { name: 'Open sample page' })).toHaveAttribute('href', '/tutorials/project-calculator.html');
-  await expect(gallery.getByRole('link', { name: 'Open local tool' })).toHaveAttribute('href', '/learning?view=reference');
+  await expect(gallery.getByRole('link', { name: 'Open local tool' })).toHaveAttribute('href', '/helpers');
   await gallery.getByRole('link', { name: 'Open memory game' }).click();
   await expect(page).toHaveURL(/\/workshop\?preview=memory$/);
   await expect(page.getByRole('region', { name: 'Interactive workshop examples' }).getByRole('combobox')).toHaveValue('memory');
@@ -52,7 +52,7 @@ test('instructor view states its fictional data, hides the answer and enlarges t
 test('text enlarged to 200 percent keeps content and main buttons inside the viewport', async ({ page }) => {
   await mockNative(page, 'ready', 'en');
   await page.setViewportSize({ width: 1024, height: 768 });
-  for (const target of ['/learning/first-project', '/workshop']) {
+  for (const target of ['/', '/workshop']) {
     await page.goto(target);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     await expect(page.locator('main, .vh-main').first()).toBeVisible();

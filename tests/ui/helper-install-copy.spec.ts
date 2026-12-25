@@ -28,23 +28,6 @@ test('ui-research helper exposes the documented single-skill command', async ({ 
   await expect(card.getByText('npx skills@latest add emilkowalski/skills --skill ui-research', { exact: true })).toBeVisible();
 });
 
-test('learning code snippets copy the displayed text', async ({ page }) => {
-  await mockNative(page);
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { (window as any).__copied = text; } } });
-  });
-  await page.goto('/learning/playwright');
-  const block = page.locator('.vh-article-body pre').first();
-  await expect(block).toBeVisible();
-  const text = await block.innerText();
-  await block.locator('..').getByRole('button', { name: 'Copy', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__copied)).toBe(text);
-  const inlineCode = page.locator('.vh-article-body p code').first();
-  const inlineText = await inlineCode.innerText();
-  await inlineCode.locator('..').getByRole('button', { name: 'Copy', exact: true }).first().click();
-  await expect.poll(() => page.evaluate(() => (window as any).__copied)).toBe(inlineText);
-});
-
 test('helper install starts a terminal session with the selected command', async ({ page }) => {
   await mockNative(page, 'ide-cli', 'en');
   await page.addInitScript(() => {

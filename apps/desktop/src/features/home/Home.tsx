@@ -188,11 +188,11 @@ export function HomePage({ terminal = false }: { terminal?: boolean }) {
       {ctx.loading && !ready.length && !showCodex ? <Spinner /> : displayed.length || showCodex ? <InventoryList cards>
         {showCodex && <InventoryRow className={cliReady === false ? "vh-catalog-tile" : "vh-installed-tile"} data-testid="tool-codex-cli" actions={<>
           {cliReady === false
-            ? <Link className="vh-button vh-button-secondary" to="/guides/chatgpt">{t('tools:installationGuide')}</Link>
+            ? <Link className="vh-button vh-button-secondary" to="/app/chatgpt?tab=guide">{t('tools:installationGuide')}</Link>
             : <><RunTerminalButton command="codex" projectTitle="Codex" /><ChooseCodexAccountButton /></>}
           {control}
         </>}>
-          <Link className="vh-app-identity" to="/guides/chatgpt"><AppLogo appId="codex" name="Codex" size={48} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>
+          <Link className="vh-app-identity" to="/app/chatgpt?tab=guide"><AppLogo appId="codex" name="Codex" size={48} cli /><h2><bdi>Codex CLI</bdi>{cliReady === undefined && <span className="vh-inventory-status">{t('unknown')}</span>}</h2></Link>
           <p className="vh-app-summary">{t('tools:codexCliDescription')}</p>
         </InventoryRow>}
         {displayed.map((app, index) => {

@@ -261,8 +261,6 @@ export function LearningPage({ embeddedArticleId }: { embeddedArticleId?: string
       {!embeddedArticleId && !book && contentLang!=='zh' && briefId && (legacyExtras || owners.has(briefId)) && curriculum.includes(briefId) && <LessonBrief key={briefId} id={briefId} fa={lang === 'fa'} position={step < 0 ? curriculum.indexOf(article.id)+1 : step+1} total={step<0?curriculum.length:path.length}
         nextTitle={path[step + 1] ? text(path[step + 1]!.title) : undefined} />}
       {!embeddedArticleId && fromApp && <Link className="vh-link" to={`/app/${fromApp.id}?tab=guide`}>{t('appGuide', { name: fromApp.name })}</Link>}
-      {embeddedArticleId && <Link className="vh-link" to={articleLink(article)}>{t('openReference')}</Link>}
-      {embeddedArticleId === 'claude-code' && <div><Link className="vh-link" to="/learning/claude-code-handbook">{t('claudeHandbook')}</Link></div>}
       {lesson?.practice && <button className="vh-link" type="button" onClick={()=>{
         exerciseRef.current?.scrollIntoView({block:'start'});
       }}>{label(5)}</button>}

@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { mockNative } from './mock';
 
-test('main sidebar links directly to the tools and learning areas', async ({ page }) => {
+test('main sidebar links directly to the workspace areas', async ({ page }) => {
   await mockNative(page);
   await page.goto('/');
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path']) {
+  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
+  }
+  for (const label of ['Learning path', 'Tool guides']) {
+    await expect(sidebar.getByRole('link', { name: label, exact: true })).toHaveCount(0);
   }
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'More' })).toHaveCount(0);
