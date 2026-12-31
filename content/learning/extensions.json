@@ -1,5 +1,39 @@
 [
   {
+    "id": "impeccable",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 21,
+    "name": "Impeccable",
+    "kind": "skill",
+    "source": "https://github.com/pbakaus/impeccable",
+    "checked": "2026-12-30",
+    "summary": { "fa": "برای نقد و بهبود رابط موجود؛ بررسی دسترس‌پذیری، واکنش‌گرایی و الگوهای تکراری.", "en": "Review and improve an existing interface: check accessibility, responsiveness, and repetitive patterns." },
+    "compatibility": { "fa": "Codex، Claude Code، OpenCode و عامل‌های دیگر؛ راهنمای منبع را ببینید.", "en": "Codex, Claude Code, OpenCode, and other agents; see the source guide." },
+    "prerequisites": { "fa": "Node.js و یک عامل پشتیبانی‌شده. نصب‌کننده ممکن است هوک طراحی پیشنهاد کند؛ برای Codex تأیید هوک در /hooks لازم است.", "en": "Node.js and a supported agent. The installer may offer a design hook; Codex requires approval in /hooks." },
+    "install": { "fa": "دستور را در ریشهٔ پروژه اجرا کنید، عامل و محدودهٔ نصب را انتخاب کنید و سپس عامل را بازآوری کنید.", "en": "Run the command in the project root, choose agents and installation scope, then reload the agent." },
+    "use": { "fa": "در Codex از $impeccable init و سپس مثلاً $impeccable critique برای بازبینی استفاده کنید. در عامل‌های دیگر از /impeccable استفاده کنید.", "en": "In Codex run $impeccable init, then for example $impeccable critique to review. Other agents use /impeccable." },
+    "remove": { "fa": "برای حذف اسکیل و تنظیمات هوک، راهنمای منبع و محدودهٔ انتخاب‌شده را بررسی کنید.", "en": "Consult the source guide and selected scope when removing the skill and hook configuration." },
+    "troubleshoot": { "fa": "محدودهٔ نصب و پشتیبانی عامل را بررسی و نشست را تازه کنید؛ تأیید هوک Codex را نیز در /hooks بررسی کنید.", "en": "Check installation scope and agent support, reload the session, and check Codex hook approval in /hooks." }
+  },
+  {
+    "id": "no-slop-ui",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 22,
+    "name": "No Slop UI",
+    "kind": "skill",
+    "source": "https://github.com/LeoStehlik/no-slop-ui",
+    "checked": "2026-12-30",
+    "summary": { "fa": "برای بازبینی داشبورد و فرم‌های کاری؛ خوانایی جدول‌ها، وضعیت‌ها و اقدام اصلی کاربر.", "en": "Review operational dashboards and forms: table readability, states, and the user's main action." },
+    "compatibility": { "fa": "Codex، Claude Code، Cursor و عامل‌های سازگار با اسکیل.", "en": "Codex, Claude Code, Cursor, and skill-compatible agents." },
+    "prerequisites": { "fa": "Node.js نسخهٔ 22.20 یا بالاتر و یک عامل سازگار با اسکیل.", "en": "Node.js 22.20 or newer and a skill-compatible agent." },
+    "install": { "fa": "دستور را در پوشهٔ پروژه اجرا کنید و عامل مقصد را انتخاب کنید.", "en": "Run the command in the project folder and select the target agent." },
+    "use": { "fa": "از عامل بخواهید صفحه را در اندازه‌های مختلف با چک‌لیست No Slop UI بررسی و یافته‌ها را با شواهد گزارش کند؛ قواعد را با هویت بصری پروژه تطبیق دهید.", "en": "Ask the agent to review the screen at different sizes with the No Slop UI checklist and report evidence; adapt its rules to your design system." },
+    "remove": { "fa": "پوشهٔ اسکیل را از مسیر نصب انتخاب‌شده حذف کنید.", "en": "Remove the skill folder from the selected installation path." },
+    "troubleshoot": { "fa": "نسخهٔ Node.js، مسیر پروژه و پشتیبانی عامل را بررسی و نشست را تازه کنید.", "en": "Check your Node.js version, project path, and agent support, then reload the session." }
+  },
+  {
     "id": "design-taste-frontend",
     "topic": "ui",
     "level": "intermediate",
@@ -7,12 +41,12 @@
     "name": "design-taste-frontend",
     "kind": "skill",
     "source": "https://github.com/Leonxlnx/taste-skill",
-    "checked": "2026-12-18",
-    "summary": { "fa": "اسکیل راهنمای طراحی و پیاده‌سازی رابط فرانت‌اند.", "en": "A skill for frontend interface design and implementation." },
+    "checked": "2026-12-30",
+    "summary": { "fa": "برای ساخت صفحه و لندینگ جدید؛ انتخاب جهت هنری و بررسی طرح در مرورگر.", "en": "Build a new page or landing page with art direction and a browser review." },
     "compatibility": { "fa": "عامل‌های سازگار با ابزار نصب skills.", "en": "Agents supported by the skills installer." },
-    "prerequisites": { "fa": "Node.js و یک عامل سازگار با اسکیل.", "en": "Node.js and a skill-compatible agent." },
+    "prerequisites": { "fa": "برای ابزارهای طراحی چیدمان جدید، Node.js نسخهٔ ۲۲ یا بالاتر و یک عامل سازگار با اسکیل.", "en": "Node.js 22 or newer for the new-layout tools and a skill-compatible agent." },
     "install": { "fa": "دستور نصب را در پوشهٔ پروژه اجرا و عامل مقصد را انتخاب کنید.", "en": "Run the installation command in your project and choose the target agent." },
-    "use": { "fa": "در نشست تازه از عامل بخواهید از design-taste-frontend استفاده کند.", "en": "In a new session, ask your agent to use design-taste-frontend." },
+    "use": { "fa": "در نشست تازه از عامل بخواهید از design-taste-frontend استفاده کند. قواعد صفحه و تعداد بخش‌ها را با نیاز پروژه و زبان محتوای خود تطبیق دهید.", "en": "In a new session, ask your agent to use design-taste-frontend. Adapt its page rules and section count to your project and content language." },
     "remove": { "fa": "پوشهٔ اسکیل را از مسیر عامل مقصد حذف کنید.", "en": "Remove the installed skill folder from the target agent’s skill directory." },
     "troubleshoot": { "fa": "مسیر نصب و پشتیبانی عامل را بررسی و نشست را تازه کنید.", "en": "Check the installation path and agent support, then start a new session." }
   },
@@ -64,8 +98,8 @@
     "source": "https://github.com/anthropics/skills/tree/main/skills/frontend-design",
     "checked": "2026-10-27",
     "summary": {
-      "en": "Design a web interface with a clear visual direction.",
-      "fa": "طراحی رابط وب با جهت بصری مشخص."
+      "en": "Shape a web interface with concise guidance on visual direction, typography, and color.",
+      "fa": "برای طراحی بصری رابط وب با راهنمایی کوتاه دربارهٔ چیدمان، تایپوگرافی و رنگ."
     },
     "compatibility": {
       "en": "Local Codex skills; Codex in ChatGPT desktop where local skills are available. For another agent, check its own support.",
@@ -774,6 +808,44 @@
     "troubleshoot": {
       "fa": "اگر اسکیل پیدا نشد، پوشهٔ پروژه و ایجنت انتخاب‌شده را بررسی کنید.",
       "en": "Check the project folder and selected agent if a skill is missing."
+    }
+  },
+  {
+    "id": "cinematic-scroll-websites",
+    "topic": "ui",
+    "level": "intermediate",
+    "order": 110,
+    "name": "Cinematic Scroll Websites",
+    "kind": "skill",
+    "source": "https://github.com/Motionsites-AI/cinematic-scroll",
+    "checked": "2026-12-26",
+    "summary": {
+      "fa": "برای صفحهٔ فرود، روایت تصویری می‌سازد که با اسکرول جلو و عقب می‌رود. ده نمونه و پرامپت ساخت در اختیار دارد.",
+      "en": "Build a visual landing-page story that plays forward and backward as visitors scroll, using ten example designs and their build prompts."
+    },
+    "compatibility": {
+      "fa": "برای Codex، Claude Code و ایجنت‌های سازگار با اسکیل.",
+      "en": "For Codex, Claude Code and other skill-compatible agents."
+    },
+    "prerequisites": {
+      "fa": "برای دستور نصب به Node.js و npm نیاز دارید. برای صحنه‌های ویدیویی، کلیپ خودتان یا ابزار ساخت تصویر و ویدیو لازم است.",
+      "en": "Node.js and npm are needed for installation. Video scenes require your own clips or an image and video tool."
+    },
+    "install": {
+      "fa": "دستور را اجرا کنید و ایجنت مقصد را انتخاب کنید. اگر ابزار ویدیو ندارید، مهارت می‌تواند صحنه‌های کدنویسی‌شده بسازد.",
+      "en": "Run the command and select your agent. Without video tools, the skill can build coded scenes."
+    },
+    "use": {
+      "fa": "برای نمونه، از ایجنت بخواهید صفحهٔ فرود یک قهوه‌فروشی را بسازد که حرکت تصویر با اسکرول کنترل شود.",
+      "en": "Ask the agent to build a coffee roastery landing page whose animation follows the scroll."
+    },
+    "remove": {
+      "fa": "پوشهٔ cinematic-scroll-websites را از مسیر نصب اسکیل در میزبان حذف کنید.",
+      "en": "Remove the cinematic-scroll-websites folder from the host's skill directory."
+    },
+    "troubleshoot": {
+      "fa": "اگر مهارت دیده نشد، مسیر نصب و ایجنت انتخاب‌شده را بررسی کنید و نشست تازه‌ای باز کنید.",
+      "en": "If the skill is missing, check the install path and selected agent, then start a new session."
     }
   },
   {

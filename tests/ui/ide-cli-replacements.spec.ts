@@ -31,9 +31,9 @@ test('older remote feeds cannot hide the replacements or replace their setup gui
       };
     };
   });
-  await page.goto('/learning');
-  await page.getByRole('button', {name: 'Refresh content', exact: true}).click();
-  await expect(page.getByText('Learning content updated.')).toBeVisible();
+  await page.goto('/settings?section=updates');
+  await page.getByRole('button', { name: 'Check for content updates', exact: true }).click();
+  await expect(page.getByText('The catalog and guides were updated.')).toBeVisible();
   await page.goto('/');
   await expect(page.getByTestId('app-tile-antigravity-ide')).toBeVisible();
   await expect(page.getByTestId('app-tile-claude-desktop')).toBeVisible();

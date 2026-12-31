@@ -2,36 +2,6 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { mockNative } from './mock';
 
-test('an upgrade keeps learning hidden until enabled in settings', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('vibehub.settings.v1')) {
-      localStorage.setItem('vibehub.settings.v1', JSON.stringify({ language: 'en', onboardingDone: true }));
-    }
-  });
-  await mockNative(page, 'ready', 'en', true, false);
-  await page.goto('/learning/vibe-intro?view=reference');
-  await expect(page.getByText('The learning path is hidden')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Learning path', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Tool guides', exact: true })).toBeVisible();
-
-  await page.goto('/search?q=Qoder');
-  const results = page.getByRole('main');
-  await expect(results.locator('a[href="/learning/qoder"]')).toBeVisible();
-  await results.getByRole('searchbox').fill('vibe-intro');
-  await expect(results.locator('a[href="/learning/vibe-intro"]')).toHaveCount(0);
-  await expect(results.locator('option[value="learning"]')).toHaveCount(0);
-
-  await page.goto('/learning/vibe-intro');
-  await page.getByRole('link', { name: 'Open Settings' }).click();
-  const toggle = page.getByRole('switch', { name: 'Show learning path' });
-  await expect(toggle).not.toBeChecked();
-  await toggle.click();
-  await page.reload();
-  await expect(toggle).toBeChecked();
-  await page.getByRole('link', { name: 'Learning path', exact: true }).click();
-  await expect(page.getByTestId('learning-row').first()).toBeVisible();
-});
-
 test('the bundled slide prompt can be copied and kept as a personal draft', async ({ page, context }) => {
   await mockNative(page, 'ready', 'en', true, false);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

@@ -5,8 +5,11 @@ test('the sidebar links directly to each destination and legacy routes remain us
   await mockNative(page);
   await page.goto('/');
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  for (const [label, route] of [['Accounts','/accounts'],['API notebook','/connections/api'],['Proxy','/connections/proxy'],['Learning path','/learning'],['Tool guides','/learning?view=reference']]) {
+  for (const [label, route] of [['Accounts','/accounts'],['API notebook','/connections/api'],['Proxy','/connections/proxy']]) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', route);
+  }
+  for (const label of ['Learning path', 'Tool guides']) {
+    await expect(sidebar.getByRole('link', { name: label, exact: true })).toHaveCount(0);
   }
   await expect(sidebar.getByRole('link', { name: 'Diagnostics', exact: true })).toHaveCount(0);
   // The terminal opens from the top bar.

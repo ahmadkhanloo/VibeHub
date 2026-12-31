@@ -45,7 +45,7 @@ test('legacy terminal settings link returns to Apps and reset cancellation prese
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vibehub.settings.v1')!).onboardingDone)).toBe(true);
 });
 
-const routes = ['/', '/discover', '/app/zcode', '/app/zcode?tab=connections', '/app/chatgpt?tab=accounts', '/connections/api', '/connections/proxy', '/settings', '/settings?section=updates', '/app/qoder?tab=guide', '/tools', '/helpers', '/offers', '/learning', '/guides/extensions', '/settings?section=terminal', '/onboarding'];
+const routes = ['/', '/discover', '/app/zcode', '/app/zcode?tab=connections', '/app/chatgpt?tab=accounts', '/connections/api', '/connections/proxy', '/settings', '/settings?section=updates', '/app/qoder?tab=guide', '/tools', '/helpers', '/offers', '/settings?section=terminal', '/onboarding'];
 for (const language of ['fa', 'en']) for (const mode of ['light', 'dark']) {
   test(`restored workbench has no overflow or accessibility violations (${language}, ${mode})`, async ({ page }) => {
     test.setTimeout(180000);

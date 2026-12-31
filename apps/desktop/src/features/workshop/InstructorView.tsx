@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 
 const agenda = [
   ['۱۵ دقیقه', '15 min', 'آمادگی', 'Readiness', 'desktop-agent-basics', 'هنرجو پوشهٔ تمرین را باز کند و دیدن فایل درست را تأیید کند.', 'Have the learner open the practice folder and point out the correct file.'],
@@ -28,7 +27,7 @@ export function InstructorView({ onExit }: { onExit: () => void }) {
     <p className="text-sm text-muted">{fa ? 'این نما فقط دادهٔ ساختگی دارد و نام یا اطلاعات هنرجویان را ذخیره نمی‌کند.' : 'This view contains fictional sample data only and stores no student names or personal information.'}</p>
     <ol className="space-y-3">
       {agenda.map(([timeFa, timeEn, titleFa, titleEn, slug, taskFa, taskEn]) => <li key={slug} className="vh-card break-words">
-        <h2 className="font-bold"><Link className="vh-link" to={'/learning/' + slug}>{fa ? titleFa : titleEn}</Link> · {fa ? timeFa : timeEn}</h2>
+        <h2 className="font-bold">{fa ? titleFa : titleEn} · {fa ? timeFa : timeEn}</h2>
         <p>{fa ? taskFa : taskEn}</p>
       </li>)}
     </ol>

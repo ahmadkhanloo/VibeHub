@@ -40,7 +40,6 @@ const SettingsPage = lazy(async () => ({
   default: (await import("@/features/settings/Settings")).SettingsPage,
 }));
 
-const LearningPage = lazy(async () => ({default: (await import('@/features/learning/Learning')).LearningPage}));
 const PromptsPage = lazy(async () => ({ default: (await import('@/features/prompts/Prompts')).PromptsPage }));
 const WorkshopPage = lazy(async () => ({default: (await import('@/features/workshop/Workshop')).WorkshopPage}));
 const Onboarding = lazy(async () => ({default: (await import('@/features/onboarding/Onboarding')).Onboarding}));
@@ -61,7 +60,7 @@ function TerminalToolsRoute() {
   return <HomePage terminal />;
 }
 function LegacyModels() { const { search } = useLocation(); return <Navigate to={"/connections/api" + search} replace />; }
-function LegacyGuide() { const { appId } = useParams(); return <Navigate to={`/learning/${appId ?? ''}`} replace />; }
+function LegacyGuide() { const { appId = '' } = useParams(); return <Navigate to={appId ? `/app/${appId}?tab=guide` : '/'} replace />; }
 function LegacyTerminal() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -86,7 +85,7 @@ function Gate() {
         <Route path="/tools" element={<TerminalToolsRoute />} />
         <Route path="/terminal" element={<LegacyTerminal />} />
         <Route path="/discover" element={<Navigate to="/?category=desktop&view=available" replace />} />
-        <Route path="/offers" element={<Navigate to="/learning" replace />} />
+        <Route path="/offers" element={<Navigate to="/" replace />} />
         <Route path="/app/:appId" element={<AppDetailsPage />} />
         <Route path="/app/antigravity" element={<Navigate to="/app/antigravity-ide" replace />} />
         <Route path="/editor/:editorId" element={<Navigate to="/" replace />} />
@@ -98,15 +97,13 @@ function Gate() {
         <Route path="/proxy" element={<Navigate to="/connections/proxy" replace />} />
         <Route
           path="/long-running"
-          element={<Navigate to="/learning/long-running" replace />}
+          element={<Navigate to="/" replace />}
         />
-        <Route path="/guides" element={<Navigate to="/learning?category=applications" replace />} />
-        <Route path="/guides/extensions" element={<Navigate to="/learning?category=skills" replace />} />
+        <Route path="/guides" element={<Navigate to="/" replace />} />
+        <Route path="/guides/extensions" element={<Navigate to="/helpers" replace />} />
         <Route path="/accounts" element={<AccountsHubPage />} />
         <Route path="/helpers" element={<HelperToolsPage />} />
         <Route path="/guides/:appId" element={<LegacyGuide />} />
-        <Route path="/learning" element={<LearningPage />} />
-        <Route path="/learning/:articleId" element={<LearningPage />} />
         <Route path="/prompts" element={<PromptsPage />} />
         <Route path="/workshop" element={<WorkshopPage />} />
         <Route path="/models" element={<LegacyModels />} />

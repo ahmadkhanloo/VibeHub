@@ -23,12 +23,14 @@ test('the shell is one command bar with a grouped sidebar', async ({ page }) => 
   // Group captions stay for screen readers only; visually the groups split by
   // one fading hairline per captioned group (workbench.css vh-nav-sep).
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(page.locator('.vh-nav .sr-only')).toHaveCount(2);
-  await expect(page.locator('.vh-nav-sep')).toHaveCount(2);
-  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy', 'Learning path', 'Tool guides']) {
+  await expect(page.locator('.vh-nav .sr-only')).toHaveCount(1);
+  await expect(page.locator('.vh-nav-sep')).toHaveCount(1);
+  for (const label of ['Apps', 'Accounts', 'API notebook', 'Proxy']) {
     await expect(sidebar.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
-  await expect(sidebar.getByRole('link', { name: 'Offers', exact: true })).toHaveCount(0);
+  for (const label of ['Learning path', 'Tool guides', 'Offers']) {
+    await expect(sidebar.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+  }
   // Every rail row stays on one line, so the group rhythm is predictable.
   const wrapped = await page.locator('.vh-nav-label').evaluateAll(nodes => nodes.filter(node => node.getClientRects().length > 1).length);
   expect(wrapped).toBe(0);

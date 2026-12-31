@@ -40,9 +40,9 @@ test('workshop readiness records a manual model reply separately from lesson com
   await page.reload();
   await expect(reply).toBeChecked();
   await expect(page.getByText('0 of 8 steps done')).toBeVisible();
-  await expect(page.locator('[data-step="final-project"]').getByRole('link')).toHaveAttribute('href', '/learning/release-basics');
+  await expect(page.locator('[data-step="final-project"] a[href^="/learning"]')).toHaveCount(0);
   await page.getByText('Suggested six-hour schedule', { exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Peer review and handoff' })).toHaveAttribute('href', '/learning/release-basics');
+  await expect(page.getByText('Peer review and handoff', { exact: true })).toBeVisible();
   await page.getByText('End-of-workshop review', { exact: true }).click();
   const review = page.locator('details').filter({ hasText: 'End-of-workshop review' });
   for (const criterion of await review.getByRole('combobox').all()) await criterion.selectOption('2');
@@ -90,23 +90,7 @@ test('legacy workshop preference cannot hide navigation', async ({page})=>{
   await page.reload();
   await expect(page.getByRole('switch',{name:'Workshop mode'})).toHaveCount(0);
   const nav=page.getByRole('navigation',{name:'Main navigation'});
-  for(const name of ['Proxy','Accounts','Learning path'])
+  for(const name of ['Proxy','Accounts'])
     await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
-});
-
-test('lesson progress marks from the learning list persist in local storage', async ({ page }) => {
-  await mockNative(page);
-  await page.goto('/learning');
-  const row = page.getByTestId('learning-row').first();
-  await expect(row).toBeVisible();
-  const articleId = await row.getAttribute('data-article');
-  expect(articleId).toBeTruthy();
-
-  await row.getByTestId('lesson-done-toggle').click();
-  await expect(row.locator('.vh-learning-done')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vibehub.progress.v1') ?? '{}'))).toEqual({ [articleId as string]: true });
-
-  await page.goto(`/learning/${articleId}`);
-  await expect(page.getByTestId('lesson-done-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Lesson done' })).toBeVisible();
+  await expect(nav.getByRole('link',{name:'Learning path',exact:true})).toHaveCount(0);
 });

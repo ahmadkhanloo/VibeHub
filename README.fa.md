@@ -14,6 +14,10 @@
 
 **[دانلود آخرین نسخه برای ویندوز](https://github.com/ahmadkhanloo/VibeHub/releases/latest/download/VibeHub-Setup.exe)** · [English](README.md) · [یادداشت‌های انتشار](https://github.com/ahmadkhanloo/VibeHub/releases/latest)
 
+<img src="docs/screenshots/vibehub-feature-illustration.png" alt="تصویر معرفی وایب‌هاب: ابزارهای کدنویسی، حساب‌ها، اتصال API، ترمینال فارسی، تنظیمات شبکه و منابع یادگیری" width="100%">
+
+*تصویر مفهومی قابلیت‌ها؛ نمای واقعی برنامه را در تصویر بعدی ببینید.*
+
 <img src="docs/screenshots/home-fa-dark.png" alt="فضای کاری وایب‌هاب به فارسی با فهرست اپ‌های نصب‌شده و دکمه‌های اجرای عادی و RTL" width="100%">
 
 </div>
