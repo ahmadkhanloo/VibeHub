@@ -813,6 +813,24 @@
       "sourceUrl": "https://github.com/mattpocock/skills"
     },
     {
+      "id": "cinematic-scroll-websites",
+      "category": "skills",
+      "kind": "skill",
+      "order": 110,
+      "title": {
+        "fa": "ساخت صفحهٔ فرود سینمایی با اسکرول",
+        "en": "Build cinematic scroll landing pages"
+      },
+      "summary": {
+        "fa": "با Cinematic Scroll Websites یک روایت تصویری بسازید که حرکت آن با اسکرول کنترل شود.",
+        "en": "Use Cinematic Scroll Websites to build a visual story controlled by scrolling."
+      },
+      "checkedAt": "2026-12-26",
+      "relatedIds": ["skill-basics", "frontend-design"],
+      "contentPath": "content/learning/articles/cinematic-scroll-websites",
+      "sourceUrl": "https://github.com/Motionsites-AI/cinematic-scroll"
+    },
+    {
       "id": "scientific-agent-skills",
       "category": "skills",
       "kind": "skill",

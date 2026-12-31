@@ -18,6 +18,8 @@ import { MarkdownContent } from './MarkdownContent';
 const HELPER_TOOLS = [
   { id: 'playwright', key: 'playwright', Icon: FlaskConical },
   { id: 'repowise', key: 'repowise', Icon: Radar },
+  { id: 'tastelab', key: 'tastelab', Icon: Palette },
+  { id: 'affectui', key: 'affectui', Icon: Palette },
   { id: 'hindsight', key: 'hindsight', Icon: Brain },
   { id: 'spec-kit', key: 'specKit', Icon: ClipboardList },
 ] as const;
@@ -38,7 +40,7 @@ export const HELPER_CATEGORIES = ['testing', 'design', 'documents', 'projects', 
 export type HelperCategory = typeof HELPER_CATEGORIES[number];
 const recommended = new Set(['playwright', 'repowise', 'hindsight', 'superpowers', 'ponytail', 'spec-kit']);
 const helperGroups: Record<string, HelperCategory> = {
-  playwright: 'testing', repowise: 'projects', hindsight: 'projects',
+  playwright: 'testing', repowise: 'projects', hindsight: 'projects', tastelab: 'design', affectui: 'design',
   ponytail: 'projects', 'ui-ux-pro-max': 'design', unslop: 'documents', stageshow: 'design',
   superpowers: 'projects', 'dsh-workspace-hygiene': 'projects', 'spec-kit': 'projects',
 };
@@ -73,6 +75,8 @@ function chipOk(tool: HelperTool, status: ToolchainStatus | null): boolean | nul
     case 'repowise':
       return status.repowise.installed;
     case 'playwright':
+    case 'tastelab':
+    case 'affectui':
       return null;
     case 'superpowers':
       return status.plugins.superpowers;
@@ -123,6 +127,19 @@ function ToolRow({ tool, status }: { tool: HelperTool; status: ToolchainStatus |
         </div>
       </summary>
       <div className="vh-helper-detail-body">
+        {tool.key === 'affectui' && <>
+          <p>{t('affectuiDetails')}</p>
+          <Button size="sm" onClick={() => void openUrl('https://www.affectui.com').catch(setError)}>{t('affectuiBrowse')}</Button>
+          <p>{t('affectuiConnect')}</p>
+          <div className="vh-inventory-command"><code dir="ltr">{'claude mcp add --transport http affectui https://www.affectui.com/api/mcp'}</code><CopyButton text="claude mcp add --transport http affectui https://www.affectui.com/api/mcp" /><RunTerminalButton command="claude mcp add --transport http affectui https://www.affectui.com/api/mcp" /></div>
+        </>}
+        {tool.key === 'tastelab' && <>
+          <p>{t('tastelabInstall')}</p>
+          <Button size="sm" onClick={() => void openUrl('https://github.com/PostHog/tastelab/releases').catch(setError)}>{t('tastelabReleases')}</Button>
+          <p>{t('tastelabConnect')}</p>
+          {['codex mcp add tastelab -- tastelab mcp', 'claude mcp add --transport stdio tastelab -- tastelab mcp'].map(command => <div key={command} className="vh-inventory-command"><code dir="ltr">{command}</code><CopyButton text={command} /><RunTerminalButton command={command} /></div>)}
+          <p>{t('tastelabOtherClients')}</p>
+        </>}
         {install?.command && <div className="vh-inventory-command"><code dir="ltr">{install.command}</code><CopyButton text={install.command} /></div>}
         {install?.hostCommand && <div className="vh-inventory-command"><code dir="ltr">{install.hostCommand}</code><CopyButton text={install.hostCommand} /></div>}
         {install?.source && <Button size="sm" onClick={() => void openUrl(install.source).catch(setError)}>{t('helperSource')}</Button>}
@@ -174,7 +191,7 @@ function CatalogHelperCard({ tool, status }: { tool: LearningTutorial; status: T
       </div>
     </details>
     <div className="vh-tool-inline-actions">
-      {command ? <RunTerminalButton command={command} /> : <Link to={guidePath} aria-label={`${tool.name} ${t('helperSetup')}`}>{t('helperSetup')}</Link>}
+      {command ? <RunTerminalButton command={command} projectTitle={helperInstall[tool.id]?.project ? tool.name : undefined} /> : <Link to={guidePath} aria-label={`${tool.name} ${t('helperSetup')}`}>{t('helperSetup')}</Link>}
       <Button size="sm" onClick={() => void openUrl(helperInstall[tool.id]?.source ?? tool.source).then(() => setError(null)).catch(setError)}>{t('helperSource')}</Button>
       {error != null && <ErrorNotice error={error} />}
     </div>
@@ -195,7 +212,7 @@ export function HelperCatalogGuide({ id }: { id: string }) {
     <p>{contentText(tool.prerequisites, lang)}</p>
     <h3 className="font-bold">{t('helperSetup')}</h3>
     <p className="whitespace-pre-wrap" dir={lang === 'fa' ? 'rtl' : 'ltr'}>{contentText(tool.install, lang)}</p>
-    {command && <div className="vh-inventory-command"><code dir="ltr">{command}</code><CopyButton text={command} /><RunTerminalButton command={command} /></div>}
+    {command && <div className="vh-inventory-command"><code dir="ltr">{command}</code><CopyButton text={command} /><RunTerminalButton command={command} projectTitle={helperInstall[tool.id]?.project ? tool.name : undefined} /></div>}
     <p>{contentText(tool.use, lang)}</p>
     <p>{contentText(tool.troubleshoot, lang)}</p>
     <Button size="sm" onClick={() => void openUrl(helperInstall[tool.id]?.source ?? tool.source).catch(setError)}>{t('helperSource')}</Button>

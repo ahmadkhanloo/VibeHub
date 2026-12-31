@@ -1,7 +1,12 @@
 // Commands and sources are taken from the linked maintainers' installation guides.
 export const helperInstall: Record<string, { source: string; command?: string; project?: boolean; hostCommand?: string }> = {
+  'cinematic-scroll-websites': { source: 'https://github.com/Motionsites-AI/cinematic-scroll', command: 'npx skills add Motionsites-AI/cinematic-scroll --skill cinematic-scroll-websites -g' },
   'design-taste-frontend': { source: 'https://github.com/Leonxlnx/taste-skill', command: 'npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"' },
+  impeccable: { source: 'https://github.com/pbakaus/impeccable', command: 'npx impeccable install', project: true },
+  'no-slop-ui': { source: 'https://github.com/LeoStehlik/no-slop-ui', command: 'npx skills@1.10.1 add https://github.com/LeoStehlik/no-slop-ui --skill no-slop-ui', project: true },
+  affectui: { source: 'https://github.com/flohoeller/affectui' },
   playwright: { source: 'https://playwright.dev/docs/intro', command: 'npm init playwright@latest', project: true },
+  tastelab: { source: 'https://github.com/PostHog/tastelab' },
   repowise: { source: 'https://github.com/repowise-dev/repowise', command: 'python -m pip install repowise' },
   hindsight: { source: 'https://github.com/vectorize-io/hindsight/blob/main/hindsight-docs/docs-integrations/coding-agents.md', command: 'npx @vectorize-io/hindsight-coding-agents install all' },
   ponytail: { source: 'https://github.com/DietrichGebert/ponytail', command: 'codex plugin marketplace add DietrichGebert/ponytail; if ($?) { codex plugin add ponytail@ponytail }' },

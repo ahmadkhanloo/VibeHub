@@ -58,11 +58,55 @@ test('helper status reports the host and partial Emil installation', async ({ pa
     const original = host.__TAURI_INTERNALS__.invoke;
     host.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
       const result = await original(command, args);
-      if (command === 'toolchain_status') return { ...result, personalSkills: { 'frontend-design': ['agents'] }, emilHosts: ['codex'] };
+      if (command === 'toolchain_status') return { ...result, personalSkills: { 'no-slop-ui': ['agents'] }, emilHosts: ['codex'] };
       return result;
     };
   });
   await page.goto('/helpers?category=design');
   await expect(page.locator('article').filter({ hasText: 'Emil Kowalski Skills' })).toContainText('Some skills detected (emil-design-eng in codex)');
-  await expect(page.locator('article').filter({ hasText: 'frontend-design' })).toContainText('Skill folder found in agents');
+  await expect(page.locator('article').filter({ hasText: 'No Slop UI' })).toContainText('Skill folder found in agents');
 });
+
+test('design helpers distinguish review skills and preserve the legacy guide', async ({ page }) => {
+  await mockNative(page);
+  await page.addInitScript(() => {
+    window.addEventListener('vibehub:open-terminal', (event) => { (window as any).__terminalRequest = (event as CustomEvent).detail; });
+  });
+  await page.goto('/helpers?category=design');
+  for (const [name, command] of [
+    ['Impeccable', 'npx impeccable install'],
+    ['No Slop UI', 'npx skills@1.10.1 add https://github.com/LeoStehlik/no-slop-ui --skill no-slop-ui'],
+  ]) {
+    const card = page.locator('article').filter({ has: page.getByRole('heading', { name }) });
+    await card.locator('summary').click();
+    await expect(card.getByText(command, { exact: true })).toBeVisible();
+    await card.getByRole('button', { name: /Run.*terminal/i }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__terminalRequest)).toEqual({ command, projectTitle: name });
+  }
+  const affect = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Affect UI' }) });
+  await affect.locator('summary').click();
+  await expect(affect).toContainText('paid Pro');
+  await expect(affect).toContainText('claude mcp add --transport http affectui https://www.affectui.com/api/mcp');
+  await expect(page.locator('article').filter({ has: page.getByRole('heading', { name: 'frontend-design' }) })).toBeVisible();
+  await page.goto('/helpers?category=design&tool=frontend-design');
+  await expect(page.getByRole('heading', { name: 'frontend-design' })).toBeVisible();
+});
+
+for (const [language, summaries] of [
+  ['fa', ['نقد و بهبود رابط موجود', 'داشبورد و فرم‌های کاری', 'جهت هنری', 'راهنمایی کوتاه', 'پالت، فونت', 'کامپوننت آمادهٔ React', 'پیش از ساخت']],
+  ['en', ['improve an existing interface', 'operational dashboards and forms', 'art direction', 'concise guidance', 'palettes, fonts', 'ready-made React components', 'before building']],
+  ['zh', ['改进现有界面', '操作型仪表板和表单', '艺术指导', '简明指南', '配色、字体', '现成的 React 组件', '构建前']],
+] as const) {
+  test(`design helper summaries are visible before expansion (${language})`, async ({ page }) => {
+    await mockNative(page, 'ready', language);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/helpers?category=design');
+    const names = ['Impeccable', 'No Slop UI', 'design-taste-frontend', 'frontend-design', 'UI/UX Pro Max', 'Affect UI', 'TasteLab'];
+    for (const [index, name] of names.entries()) {
+      const card = page.locator('article').filter({ has: page.getByRole('heading', { name }) });
+      await expect(card.locator('details')).not.toHaveAttribute('open');
+      await expect(card.locator('summary')).toContainText(summaries[index]);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

@@ -16,6 +16,10 @@
 
 The latest stable release link excludes previews. See [all releases](https://github.com/ahmadkhanloo/VibeHub/releases) for prereleases; contributors can run `pnpm version:status` to verify the current checkout against the newest published release and `origin/main`.
 
+<img src="docs/screenshots/vibehub-feature-illustration.png" alt="Illustration of VibeHub bringing coding tools, accounts, API connections, Persian terminal, network settings, and learning resources together" width="100%">
+
+*Feature illustration; the screenshot below shows the application.*
+
 <img src="docs/screenshots/home-fa-dark.png" alt="VibeHub workspace in Persian, showing installed AI coding apps with normal and RTL launch buttons" width="100%">
 
 </div>

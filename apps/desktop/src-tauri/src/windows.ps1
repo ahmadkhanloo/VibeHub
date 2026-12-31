@@ -936,7 +936,7 @@ try {
                 agents = '.agents\skills'; codex = '.codex\skills';
                 claude = '.claude\skills'; zcode = '.zcode\skills'
             }
-            $skillIds = @('frontend-design','webapp-testing','pdf','docx','xlsx','pptx','skill-creator')
+            $skillIds = @('frontend-design','webapp-testing','pdf','docx','xlsx','pptx','skill-creator','cinematic-scroll-websites','impeccable','no-slop-ui')
             $personalSkills = @{}
             foreach ($id in $skillIds) {
                 $personalSkills[$id] = @($skillRoots.Keys | Where-Object {
