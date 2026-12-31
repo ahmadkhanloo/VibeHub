@@ -19,9 +19,9 @@ test('helper installation commands and detection boundaries are visible', async 
   await expect(tiles.locator('.vh-tool-tile').first()).toBeVisible();
   expect(await tiles.evaluate(element => getComputedStyle(element).display)).toBe('grid');
   await page.getByRole('button', { name: 'Project understanding' }).click();
-  await tiles.getByRole('link', { name: 'RepoWise', exact: true }).click();
-  await expect(page.getByText('uv tool install repowise')).toBeVisible();
+  await tiles.locator('article').filter({ has: page.getByRole('heading', { name: /^RepoWise/ }) }).locator('summary').click();
+  await expect(page.getByText('python -m pip install repowise', { exact: true })).toBeVisible();
   await page.goto('/helpers');
-  await tiles.getByRole('link', { name: 'Playwright', exact: true }).click();
-  await expect(page.getByText('npm i -D @playwright/test', { exact: true })).toBeVisible();
+  await tiles.locator('article').filter({ has: page.getByRole('heading', { name: /^Playwright/ }) }).locator('summary').click();
+  await expect(page.getByText('npm init playwright@latest', { exact: true })).toBeVisible();
 });
